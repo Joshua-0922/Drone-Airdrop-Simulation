@@ -117,6 +117,7 @@ notes/
 - [[experiments/exp_047_l0_s2r5_5m_floor_3seed]] — ⚠️ **(11-15) 하한 5 m·3.8 rad/s, 3 seed × 1500: DR 1.0 CEP50 0.402 m, succ@0.5 61.9%, 배달 97.3%, 자세 붕괴 0. seed 편차 큼(0.333–0.474 m) → 쓰지 않는 차원 std 정리 후 재학습 검토**
 - [[experiments/exp_048_l0_s2r6_level_release_3seed]] — **(11-17) 시작 6–8 m·수평 투하, 3 seed × 2000: model_500 DR 1.0 CEP50 0.332 m·succ@0.5 67.2%(seed 0.318–0.356), 최종 0.464 m. std 폭주로 결정론 성능 비단조 → L0 = model_500 후보, 다음 GRU-S**
 - [[experiments/exp_049_l0_s2r7_std_fix_3seed]] — ⚠️ **(11-26) std 고정 재학습: seed 1·2 최종 DR 1.0 CEP50 0.400 m·succ@0.5 61.4%(exp_048 최종 0.464 m), seed 3은 학습 실패(추락 100%), 검증 곡선 비단조 지속**
+- [[experiments/exp_059_s2r_gru_rows_and_transfer]] — ✅ **(11-28) GRU 행(EMA 없음)·전이 시험**: GRU DR 1.0 0.249 m 대 RMR 0.212 m; 공용 RMR 0.216 m(개별과 동급), 처음 보는 L0에는 일반화 안 됨(하나 빼기 0.276 m); 소량 미세조정 N=100으로 −11 ~ −34%
 - [[experiments/exp_058_s2r_rmr_part_ablations]] — ✅ **(11-28) RMR 부품 ablation**: 이득의 대부분은 L0 관측 경로(관측만 0.224 m, 게이트만 0.325 m, 둘 다 0.212 m); 드리프트 정답은 이득 0.5에서도 0.274 m; 정답 수 30개는 L0보다 나쁘고 1,000개 0.235 m; 적합 seed 편차 0.210–0.217 m
 - [[experiments/exp_062_sitl_rmr_port_prep]] — 🔧 **(11-28) SITL 이식 준비 완료**: ROS 패키지를 새 L0 + RMR로, 상수 10건 수정, Gazebo 기체 F450화, T0·T2 팔 추가, 오프라인 테스트 13/13 — SITL 실행은 Isaac 작업 뒤
 - [[experiments/exp_061_s2r_bootstrap_ci_final_tables_v7]] — ✅ **(11-28) 신뢰구간·최종 표 v7([[research/final_tables_v7]])·그림 5장**: DR 1.0 RMR − L0 −38.7% [−42.2, −34.7], RMR − GRU −16.4% [−20.0, −12.4]; 풍속이 셀수록 이득 증가(−22 / −42 / −53%)

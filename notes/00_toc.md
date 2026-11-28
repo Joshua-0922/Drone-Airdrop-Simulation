@@ -110,7 +110,7 @@ type: index
 | [[research/legacy/system_overview]] | 시스템 전체 구조 (Gazebo/PX4/ROS2 — jekyun 브랜치) | 2026-04-14 | active |
 | [[research/legacy/terminal_overshoot_trap]] | v12 종단 보상 트랩 (Terminal "Overshoot Moat") | 2026-06-16 | implemented |
 
-## experiments — 논문 단계 실험 (exp_025~) (37)
+## experiments — 논문 단계 실험 (exp_025~) (38)
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
@@ -148,6 +148,7 @@ type: index
 | [[experiments/exp_056_s2r_hand_features_grid]] | exp_056 — 손 설계 누적 특징 + MLP 전체 격자 평가 (14조건, 3 seed, EMA 없음) | 2026-11-28 | complete |
 | [[experiments/exp_057_s2r_rmr_cross_injection]] | exp_057 — A9: 누적 평균 잔차(RMR)의 L0 간 교차 주입 3 × 3 | 2026-11-28 | complete |
 | [[experiments/exp_058_s2r_rmr_part_ablations]] | exp_058 — RMR 부품별 ablation (정답 정의·정답 수·특징·적합 seed·주입 경로) | 2026-11-28 | complete |
+| [[experiments/exp_059_s2r_gru_rows_and_transfer]] | exp_059 — GRU 행(EMA 없음) 재평가, GRU 교차 주입, 공용 RMR, 소수 표본 보정 | 2026-11-28 | complete |
 | [[experiments/exp_061_s2r_bootstrap_ci_final_tables_v7]] | exp_061 — 부트스트랩 신뢰구간과 최종 표·그림 v7 (기존 평가 JSON 재집계) | 2026-11-28 | complete |
 | [[experiments/exp_062_sitl_rmr_port_prep]] | exp_062 — Gazebo + PX4 SITL 재실행 준비: 새 L0 + RMR을 ROS 2 패키지로 이식, 상수·수식 전수 대조 | 2026-11-28 | in-progress |
 | [[experiments/training_history]] | 전체 학습 히스토리 (RL_Project_Log.md에서 이전) | 2026-04-14 | active |
@@ -295,4 +296,4 @@ type: index
 
 ---
 
-총 237편.
+총 238편.

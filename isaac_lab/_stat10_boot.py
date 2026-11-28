@@ -37,8 +37,10 @@ def pattern(arm, cond, l0=None):
     if arm in LEARNED:
         if arm == "RMR":
             return f"{D_H}HAND_{l0}_{cond}_s%d.json"
+        if arm == "GRU":   # no-EMA rerun (exp_059)
+            return f"/tmp/gru10/eval/GRU_{l0}_{cond}_s%d.json"
         d = D_W if cond in WIND else D_B if cond in ("dr2.0", "dr2.5") else D_G
-        return f"{d}{'GRUS' if arm == 'GRU' else 'L0'}_{l0}_{cond}_s%d.json"
+        return f"{d}L0_{l0}_{cond}_s%d.json"
     return f"{D_B}{arm}_{cond}_s%d.json"
 
 
@@ -149,8 +151,8 @@ def main():
                 res["seed"][cond][l0] = {a: summarise(p1[a], b1[a]) for a in LEARNED} | {
                     f"{a}-{b}": diff(p1[a], b1[a], p1[b], b1[b]) for a, b in pairs[:3]}
 
-    # ---- cross-check against exp_055 / exp_056 ----
-    want = {"L0": 0.345, "GRU": 0.253, "RMR": 0.212, "T0": 0.489, "T2v1.0": 0.401}
+    # ---- cross-check against exp_055 / exp_056 / exp_059 ----
+    want = {"L0": 0.345, "GRU": 0.249, "RMR": 0.212, "T0": 0.489, "T2v1.0": 0.401}
     got = {a: round(res["arm"]["dr1.0"][a]["cep50"][0], 3) for a in want}
     assert got == want, (got, want)
     res["crosscheck_dr1.0_cep50"] = got
@@ -196,7 +198,7 @@ def main():
 
 # ------------------------------------------------------------------ markdown
 NAME = {"T0": "T0 정지 투하", "T2v1.0": "T2 규칙 투하 1.0 m/s", "T2v1.5": "T2 규칙 투하 1.5 m/s", "T2v2.5": "T2 규칙 투하 2.5 m/s (참고)",
-        "L0": "L0", "GRU": "L0 + GRU 잔차 (EMA 0.3)†", "RMR": "**L0 + RMR (본 방법)**"}
+        "L0": "L0", "GRU": "L0 + GRU 잔차", "RMR": "**L0 + RMR (본 방법)**"}
 CNAME = {"dr0": "0", "dr0.5": "0.5", "dr1.0": "1.0 (학습 조건)", "dr1.5": "1.5 (미학습)", "dr2.0": "2.0 (미학습)", "dr2.5": "2.5 (미학습)",
          "steady": "정상 (평균풍만)", "realA": "현실 A (돌풍 20%, τ 10 s)", "realB": "현실 B (돌풍 30%, τ 3 s)",
          "tau10": "돌풍만 τ 10 s (스트레스)", "tau3": "돌풍만 τ 3 s (스트레스)", "tau1": "돌풍만 τ 1 s (스트레스)",
