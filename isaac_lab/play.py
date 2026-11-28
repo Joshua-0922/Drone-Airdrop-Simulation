@@ -148,6 +148,9 @@ parser.add_argument("--dump_traj", type=str, default=None, metavar="NPZ",
 parser.add_argument("--sl_gain", type=float, default=1.0, metavar="G",
                     help="Scale the learned (--sl_residual) correction before injection. <1 when the "
                          "L0 already compensates part of the wind drift (exp_050).")
+parser.add_argument("--residual_path", default="both", choices=["both", "gate", "obs"],
+                    help="Ablation A8: apply the injected correction to the release gate and the "
+                         "L0 aim-error observation (both, default), the gate only, or the observation only.")
 parser.add_argument("--oracle_gain", type=float, default=1.0, metavar="G",
                     help="Scale the oracle residual (diagnostic: how much of the wind drift the "
                          "frozen policy leaves uncorrected; 1.0 = full correction).")
@@ -862,6 +865,8 @@ def main():
         # about the arm changes.
         env_cfg.residual.enabled = True
         env_cfg.residual.scale = env_cfg.residual.oracle_scale
+    if hasattr(env_cfg, "residual") and args_cli.residual_path != "both":
+        env_cfg.residual.path = args_cli.residual_path
     if hasattr(env_cfg, "residual") and args_cli.residual_scale is not None:
         env_cfg.residual.scale = args_cli.residual_scale
     if hasattr(env_cfg, "residual") and args_cli.residual_ema is not None:

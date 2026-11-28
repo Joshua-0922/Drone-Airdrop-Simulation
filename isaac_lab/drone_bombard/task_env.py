@@ -243,6 +243,13 @@ class ResidualCfg:
     --sl_ema``); an RL residual has to get it here so that training and
     evaluation see the same gate. Do not combine the two on one arm."""
 
+    path: str = "both"
+    """EVALUATION-ONLY ablation (outline A8): where the correction is applied.
+    ``"both"`` (default, every published number) = release gate AND the aim-error
+    observation channels 2:5; ``"gate"`` = release gate / crossing test only, the
+    policy observes the nominal aim error; ``"obs"`` = observation only, the gate
+    fires on the nominal prediction."""
+
 
 @configclass
 class PerceptionCfg:
@@ -701,7 +708,7 @@ class DroneBombardTaskEnv(DroneBombardEnv):
         cell = (self.cfg.perception.pixel_cell_k * slant).clamp(min=0.05).unsqueeze(-1)
         return pos_xy + (torch.floor(rel / cell) + 0.5) * cell
 
-    def _ccip(self, pos: torch.Tensor, vel: torch.Tensor):
+    def _ccip(self, pos: torch.Tensor, vel: torch.Tensor, for_obs: bool = False):
         """Aiming solution: nominal ballistic prediction, corrected by the learned
         residual, measured against the PERCEIVED marker.
 
@@ -724,8 +731,11 @@ class DroneBombardTaskEnv(DroneBombardEnv):
             nominal = impact   # L2 has no analytic prediction to fall back on
         else:
             nominal = self._nominal_impact(pos_xy, vel_xy, vel_z, altitude)
+            # residual.path: "both" applies everywhere; "obs"/"gate" only to the
+            # observation call / only to the two gate calls (eval-only ablation).
+            use = rescfg.enabled and (rescfg.path == "both" or (rescfg.path == "obs") == for_obs)
             impact = (apply_ccip_residual(nominal, self._residual_action, rescfg.scale)
-                      if rescfg.enabled else nominal)
+                      if use else nominal)
 
         ccip_err = impact - perceived
         # DELIBERATE (reward-hacking guard, exp_018 / err_20260830): the dense
@@ -843,7 +853,7 @@ class DroneBombardTaskEnv(DroneBombardEnv):
         cfg = self.cfg
         pos, vel, ang, roll, pitch, yaw = self._kinematics()
         altitude = pos[:, 2]
-        ccip_err, d_impact, t_f = self._ccip(pos, vel)
+        ccip_err, d_impact, t_f = self._ccip(pos, vel, for_obs=True)
         self._d_impact = d_impact
 
         within = self._current_d_xy() <= cfg.perception.reveal_radius
