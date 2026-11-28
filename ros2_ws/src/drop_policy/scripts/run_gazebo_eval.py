@@ -58,7 +58,7 @@ def cleanup():
     time.sleep(2)
 
 
-def run(name, sc, arm, out, video=False, rep=0):
+def run(name, sc, arm, out, video=False, rep=0, models=f"{PKG}/models/drop_policy_models.npz"):
     h = math.radians(sc["heading"]); u = (math.cos(h), math.sin(h)); n = (-u[1], u[0])
     back = sc["dist"] + RUNUP
     sx = TARGET[0] - u[0] * back + n[0] * sc["lat"]
@@ -77,7 +77,7 @@ def run(name, sc, arm, out, video=False, rep=0):
     params = f"/tmp/drop_params_{tag}.yaml"
     open(params, "w").write(f"""drop_mission_node:
   ros__parameters:
-    models_path: {PKG}/models/drop_policy_models.npz
+    models_path: {models}
     target_x: {TARGET[0]}
     target_y: {TARGET[1]}
     spawn_x: {sx:.3f}
@@ -132,11 +132,22 @@ if __name__ == "__main__":
     ap.add_argument("--arms", default="T0,T2,L0,RMR")
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--video", action="store_true", help="add two cameras and save frames (needs GPU rendering)")
+    ap.add_argument("--models", default=f"{PKG}/models/drop_policy_models.npz", help="model npz (e.g. a fine-tuned RMR)")
+    ap.add_argument("--random", type=int, default=0, help="N random scenarios R000.. drawn from the Isaac handoff / wind "
+                    "ranges instead of the fixed six (data for fitting or fine-tuning the residual; use --arms L0 --reps 1)")
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.random:   # task_env.HandoffCfg ranges, wind speed U[0, 6] m/s in a uniform direction, steady
+        import random
+        g = random.Random(a.seed); SCENARIOS = {}
+        for k in range(a.random):
+            w, d = g.uniform(0.0, 6.0), g.uniform(-math.pi, math.pi)
+            SCENARIOS[f"R{k:03d}"] = dict(heading=g.uniform(-30, 30), speed=g.uniform(2, 6), alt=g.uniform(6, 8),
+                                          dist=g.uniform(18, 22), lat=g.uniform(-3, 3), wind=(w * math.cos(d), w * math.sin(d)))
     for name, sc in SCENARIOS.items():
         if a.only and name not in a.only.split(","):
             continue
         for arm in a.arms.split(","):
             for k in range(a.reps):
-                run(name, sc, arm, a.out, a.video, k)
+                run(name, sc, arm, a.out, a.video, k, a.models)
