@@ -21,23 +21,23 @@
 | 구성 | 내용 |
 |---|---|
 | **L0 비행 정책** | PPO(rsl_rl), 2048 병렬 환경, 1000 iteration. 속도 명령과 투하 신호를 낸다. 기체 모델은 PX4 속도·자세·각속도 PID, 모터 지연, 통신·검출 지연을 포함한다 |
-| **잔차 신경망 (GRU-S)** | 관측 26 → GRU 은닉 64 → 보정 2(x, y). 정답 = "동결 L0가 보정 없이 날았을 때 실제 착지점 − 표적". L0 비행 약 2,000회로 오프라인 학습(수 분) |
+| **잔차 신경망 (RMR, Running-Mean Residual)** | 관측 26 + 에피소드 누적 평균 12(기울기·실제 속도·명령 속도·평균 가속) → MLP 128×2 → 보정 2(x, y). 정답 = "동결 L0가 보정 없이 날았을 때 실제 착지점 − 표적". L0 비행 약 2,000회로 오프라인 학습(수 분) |
 | **모델 오차** | 바람(비행마다 다른 평균풍 0–6 m/s + Dryden 돌풍) · 화물 공기저항 계수 · 투하 지연 · 질량 등을 함께 랜덤화, 세기 노브 `dr_scale` 1.0 |
 
-출력 평활(EMA)은 2026-11-28에 방법에서 제외했다. 새 정답에서는 평활 유무가 결과를 바꾸지 않는다.
+출력 평활(EMA)은 2026-11-28에 방법에서 제외했다(평활 유무가 결과를 바꾸지 않는다). GRU 잔차(관측 26 → GRU 64 → 2)는 비교 행이다. RMR은 L0마다 시뮬레이션에서 다시 적합한다.
 
 ## 2. 주요 결과 (시뮬레이션, 같은 시나리오 paired 비교, L0 seed 3개 합산 1800 에피소드)
 
 | 조건 — CEP50 / CEP90 [m] / 성공률@0.5 m | 정지 투하 T0 | 규칙 투하 T2 (1.0 m/s) | L0 (보정 없음) | **본 방법** |
 |---|---|---|---|---|
-| DR 1.0, 18–22 m | 0.489 / 0.953 / 48.3% | 0.401 / 0.971 / 56.5% | 0.345 / 0.897 / 66.4% | **0.253 / 0.546 / 84.6%** |
-| DR 2.0 (미학습 세기) | 0.802 / 2.730 / 22.8% | 0.900 / 2.763 / 28.8% | 0.626 / 2.453 / 39.5% | **0.401 / 1.602 / 53.8%** |
-| 미학습 거리 26–30 m | 0.494 / 0.917 / 43.3% | 0.390 / 0.901 / 52.3% | 0.348 / 0.842 / 67.3% | **0.243 / 0.570 / 82.2%** |
-| 현실 돌풍 B (30%, τ 3 s) — CEP50 | — | — | 0.408 | **0.290** |
+| DR 1.0, 18–22 m | 0.489 / 0.953 / 48.3% | 0.401 / 0.971 / 56.5% | 0.345 / 0.897 / 66.4% | **0.212 / 0.481 / 88.1%** |
+| DR 2.0 (미학습 세기) — CEP50 | 0.802 | 0.900 | 0.626 | **0.380** |
+| 미학습 거리 26–30 m — CEP50 | 0.494 | 0.390 | 0.348 | **0.230** |
+| 현실 돌풍 B (30%, τ 3 s) — CEP50 | — | — | 0.408 | **0.262** |
 
 - 배달 시간은 본 방법 6.15 s, T2 8.58 s, T0 8.09 s (DR 1.0).
-- 평균풍 없이 낙하 시간(약 1 s)보다 빨리 변하는 돌풍만 남긴 스트레스 조건에서는 보정이 손해다(+7 ~ +12%).
-- 상세: `notes/experiments/exp_052`, `exp_054`, `exp_055`.
+- 평균풍 없이 낙하 시간(약 1 s)보다 빨리 변하는 돌풍만 남긴 스트레스 조건에서는 보정의 이득이 없다(τ ≤ 3 s에서 +2 ~ +4%, 유의하지 않음).
+- 같은 조건의 GRU 잔차는 DR 1.0에서 0.253 m이다. 신뢰구간과 전체 표: `notes/research/final_tables_v7.md`, 상세: `notes/experiments/exp_055`–`exp_061`.
 
 ## 3. 저장소 구조
 
@@ -50,7 +50,8 @@ isaac_lab/                     현행 코드 전부
 │   └── agents/rsl_rl_ppo_cfg.py
 ├── train.py                   L0 PPO 학습
 ├── play.py                    평가·데이터 덤프·잔차 주입 허브 (--paired_eval, --dump_sl, --sl_residual)
-├── _fit_sl_seq.py             잔차 GRU 학습기 (본 방법)
+├── _fit_sl_residual.py        RMR 잔차 학습기 (본 방법)
+├── _fit_sl_seq.py             GRU 잔차 학습기 (비교 행)
 ├── baseline_drop.py           규칙 기반 비교 팔 (정지 투하, 규칙 릴리즈)
 ├── _*.sh, _agg_table1.py, _fig_final.py   일괄 평가·표·그림
 └── tests/                     단위테스트
@@ -83,9 +84,9 @@ $IL -p train.py --task_env --no_residual --dr_scale 1.5 --num_envs 2048 --max_it
 # 잔차: 덤프 → 학습 → 주입 평가
 $IL -p play.py --policy $CK --no_residual --headless --num_envs 256 --episodes 1500 \
     --marker_dist 18 22 --dr_scale 1.5 --seed 1000 --dump_sl /tmp/sl/v2_s1a.npz
-$IL -p _fit_sl_seq.py /tmp/sl/v2_s1a.npz /tmp/sl/v2_s1b.npz --label miss --export /tmp/sl/res_gru_S.pt
+$IL -p _fit_sl_residual.py /tmp/sl/v2_s1a.npz /tmp/sl/v2_s1b.npz --label miss --gi --export_arm tilt --export /tmp/sl/rmr.pt
 $IL -p play.py --policy $CK --paired_eval --headless --episodes 200 --num_envs 200 \
-    --marker_dist 18 22 --dr_scale 1.5 --seed 3000 --sl_residual /tmp/sl/res_gru_S.pt
+    --marker_dist 18 22 --dr_scale 1.5 --seed 3000 --sl_residual /tmp/sl/rmr.pt
 ```
 
 전체 명령(바람 조건, 비교 팔, 표·그림, 백그라운드 실행): `notes/sessions/commands.md`
