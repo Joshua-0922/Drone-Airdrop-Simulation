@@ -2,24 +2,30 @@
 """Run drop-policy episodes in Gazebo + PX4 SITL, one fresh launch per episode (run INSIDE the
 drone-bombard-harmonic container, after sourcing /root/ros2_ws and /workspace/ros2_ws installs).
 
-  python3 run_gazebo_eval.py --out /tmp/gz_eval [--only S1] [--arms L0,GRU]
+  python3 run_gazebo_eval.py --out /tmp/gz_eval [--only S1_straight] [--arms T0,T2,L0,RMR] [--reps 5]
 
 Each scenario fixes the Isaac handoff state (heading, cruise speed, altitude, distance, lateral offset)
 and a constant wind -- deterministic test conditions, no domain randomization. The drone is spawned
 on the ground `runup` metres before the handoff point, facing the approach heading.
+Arms: T0 (hover and release), T2 (1 m/s pass + release-timing rule), L0 (RL flight policy), RMR
+(L0 + running-mean residual), GRU (ablation). One result JSON per episode: <scenario>_<arm>_r<k>.json
+(existing results are skipped, so an interrupted matrix resumes). Aggregate with agg_gazebo_eval.py.
+Wind: one gz.msgs.Vector3d on /ocean_current 4 s after launch (drop_eval.launch.py); the Hydrodynamics
+plugins of the airframe and the payload use it as the air velocity. Steady and uniform -- no gust.
 """
 import argparse, json, math, os, subprocess, time
 
 MODELS = "/workspace/gazebo_models"
 PKG = "/workspace/ros2_ws/src/drop_policy"
 SCENARIOS = {  # name: heading_deg, speed, alt, marker_dist, lateral, wind (x, y) ENU m/s
-    "S1_straight":      dict(heading=0,   speed=4.0, alt=10.0, dist=20.0, lat=0.0,  wind=(0.0, 0.0)),
-    "S2_left20_slow":   dict(heading=20,  speed=3.0, alt=9.0,  dist=19.0, lat=2.0,  wind=(0.0, 0.0)),
-    "S3_right25_fast":  dict(heading=-25, speed=5.0, alt=11.0, dist=21.0, lat=-2.0, wind=(0.0, 0.0)),
-    "W1_cross3":        dict(heading=0,   speed=4.0, alt=10.0, dist=20.0, lat=0.0,  wind=(0.0, 3.0)),
-    "W2_head4":         dict(heading=0,   speed=4.0, alt=10.0, dist=20.0, lat=0.0,  wind=(-4.0, 0.0)),
-    "W3_tail3_left20":  dict(heading=20,  speed=3.0, alt=9.0,  dist=19.0, lat=2.0,
-                             wind=(3.0 * math.cos(math.radians(20)), 3.0 * math.sin(math.radians(20)))),
+    # inside the Isaac handoff ranges (task_env.HandoffCfg): alt 6-8 m, speed 2-6 m/s, heading +-30 deg,
+    # marker 18-22 m, lateral +-3 m; wind inside the training range (0-6 m/s). exp_043 used alt 9-11 m.
+    "S1_straight":      dict(heading=0,   speed=4.0, alt=7.0, dist=20.0, lat=0.0,  wind=(0.0, 0.0)),
+    "S2_left20_slow":   dict(heading=20,  speed=3.0, alt=6.5, dist=19.0, lat=2.0,  wind=(0.0, 0.0)),
+    "S3_right25_fast":  dict(heading=-25, speed=5.0, alt=7.5, dist=21.0, lat=-2.0, wind=(0.0, 0.0)),
+    "W1_cross3":        dict(heading=0,   speed=4.0, alt=7.0, dist=20.0, lat=0.0,  wind=(0.0, 3.0)),
+    "W2_head4":         dict(heading=0,   speed=4.0, alt=7.0, dist=20.0, lat=0.0,  wind=(-4.0, 0.0)),
+    "W3_tail3":         dict(heading=0,   speed=4.0, alt=7.0, dist=20.0, lat=0.0,  wind=(3.0, 0.0)),
 }
 TARGET = (40.0, 10.0)
 RUNUP = 18.0
@@ -52,12 +58,12 @@ def cleanup():
     time.sleep(2)
 
 
-def run(name, sc, arm, out, video=False):
+def run(name, sc, arm, out, video=False, rep=0):
     h = math.radians(sc["heading"]); u = (math.cos(h), math.sin(h)); n = (-u[1], u[0])
     back = sc["dist"] + RUNUP
     sx = TARGET[0] - u[0] * back + n[0] * sc["lat"]
     sy = TARGET[1] - u[1] * back + n[1] * sc["lat"]
-    tag = f"{name}_{arm}"
+    tag = f"{name}_{arm}_r{rep}"
     world = f"/tmp/drop_world_{tag}.sdf"
     tpl = open(f"{MODELS}/worlds/drop_world.sdf.in").read()
     open(world, "w").write(tpl.replace("@TX@", str(TARGET[0])).replace("@TY@", str(TARGET[1]))
@@ -80,12 +86,13 @@ def run(name, sc, arm, out, video=False):
     cruise_speed: {sc['speed']}
     cruise_alt: {sc['alt']}
     marker_dist: {sc['dist']}
-    use_residual: {'true' if arm == 'GRU' else 'false'}
+    arm: {arm}
     result_path: {res}
     tag: {tag}
 """)
     if os.path.exists(res):
-        os.remove(res)
+        print(f"{tag}: result exists, skipped", flush=True)
+        return json.load(open(res))
     cleanup()
     t0 = time.time()
     log = open(f"{out}/{tag}.log", "w")
@@ -110,8 +117,11 @@ def run(name, sc, arm, out, video=False):
         return None
     r = json.load(open(res))
     rel = r.get("release") or {}
-    print(f"{tag}: {r['outcome']} err={r.get('impact_err')} hover_mount={r.get('hover_mount_offset')} "
-          f"release_v={rel.get('vel')} t={time.time()-t0:.0f}s", flush=True)
+    r.update(scenario=name, rep=rep, wind_enu=list(sc["wind"]), wind_steady=True, wall_s=round(time.time() - t0, 1),
+             release_speed=rel.get("speed_xy"), release_alt=rel.get("alt"), release_vz=rel.get("vz"))
+    json.dump(r, open(res, "w"), indent=1)
+    print(f"{tag}: {r['outcome']} err={r.get('impact_err')} release v={rel.get('speed_xy')} alt={rel.get('alt')} "
+          f"deliver={r.get('deliver_time_s')} wall={r['wall_s']}s", flush=True)
     return r
 
 
@@ -119,7 +129,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="/tmp/gz_eval")
     ap.add_argument("--only", default="")
-    ap.add_argument("--arms", default="L0,GRU")
+    ap.add_argument("--arms", default="T0,T2,L0,RMR")
+    ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--video", action="store_true", help="add two cameras and save frames (needs GPU rendering)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -127,4 +138,5 @@ if __name__ == "__main__":
         if a.only and name not in a.only.split(","):
             continue
         for arm in a.arms.split(","):
-            run(name, sc, arm, a.out, a.video)
+            for k in range(a.reps):
+                run(name, sc, arm, a.out, a.video, k)

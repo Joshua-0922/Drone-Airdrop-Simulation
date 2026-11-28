@@ -1,13 +1,19 @@
 """Numpy deployment core of the Isaac Lab drop policy -- no ROS, no torch.
 
 Mirrors, line for line, what the Isaac task env (isaac_lab/drone_bombard/task_env.py) computes:
-  * observation (26 ch)            -> TaskEnv._get_observations (no sensor noise at deployment)
-  * action processing              -> TaskEnv._pre_physics_step (clip, rate limit 0.2, scale 4/3/3/1)
+  * observation (26 ch)            -> TaskEnv._get_observations (no sensor noise at deployment;
+                                      marker acquired DETECT_DELAY after entering the reveal radius)
+  * action processing              -> TaskEnv._pre_physics_step (clip, rate limit 0.2, scale 4/3/3/1,
+                                      descent command floor -1.5 m/s)
   * nominal impact predictor       -> DroneBombardEnv._nominal_impact (latency-propagated, drag 0.07)
-  * learned residual (GRU)   -> play.py _SLResidual, impact = nominal + clip(d, +-2 m)
+  * learned residual               -> play.py _SLResidual, impact = nominal + clip(d, +-2 m), no smoothing.
+                                      RMR (running-mean residual MLP, the main method) or GRU (ablation)
   * release decision               -> TaskEnv._resolve_release (gate & wants_drop & first crossing)
+  * scripted baselines T0 / T2     -> baseline_drop.py arms ``hover`` / ``argmin`` (same action path and gate)
 World frame is ENU (x East, y North, z Up), body frame FLU -- the Isaac convention. ``frames``
-converts from PX4 NED/FRD. Golden tests: test/test_policy_core.py (vs the torch originals).
+converts from PX4 NED/FRD. Golden tests: test/test_policy_core.py (vs the torch originals; the
+constants below are asserted against the cfg defaults parsed by isaac_lab/_export_deploy.py).
+Audit of 2026-11-28 (F450 / PX4-PID plant, L0 l0_s2r7): notes/experiments/exp_062_sitl_rmr_port_prep.md
 """
 from __future__ import annotations
 
@@ -19,16 +25,23 @@ import numpy as np
 # ---------------------------------------------------------------- constants (Isaac cfg values)
 G = 9.81
 ACT_SCALE = np.array([4.0, 3.0, 3.0, 1.0])     # ActionCfg vx/vy/vz/yaw scales
+VZ_DOWN_MAX = 1.5                               # ActionCfg.vz_down_max: descent command floor (PX4 MPC_Z_VEL_MAX_DN)
 RATE_LIMIT = 0.2                                # ActionCfg.rate_limit
 DROP_THRESHOLD = 0.5                            # action[4] > 0.5 -> wants drop
-RELEASE_DELAY_MEAN = 0.22                       # ModelErrCfg.release_delay_mean (predictor models the mean)
+RELEASE_DELAY_MEAN = 0.0813                     # ModelErrCfg.release_delay_mean (predictor models the mean; bench 2026-11-08)
 PAYLOAD_MOUNT_Z = -0.14                         # payload hangs 0.14 m below the body origin
 PAYLOAD_GROUND_Z, PAYLOAD_LAND_EPS = 0.0, 0.10  # landing latch plane
 DRAG_COEF_NOMINAL = 0.07                        # DropCfg.payload_drag_coef_nominal
 RESIDUAL_SCALE = 2.0                            # ResidualCfg.oracle_scale (play.py SL injection)
 REVEAL_RADIUS = 7.0                             # PerceptionCfg.reveal_radius
-EPISODE_STEPS = 300                             # 30 s at 10 Hz
-GATE = dict(radius=1.5, alt_min=3.0, alt_max=8.0, max_speed=5.0, max_vz=3.0, max_tilt=0.35, max_ang_vel=4.0)
+POLICY_DT = 0.1                                 # sim.dt 0.01 * decimation 10
+DETECT_DELAY = 0.093                            # mean of DynDRCfg.detect_delay_range_s (0.076, 0.110): camera -> detector latency
+EPISODE_STEPS = 200                             # TaskCfg.episode_length_s 20 s at 10 Hz (time-left channel)
+GATE = dict(radius=1.5, alt_min=5.0, alt_max=8.0, max_speed=5.0, max_vz=0.5, max_tilt=0.35, max_ang_vel=4.0)
+# baseline_drop.py as run for the paper tables (_b9_chain.sh): T0 = --arm hover --release_alt 5.3,
+# T2 = --arm argmin --pass_speed 1.0 --release_alt 5.3; everything else is that script's default.
+BASELINE = dict(approach_speed=4.0, release_alt=5.3, kp_xy=0.6, kp_z=0.8, pass_speed=1.0, horizon=12,
+                hover_radius=0.8, hover_speed=0.6)
 
 
 # ---------------------------------------------------------------- frames
@@ -76,21 +89,63 @@ def _sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 
 
-class Actor:
-    """rsl_rl actor 26 -> 256 -> 256 -> 7, ELU. Deterministic (mean) action."""
+class _MLP:
+    """Linear/ELU stack stored as ``<prefix>_<2i>_weight`` / ``_bias`` (torch Sequential indices)."""
+
+    def __init__(self, m, prefix):
+        idx = sorted(int(k.split("_")[1]) for k in m if k.startswith(prefix + "_") and k.endswith("_weight"))
+        self.W = [np.asarray(m[f"{prefix}_{i}_weight"], float) for i in idx]
+        self.b = [np.asarray(m[f"{prefix}_{i}_bias"], float) for i in idx]
+
+    def __call__(self, x):
+        for W, b in zip(self.W[:-1], self.b[:-1]):
+            x = _elu(W @ x + b)
+        return self.W[-1] @ x + self.b[-1]
+
+
+class Actor(_MLP):
+    """rsl_rl actor (26 -> 256 -> 256 -> 7 for l0_s2r7; sizes come from the npz), ELU. Mean action."""
 
     def __init__(self, m):
-        self.W = [m["actor_0_weight"], m["actor_2_weight"], m["actor_4_weight"]]
-        self.b = [m["actor_0_bias"], m["actor_2_bias"], m["actor_4_bias"]]
+        super().__init__(m, "actor")
+
+
+_TILT_IDX = (9, 10, 11, 12, 6, 7, 21, 22)  # roll, pitch, sin yaw, cos yaw, vx, vy, cmd vx, cmd vy
+
+
+def tilt_channels(obs):
+    """math_utils.tilt_channels: the 10 channels whose running mean carries the wind."""
+    roll, pitch, sy, cy, vx, vy, cx, cyaw = (obs[i] for i in _TILT_IDX)
+    return np.array([roll, pitch, roll * cy, roll * sy, pitch * cy, pitch * sy, vx, vy, cx, cyaw], float)
+
+
+class RMRResidual:
+    """Running-Mean Residual (_fit_sl_residual._Exported + play.py _SLResidual, use_gi branch):
+    [obs 26 | mean since handoff of tilt_channels 10 | (v_xy - v_xy at the first step) / count 2]
+    -> standardize -> MLP -> impact-point correction in metres."""
+
+    def __init__(self, m):
+        self.net = _MLP(m, "rmr")
+        self.mu, self.sd = np.asarray(m["rmr_mu"], float), np.asarray(m["rmr_sd"], float)
+        self.reset()
+
+    def reset(self):
+        self.acc, self.cnt, self.v0 = np.zeros(10), 0.0, None
+
+    def features(self, obs):
+        obs = np.asarray(obs, float)
+        if self.v0 is None:
+            self.v0 = obs[6:8].copy()
+        self.acc += tilt_channels(obs)
+        self.cnt += 1.0
+        return np.concatenate([obs, self.acc / self.cnt, (obs[6:8] - self.v0) / self.cnt])
 
     def __call__(self, obs):
-        h = _elu(self.W[0] @ obs + self.b[0])
-        h = _elu(self.W[1] @ h + self.b[1])
-        return self.W[2] @ h + self.b[2]
+        return self.net((self.features(obs) - self.mu) / self.sd)
 
 
 class GRUResidual:
-    """_fit_sl_seq Exported: standardize -> GRUCell(26->64) -> Linear(64->2). Output in metres."""
+    """Ablation arm. _fit_sl_seq Exported: standardize -> GRUCell(26->64) -> Linear(64->2). Metres."""
 
     def __init__(self, m):
         self.w_ih, self.w_hh = m["gru_w_ih"], m["gru_w_hh"]
@@ -137,28 +192,70 @@ def release_gate(d_impact, alt, speed_xy, vz, roll, pitch, ang_norm, attached):
                 and ang_norm <= c["max_ang_vel"] and attached)
 
 
+def make_residual(models, kind):
+    """kind: "none" | "rmr" | "gru" | "auto" (RMR when its weights are in the npz, else GRU)."""
+    if kind == "auto":
+        kind = "rmr" if "rmr_mu" in models else "gru"
+    return {"none": lambda m: None, "rmr": RMRResidual, "gru": GRUResidual}[kind](models)
+
+
+# ---------------------------------------------------------------- scripted baselines (baseline_drop.py)
+def baseline_action(arm, pos, vel, target_xy, detected):
+    """Raw 7-D action of BaselineController.__call__ for T0 (``hover``) or T2 (``argmin``); it goes
+    through the same clip / rate limit / scaling and the same release gate as the learned policy."""
+    b = BASELINE
+    pos_xy, alt, vel_xy, vz = np.asarray(pos[:2], float), float(pos[2]), np.asarray(vel[:2], float), float(vel[2])
+    to = np.asarray(target_xy, float) - pos_xy
+    if arm == "T2":     # constant-speed pass along the bearing to the target
+        v_des = to / max(np.linalg.norm(to), 1e-6) * b["pass_speed"]
+    else:               # T0: P-control onto the target and stop
+        v_des = np.clip(b["kp_xy"] * to, -b["approach_speed"], b["approach_speed"])
+    if not detected:    # blind cruise: hold the current direction at approach_speed
+        v_des = vel_xy / max(np.linalg.norm(vel_xy), 1e-6) * b["approach_speed"]
+    vz_des = float(np.clip(b["kp_z"] * (b["release_alt"] - alt), -2.0, 2.0))
+    if arm == "T0":
+        drop = (np.linalg.norm(to) <= b["hover_radius"] and np.linalg.norm(vel_xy) <= b["hover_speed"]
+                and abs(vz) <= 1.0)
+    else:               # fire when the predicted-impact error over the horizon is smallest NOW
+        errs = [np.linalg.norm(nominal_impact(pos_xy + vel_xy * k * POLICY_DT, vel_xy, vz,
+                                              max(alt + vz * k * POLICY_DT, 0.05)) - target_xy)
+                for k in range(b["horizon"] + 1)]
+        drop = int(np.argmin(errs)) == 0 and errs[0] <= GATE["radius"]
+    return np.array([np.clip(v_des[0] / ACT_SCALE[0], -1, 1), np.clip(v_des[1] / ACT_SCALE[1], -1, 1),
+                     np.clip(vz_des / ACT_SCALE[2], -1, 1), 0.0, 1.0 if drop else -1.0, 0.0, 0.0])
+
+
+ARMS = {"L0": ("none", ""), "RMR": ("rmr", ""), "GRU": ("gru", ""), "RES": ("auto", ""),
+        "T0": ("none", "T0"), "T2": ("none", "T2")}   # arm -> (residual kind, scripted baseline)
+
+
 # ---------------------------------------------------------------- policy state machine piece
 @dataclass
 class DropPolicy:
     """One episode of the Isaac policy loop. Call ``reset`` at handoff, ``step`` at 10 Hz,
-    ``release_check`` at the state-estimate rate (Isaac resolves the release at 100 Hz)."""
+    ``release_check`` at the state-estimate rate (Isaac resolves the release at 100 Hz).
+    ``arm``: L0 (actor only) | RMR | GRU | RES (RMR if exported, else GRU) | T0 | T2 (scripted)."""
     models: dict
     target_xy: np.ndarray
-    use_residual: bool = True
+    arm: str = "L0"
     prev_action: np.ndarray = field(default_factory=lambda: np.zeros(4))
     residual_m: np.ndarray = field(default_factory=lambda: np.zeros(2))
 
     def __post_init__(self):
+        kind, self.baseline = ARMS[self.arm]
         self.actor = Actor(self.models)
-        self.gru = GRUResidual(self.models)
+        self.res = make_residual(self.models, kind)
         self.reset(np.zeros(3))
 
     def reset(self, cruise_vel_enu):
         """Handoff. Isaac seeds prev_action (and the LPF) at the cruise velocity command."""
         self.prev_action = np.clip(np.array([cruise_vel_enu[0] / ACT_SCALE[0], cruise_vel_enu[1] / ACT_SCALE[1], 0.0, 0.0]), -1, 1)
-        self.gru.reset()
+        if self.res is not None:
+            self.res.reset()
         self.residual_m = np.zeros(2)
         self.step_count = 0
+        self.detected = False
+        self._within_age = 0.0
         self.wants_drop = False
         self.released = False
         self.attached = True
@@ -167,16 +264,14 @@ class DropPolicy:
     # -- aiming solution: (corrected impact - target), |.|, t_fall
     def ccip(self, pos, vel):
         nom = nominal_impact(pos[:2], vel[:2], vel[2], pos[2])
-        imp = nom + (np.clip(self.residual_m, -RESIDUAL_SCALE, RESIDUAL_SCALE) if self.use_residual else 0.0)
+        imp = nom + np.clip(self.residual_m, -RESIDUAL_SCALE, RESIDUAL_SCALE)   # zeros without a residual
         err = imp - self.target_xy
         return err, float(np.linalg.norm(err)), time_to_fall(pos[2], vel[2])
 
-    def observation(self, pos, vel, R, ang):
+    def observation(self, pos, vel, R, ang, det):
         roll, pitch, yaw = euler_xyz(R)
         alt = pos[2]
         err, d_imp, tf = self.ccip(pos, vel)
-        d_xy = float(np.linalg.norm(self.target_xy - pos[:2]))
-        det = d_xy <= REVEAL_RADIUS
         rel = self.target_xy - pos[:2]
         c = lambda x, s: float(np.clip(x / s, -1.0, 1.0))  # noqa: E731
         m = 1.0 if det else 0.0
@@ -193,16 +288,21 @@ class DropPolicy:
 
     def step(self, pos, vel, R, ang):
         """10 Hz policy step -> (velocity cmd ENU [vx,vy,vz], yaw rate). Updates residual and drop intent."""
-        obs = self.observation(pos, vel, R, ang)
-        a = np.clip(self.actor(obs), -1.0, 1.0)
+        # marker acquisition: inside the reveal radius for at least the detector latency
+        within = float(np.linalg.norm(self.target_xy - pos[:2])) <= REVEAL_RADIUS
+        self.detected = within and self._within_age >= DETECT_DELAY
+        self._within_age = self._within_age + POLICY_DT if within else 0.0
+        obs = self.observation(pos, vel, R, ang, self.detected)
+        raw = baseline_action(self.baseline, pos, vel, self.target_xy, self.detected) if self.baseline else self.actor(obs)
+        a = np.clip(raw, -1.0, 1.0)
         lim = np.clip(a[:4], self.prev_action - RATE_LIMIT, self.prev_action + RATE_LIMIT)
         self.wants_drop = bool(a[4] > DROP_THRESHOLD)
-        if self.use_residual:
-            d = self.gru(obs)
-            self.residual_m = d
+        if self.res is not None:
+            self.residual_m = self.res(obs)     # metres, raw (no EMA); used from the next sub-step on
         self.prev_action = lim
         self.step_count += 1
         cmd = lim * ACT_SCALE
+        cmd[2] = max(cmd[2], -VZ_DOWN_MAX)
         return cmd[:3], float(cmd[3]), obs
 
     def release_check(self, pos, vel, R, ang) -> bool:

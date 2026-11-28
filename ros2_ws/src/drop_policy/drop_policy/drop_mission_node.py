@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""drop_mission_node -- flies one drop episode with the Isaac Lab policy, on PX4 (SITL or real).
+"""drop_mission_node -- flies one drop episode with the Isaac Lab policy (or a scripted baseline),
+on PX4 (SITL or real). ``arm``: L0 | RMR (L0 + running-mean residual) | GRU | T0 (hover and release)
+| T2 (constant-speed pass + release-timing rule); see policy_core.ARMS.
 
 Reuses the existing ws architecture:
   * drone_controller_node  arms, holds OFFBOARD, converts /drone/cmd/{position,velocity} to PX4
@@ -7,9 +9,11 @@ Reuses the existing ws architecture:
                            exactly the Isaac ActionCfg LPF). Its command convention is (North, West, Up).
   * this node              replaces mission_manager + rl_navigation for the trained policy:
         CLIMB    position hold at (0, 0, cruise_alt) over the spawn point (= PX4 local origin)
-        CRUISE   velocity along the approach heading at cruise_speed (the Isaac handoff state)
-        POLICY   handoff at marker_dist from the target: policy at 10 Hz, release check at the
-                 odometry rate, drop command after release_delay (the mean the predictor assumes)
+        CRUISE   velocity along the approach heading at cruise_speed (the Isaac handoff state:
+                 altitude 6-8 m, speed 2-6 m/s, heading within +-30 deg of East, level)
+        POLICY   handoff at marker_dist (18-22 m) from the target: policy at 10 Hz, release check at
+                 the odometry rate, drop command release_delay (0.0813 s, the mean the predictor
+                 assumes = link + PX4 + PWM + servo + mechanism on the real vehicle) after the decision
         HOLD     after landing / timeout: hover in place; result JSON written, node exits
 Frames: PX4 NED/FRD -> ENU/FLU via policy_core.px4_to_enu. Target and spawn are given in the Gazebo
 (ENU) world; local = world - spawn. Altitude above ground = -z_ned + alt_offset (body origin height
@@ -40,20 +44,20 @@ class DropMissionNode(Node):
         self.spawn_w = np.array([P("spawn_x", 0.0), P("spawn_y", 0.0)])
         self.heading = math.radians(P("heading_deg", 0.0))
         self.cruise_speed = P("cruise_speed", 4.0)
-        self.cruise_alt = P("cruise_alt", 10.0)
+        self.cruise_alt = P("cruise_alt", 7.0)
         self.marker_dist = P("marker_dist", 20.0)
         self.alt_offset = P("alt_offset", 0.24)
-        self.use_residual = P("use_residual", False)
+        self.arm = P("arm", "L0")
         self.release_delay = P("release_delay", pc.RELEASE_DELAY_MEAN)
         self.result_path = P("result_path", "/tmp/drop_result.json")
         self.tag = P("tag", "")
-        self.episode_timeout = P("episode_timeout", 30.0)
+        self.episode_timeout = P("episode_timeout", pc.EPISODE_STEPS * pc.POLICY_DT)
         # "gz_truth": Gazebo ground-truth odometry (RTK-grade, sim only) | "px4": PX4 EKF estimate
         self.state_source = P("state_source", "gz_truth")
 
         m = dict(np.load(self.models_path))
         self.target_local = self.target_w - self.spawn_w
-        self.policy = pc.DropPolicy(m, self.target_local, use_residual=self.use_residual)
+        self.policy = pc.DropPolicy(m, self.target_local, arm=self.arm)
 
         sub_qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE,
                              history=HistoryPolicy.KEEP_LAST, depth=1)
@@ -79,7 +83,7 @@ class DropMissionNode(Node):
         self.trace = []
         self.result = None
         self.create_timer(0.1, self.tick)       # 10 Hz = policy rate
-        self.get_logger().info(f"drop_mission {self.tag}: target_local={self.target_local}, residual={self.use_residual}")
+        self.get_logger().info(f"drop_mission {self.tag}: target_local={self.target_local}, arm={self.arm}")
 
     # ----------------------------------------------------------------- callbacks
     def status_cb(self, msg):
@@ -114,9 +118,10 @@ class DropMissionNode(Node):
         self.est = (pos, vel, R, ang)
         if self.state == "POLICY" and not self.policy.released:
             if self.policy.release_check(pos, vel, R, ang):
-                self.release_state = dict(t=self.now() - self.handoff_t, pos=pos.tolist(), vel=vel.tolist())
+                self.release_state = dict(t=self.now() - self.handoff_t, pos=pos.tolist(), vel=vel.tolist(),
+                                          speed_xy=float(np.linalg.norm(vel[:2])), alt=float(pos[2]), vz=float(vel[2]))
                 self.drop_cmd_t = self.now() + self.release_delay
-                self.get_logger().info(f"RELEASE decided at {pos.round(2)} v={vel.round(2)} -> drop in {self.release_delay:.2f}s")
+                self.get_logger().info(f"RELEASE decided at {pos.round(2)} v={vel.round(2)} -> drop in {self.release_delay:.3f}s")
         if self.drop_cmd_t is not None and self.now() >= self.drop_cmd_t:
             self.drop_pub.publish(Empty())
             self.policy.attached = False
@@ -204,6 +209,7 @@ class DropMissionNode(Node):
             self.trace.append(dict(px4_pos=None if px4 is None else px4[0].round(3).tolist(), t=round(t, 2), pos=pos.round(3).tolist(), vel=vel.round(3).tolist(),
                                    cmd=np.round(v, 3).tolist(), d_impact=round(d_imp, 3),
                                    residual=np.round(self.policy.residual_m, 3).tolist(), wants_drop=self.policy.wants_drop,
+                                   detected=self.policy.detected,
                                    obs=np.round(obs, 4).tolist()))
             if t > self.episode_timeout and self.result is None:
                 self.finish("timeout_released" if self.policy.released else "timeout_no_release")
@@ -213,7 +219,8 @@ class DropMissionNode(Node):
     def finish(self, outcome, impact_w=None):
         pos = self.est[0]
         self.hold_xy, self.hold_alt = pos[:2].copy(), pos[2]
-        res = dict(tag=self.tag, outcome=outcome, use_residual=self.use_residual,
+        res = dict(tag=self.tag, outcome=outcome, arm=self.arm, state_source=self.state_source,
+                   release_delay=self.release_delay,
                    target_w=self.target_w.tolist(), spawn_w=self.spawn_w.tolist(),
                    heading_deg=math.degrees(self.heading), cruise_speed=self.cruise_speed, cruise_alt=self.cruise_alt,
                    marker_dist=self.marker_dist, handoff=getattr(self, "handoff_state", None),

@@ -242,7 +242,10 @@ class DroneControllerNode(Node):
         # yaw must be NaN for PX4 to follow yawspeed. Left at the message default (0.0) PX4 pins
         # the heading to North and ignores yawspeed -- every RL yaw-rate command was silently
         # dropped before 2026-10-11 (found in the drop_policy sim-to-sim check).
-        msg.yaw = float('nan')
+        # 2026-11-28: once a heading has been given on /drone/cmd/yaw (only drop_mission_node does), keep
+        # holding it in velocity mode with the yaw rate as feed-forward -- the Isaac PX4-mode plant does
+        # exactly this (rate_sp_z = cmd + yaw_p * heading error). Still NaN (pure yawspeed) otherwise.
+        msg.yaw = self.target_yaw_ned
         msg.yawspeed = float(vel_ned[3])
         self.trajectory_setpoint_pub.publish(msg)
 

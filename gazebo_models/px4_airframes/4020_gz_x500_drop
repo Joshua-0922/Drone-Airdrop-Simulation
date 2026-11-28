@@ -20,20 +20,20 @@ param set-default SENS_EN_MAGSIM 1
 param set-default CA_AIRFRAME 0
 param set-default CA_ROTOR_COUNT 4
 
-param set-default CA_ROTOR0_PX 0.13
-param set-default CA_ROTOR0_PY 0.22
+param set-default CA_ROTOR0_PX 0.159
+param set-default CA_ROTOR0_PY 0.159
 param set-default CA_ROTOR0_KM  0.05
 
-param set-default CA_ROTOR1_PX -0.13
-param set-default CA_ROTOR1_PY -0.20
+param set-default CA_ROTOR1_PX -0.159
+param set-default CA_ROTOR1_PY -0.159
 param set-default CA_ROTOR1_KM  0.05
 
-param set-default CA_ROTOR2_PX 0.13
-param set-default CA_ROTOR2_PY -0.22
+param set-default CA_ROTOR2_PX 0.159
+param set-default CA_ROTOR2_PY -0.159
 param set-default CA_ROTOR2_KM -0.05
 
-param set-default CA_ROTOR3_PX -0.13
-param set-default CA_ROTOR3_PY 0.20
+param set-default CA_ROTOR3_PX -0.159
+param set-default CA_ROTOR3_PY 0.159
 param set-default CA_ROTOR3_KM -0.05
 
 param set-default SIM_GZ_EC_FUNC1 101
@@ -46,10 +46,10 @@ param set-default SIM_GZ_EC_MIN2 150
 param set-default SIM_GZ_EC_MIN3 150
 param set-default SIM_GZ_EC_MIN4 150
 
-param set-default SIM_GZ_EC_MAX1 1116
-param set-default SIM_GZ_EC_MAX2 1116
-param set-default SIM_GZ_EC_MAX3 1116
-param set-default SIM_GZ_EC_MAX4 1116
+param set-default SIM_GZ_EC_MAX1 1066
+param set-default SIM_GZ_EC_MAX2 1066
+param set-default SIM_GZ_EC_MAX3 1066
+param set-default SIM_GZ_EC_MAX4 1066
 
 param set-default MPC_THR_HOVER 0.50
 
@@ -92,12 +92,18 @@ param set COM_OF_LOSS_T 10.0
 # without sync. Do NOT use with RTF>1 (ROS2 sim-time diverges from PX4 clock).
 param set UXRCE_DDS_SYNCT 0
 
-# --- Isaac Lab parity (2026-10-11): limits the policy was trained/aligned against ---
-# T/W 2.0 -> hover thrust 0.5 (ESC max 1116 rad/s above). Tilt 35 deg as in the Isaac controller.
-# Offboard velocity setpoints are clamped to MPC_Z_VEL_MAX_DN (default 1.5) -- the policy commands up
-# to 3 m/s down, so raise it. 'param set' (not set-default) so stale saved params cannot override.
+# --- Isaac Lab parity: limits the policy was trained/aligned against ---
+# 2026-11-28 (exp_062, F450 plant): ESC max 1066 rad/s = T/W 2.09 at 1.8955 kg, rotor arm 0.159 m,
+# descent limit back to the PX4 default 1.5 m/s (Isaac ActionCfg.vz_down_max; it was 3.0 for the old
+# dive-and-drop policy). Tilt 35 deg as in the Isaac controller. Velocity PID (MPC_XY_VEL_* 1.8/0.4/0.2,
+# MPC_Z_VEL_* 4.0/2.0/0.0), MPC_THR_MIN 0.12, MPC_THR_XY_MARG 0.3, MC_YAW_P 2.8, MC_*RATE_MAX 220 deg/s
+# are the PX4 defaults = the Isaac ControllerCfg values, so they are not set here.
+# OPEN (see the exp_062 note): MPC_THR_HOVER / THR_MDL_FAC (Gazebo thrust is quadratic in the ESC
+# command, Isaac's is linear) and MC_ROLL_P/MC_PITCH_P + rate gains (Isaac uses 4.5 and 12/18 of its
+# calibrated rate P because of the 80 ms rotor lag; PX4 defaults 6.5 / 0.15 are left untouched).
+# 'param set' (not set-default) so stale saved params cannot override.
 param set MPC_THR_HOVER 0.50
 param set MPC_TILTMAX_AIR 35
-param set MPC_Z_VEL_MAX_DN 3.0
+param set MPC_Z_VEL_MAX_DN 1.5
 param set MPC_Z_VEL_MAX_UP 3.0
 param set MPC_XY_VEL_MAX 12.0
