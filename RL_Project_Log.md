@@ -337,6 +337,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 # 2. Recent Progress
 
+- **2026-11-28 (10):** 손 설계 누적 평균 특징 + MLP 잔차의 이름 **RMR (Running-Mean Residual)** 확정. 본 방법 전환(L0 + RMR)은 결정 대기.
 - **2026-11-28 (9):** exp_057 — A9 교차 주입(`isaac_lab/_a9_cross.sh`). 손 설계 누적 특징 + MLP 잔차를 **RMR(Running-Mean Residual)** 로 명명 제안. CEP50(DR 1.0): 자기 L0 0.204 / 0.207 / 0.224 m, seed 2 ↔ 4 교차 0.241 / 0.251 m(−31%), seed 1 관련 교차 4칸은 0.389–0.518 m로 L0 단독(0.320–0.368)보다 나쁨 → 잔차는 L0별 재적합 필수. 오프라인 R² 분석(`_r2_release.py`): 예측–참 바람 상관 0.79–0.88.
 - **2026-11-28 (8):** exp_056 — 손 설계 누적 특징 + MLP 전체 격자(14조건 × 3 seed, 126회, EMA 없음). **모든 조건에서 GRU-S보다 CEP50이 작다**: DR 0 / 0.5 / 1.0 / 1.5 / 2.0 / 2.5 = 0.156 / 0.168 / 0.212 / 0.283 / 0.380 / 0.447 m(GRU 0.182 / 0.201 / 0.253 / 0.333 / 0.401 / 0.481), 26–30 m 0.230(0.243), 정상 0.198(0.229), 현실 A·B 0.214·0.262(0.239·0.290), 돌풍만 τ 3/1/0.3 s +2 / +4 / +3%(GRU +7 / +12 / +7%). 본 방법 구조 전환 여부는 사용자 결정 대기.
 - **2026-11-28 (7):** 본 방법에서 **EMA 제외, 오라클 개념 삭제** 확정. 반영: `CLAUDE.md`, `README.md`(새 플랜트 수치로 결과 표 교체), `isaac_lab/README.md`, `isaac_lab/_grus_s2r.sh`(`--sl_ema 0.3` 제거), `ros2_ws/src/drop_policy`(`ema_alpha` 파라미터·평활 삭제, 단위테스트 5개 통과), `paper_outline_v6.md`, `l1_sl_pipeline.md`(변경 안내), `commands.md`. `play.py --sl_ema` 플래그는 기본 1.0(끔)으로 남김. 손 설계 누적 특징 + MLP 전체 격자 평가(`isaac_lab/_h9_chain.sh`, 126회, EMA 없음) 실행 시작.

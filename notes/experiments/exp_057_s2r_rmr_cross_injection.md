@@ -10,7 +10,7 @@ wandb_run: "없음 (평가만; L0 = e7fh5rti, waiv9j33, p798jslt)"
 
 > **한 줄.** 잔차는 적합에 쓴 L0에서 가장 좋다(대각선 0.204–0.224 m). 비행 방식이 비슷한 seed 2 ↔ 4 사이에서는 옮겨도 이득이 대부분 남고(−31%), 비행 방식이 다른 seed 1과 섞으면 **L0 단독보다 나빠진다(+6 ~ +62%)**. 잔차는 기반 정책의 비행 방식에 묶여 있다.
 
-이름: 손 설계 누적 특징 + MLP 잔차를 **RMR (Running-Mean Residual, 누적 평균 잔차)** 로 부른다(11-28 제안, 사용자 확정 전).
+이름: 손 설계 누적 특징 + MLP 잔차를 **RMR (Running-Mean Residual, 누적 평균 잔차)** 로 부른다(11-28 이름 확정).
 
 ## 설정
 - 비행 정책 P ∈ L0 seed {1, 2, 4}, 잔차 R = seed R의 L0 단독 비행 덤프로 적합한 RMR(`/tmp/abl9/fit/sR/mlp_gi.pt`, [[experiments/exp_056_s2r_hand_features_grid]]와 같은 모델).
