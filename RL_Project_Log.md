@@ -337,6 +337,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 # 2. Recent Progress
 
+- **2026-11-28 (12):** exp_061 — 부트스트랩 95% 신뢰구간(`_stat10_boot.py`), 최종 표 `notes/research/final_tables_v7.md`, 그림 `notes/figures/v7_*.png`(`_fig_final_v7.py`). DR 1.0 ΔCEP50: RMR − L0 −38.7% [−42.2, −34.7], RMR − GRU −16.4% [−20.0, −12.4], GRU − L0 −26.6% [−31.1, −22.0]; RMR 대 T2(1.0 m/s) −47.3% [−52.0, −41.4](비짝). 돌풍만 τ ≤ 3 s에서 RMR의 손해는 유의하지 않고 GRU의 손해는 유의. 풍속 구간별 RMR − L0: −22 / −42 / −53%.
 - **2026-11-28 (11):** **본 방법 = L0 + RMR로 전환**(GRU 잔차는 ablation 행). 논문용 잔여 데이터 수집을 서브 에이전트 4개로 분할 시작: exp_058 RMR 부품 ablation, exp_059 GRU 행(EMA 없음)·전이(공용/소량 보정), exp_060 L0 재학습 변형(시뮬 충실도 B1–B4, 학습 DR C1·C2·C4), exp_061 신뢰구간·최종 표/그림.
 - **2026-11-28 (10):** 손 설계 누적 평균 특징 + MLP 잔차의 이름 **RMR (Running-Mean Residual)** 확정. 본 방법 전환(L0 + RMR)은 결정 대기.
 - **2026-11-28 (9):** exp_057 — A9 교차 주입(`isaac_lab/_a9_cross.sh`). 손 설계 누적 특징 + MLP 잔차를 **RMR(Running-Mean Residual)** 로 명명 제안. CEP50(DR 1.0): 자기 L0 0.204 / 0.207 / 0.224 m, seed 2 ↔ 4 교차 0.241 / 0.251 m(−31%), seed 1 관련 교차 4칸은 0.389–0.518 m로 L0 단독(0.320–0.368)보다 나쁨 → 잔차는 L0별 재적합 필수. 오프라인 R² 분석(`_r2_release.py`): 예측–참 바람 상관 0.79–0.88.

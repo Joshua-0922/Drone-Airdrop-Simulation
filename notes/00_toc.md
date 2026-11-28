@@ -17,7 +17,7 @@ type: index
 |---|---|---|---|
 | [[00_index]] | 드론 정밀 투하 연구 — Obsidian 대시보드 | 2026-04-14 | active |
 
-## research — 현행 연구 노트 (45)
+## research — 현행 연구 노트 (46)
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
@@ -27,6 +27,7 @@ type: index
 | [[research/error_budget_l0]] | L0 오차 예산 — 착지 오차는 어디서 오는가 | 2026-08-30 | active |
 | [[research/f450_motor_dynamics]] | F450 모터 동특성 — 시뮬레이션 기본값보다 느리다 | 2026-10-25 | active |
 | [[research/final_tables_v6]] | 최종 표·그림 v6 — 본 방법 = L0 + GRU 잔차 (GRU-S) | 2026-09-24 | active |
+| [[research/final_tables_v7]] | 최종 표·그림 v7 — 새 플랜트, 본 방법 = L0 + RMR (누적 평균 잔차), 95% 부트스트랩 구간 포함 | 2026-11-28 | active |
 | [[research/handoff_generalization_p0]] | 고정 초기조건은 성능이 아니라 *표현*을 암기시킨다 (P0 발견) | 2026-08-03 | active |
 | [[research/interim_report_isaac]] | 중간보고서 — Isaac Lab 파트 (개요 · 초고 · 요약본 통합) | 2026-09-07 | archived |
 | [[research/isaac_lab_architecture]] | 시스템 구조 — isaac_lab/ 파일별 역할 (2026-09-25 기준) | 2026-07-03 | active |
@@ -109,7 +110,7 @@ type: index
 | [[research/legacy/system_overview]] | 시스템 전체 구조 (Gazebo/PX4/ROS2 — jekyun 브랜치) | 2026-04-14 | active |
 | [[research/legacy/terminal_overshoot_trap]] | v12 종단 보상 트랩 (Terminal "Overshoot Moat") | 2026-06-16 | implemented |
 
-## experiments — 논문 단계 실험 (exp_025~) (34)
+## experiments — 논문 단계 실험 (exp_025~) (35)
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
@@ -146,6 +147,7 @@ type: index
 | [[experiments/exp_055_s2r_baselines_unseen_dr_matched_gru]] | exp_055 — 새 플랜트 기준선(T0·T2) 재평가, 미학습 DR 2.0·2.5, 크기를 맞춘 GRU, EMA 없는 현실 돌풍 B | 2026-11-28 | complete |
 | [[experiments/exp_056_s2r_hand_features_grid]] | exp_056 — 손 설계 누적 특징 + MLP 전체 격자 평가 (14조건, 3 seed, EMA 없음) | 2026-11-28 | complete |
 | [[experiments/exp_057_s2r_rmr_cross_injection]] | exp_057 — A9: 누적 평균 잔차(RMR)의 L0 간 교차 주입 3 × 3 | 2026-11-28 | complete |
+| [[experiments/exp_061_s2r_bootstrap_ci_final_tables_v7]] | exp_061 — 부트스트랩 신뢰구간과 최종 표·그림 v7 (기존 평가 JSON 재집계) | 2026-11-28 | complete |
 | [[experiments/training_history]] | 전체 학습 히스토리 (RL_Project_Log.md에서 이전) | 2026-04-14 | active |
 
 ## experiments/legacy — exp_001~024 (37)
@@ -291,4 +293,4 @@ type: index
 
 ---
 
-총 233편.
+총 235편.
