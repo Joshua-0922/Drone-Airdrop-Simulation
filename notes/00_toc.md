@@ -110,7 +110,7 @@ type: index
 | [[research/legacy/system_overview]] | 시스템 전체 구조 (Gazebo/PX4/ROS2 — jekyun 브랜치) | 2026-04-14 | active |
 | [[research/legacy/terminal_overshoot_trap]] | v12 종단 보상 트랩 (Terminal "Overshoot Moat") | 2026-06-16 | implemented |
 
-## experiments — 논문 단계 실험 (exp_025~) (39)
+## experiments — 논문 단계 실험 (exp_025~) (40)
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
@@ -149,6 +149,7 @@ type: index
 | [[experiments/exp_057_s2r_rmr_cross_injection]] | exp_057 — A9: 누적 평균 잔차(RMR)의 L0 간 교차 주입 3 × 3 | 2026-11-28 | complete |
 | [[experiments/exp_058_s2r_rmr_part_ablations]] | exp_058 — RMR 부품별 ablation (정답 정의·정답 수·특징·적합 seed·주입 경로) | 2026-11-28 | complete |
 | [[experiments/exp_059_s2r_gru_rows_and_transfer]] | exp_059 — GRU 행(EMA 없음) 재평가, GRU 교차 주입, 공용 RMR, 소수 표본 보정 | 2026-11-28 | complete |
+| [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] | exp_060 — L0 변형 8개: 학습 DR 세기(C)와 시뮬레이션 충실도(B) | 2026-11-30 | complete |
 | [[experiments/exp_061_s2r_bootstrap_ci_final_tables_v7]] | exp_061 — 부트스트랩 신뢰구간과 최종 표·그림 v7 (기존 평가 JSON 재집계) | 2026-11-28 | complete |
 | [[experiments/exp_062_sitl_rmr_port_prep]] | exp_062 — Gazebo + PX4 SITL 재실행 준비: 새 L0 + RMR을 ROS 2 패키지로 이식, 상수·수식 전수 대조 | 2026-11-28 | in-progress |
 | [[experiments/exp_063_sitl_rmr_gazebo_px4_matrix]] | exp_063 — Gazebo + PX4 SITL 매트릭스: T0·T2·L0·L0 + RMR, 6개 시나리오 × 5회 | 2026-11-28 | complete |
@@ -216,10 +217,11 @@ type: index
 | [[errors/err_20260320_physics_explosion]] | Err — Gazebo 물리 폭발 (d_xy = 1.98×10¹¹ m) | 2026-03-20 | resolved |
 | [[errors/err_20260319_ode_aabb_crash]] | Err — ODE AABB 크래시 (드론 스폰 고도) | 2026-03-19 | resolved |
 
-## daily — 연구 일지 (49)
+## daily — 연구 일지 (50)
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
+| [[daily/daily_2026-11-30]] | Daily 2026-11-30 | 2026-11-30 | in-progress |
 | [[daily/daily_2026-11-28]] | 연구 일지 — 2026-11-28 (11-23 ~ 11-28 진척 정리) | 2026-11-28 | complete |
 | [[daily/daily_2026-10-24]] | 연구 일지 — 2026-10-19 ~ 10-24 | 2026-10-24 | complete |
 | [[daily/daily_2026-10-17]] | 연구 일지 — 2026-10-16 ~ 10-17 | 2026-10-17 | complete |
@@ -297,4 +299,4 @@ type: index
 
 ---
 
-총 239편.
+총 241편.
