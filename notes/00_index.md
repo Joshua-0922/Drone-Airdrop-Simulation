@@ -38,6 +38,7 @@ type: index
 | 무엇 | 어디 |
 |---|---|
 | 논문 개요 | [[research/paper_outline_v6]] |
+| **논문 초안(LaTeX, 12-01)** | `paper/main.tex` (IROS 양식, 한국어, [[sessions/session_2026-12-01]]) |
 | 방법 설명 (5단계) | [[research/l1_sl_pipeline]] |
 | 코드 위치 (함수·줄) | [[research/code_map]] |
 | 파일별 역할·데이터 흐름 | [[research/isaac_lab_architecture]] |

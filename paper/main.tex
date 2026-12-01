@@ -1,0 +1,53 @@
+%% ============================================================================
+%% IROS (IEEE RAS) 공식 학회 양식: ieeeconf.cls
+%%   출처: http://ras.papercept.net/conferences/support/tex.php (ieeeconf.zip)
+%% 컴파일: Overleaf 기본값(pdfLaTeX) 그대로. 한글은 kotex 패키지가 처리한다.
+%% 구조 : sections/ 아래 절별 파일. 세 명이 동시에 고칠 때 충돌을 줄이기 위해 나눴다.
+%% 수치 : 모든 수치의 출처는 각 절 파일 머리의 주석에 적었다(노트 이름, 결과 JSON 경로).
+%%        출처 없는 수치를 추가하지 말 것.
+%% ============================================================================
+\documentclass[letterpaper, 10 pt, conference]{ieeeconf}
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+
+\usepackage{kotex}          % 한글 (pdfLaTeX)
+\usepackage{times}          % 공식 양식의 영문 글꼴(Times)
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcommand{\Lz}{L0}
+\newcommand{\RMR}{RMR}
+\newcommand{\cepa}{CEP50}
+\newcommand{\cepb}{CEP90}
+\newcommand{\sig}{$^{*}$}   % 차이의 95% 구간이 0을 포함하지 않음
+
+\title{\LARGE \bf
+바람 속 쿼드로터 이동 투하: 물리 기반 착탄 예측기와\\ 착탄점 잔차 지도학습의 결합
+}
+
+% TODO(저자): 이름·소속·전자우편을 채울 것. 아래는 자리표시이다.
+\author{저자 1$^{1}$, 저자 2$^{1}$, 저자 3$^{1}$%
+\thanks{$^{1}$소속 기관, 주소. {\tt\small 전자우편}}%
+}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_experiments}
+\input{sections/05_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
