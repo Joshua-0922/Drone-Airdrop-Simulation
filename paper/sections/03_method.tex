@@ -5,6 +5,7 @@
 %  - PPO: isaac_lab/drone_bombard/agents/rsl_rl_ppo_cfg.py, notes/daily/daily_2026-11-28.md "학습 결과 1"
 %  - RMR: isaac_lab/_fit_sl_residual.py, isaac_lab/drone_bombard/math_utils.py (tilt_channels), notes/daily/daily_2026-11-30.md "방법 정리"
 %  - 자체 보정 비율 0.32–0.45, 예측–바람 상관: notes/daily/daily_2026-11-28.md, notes/experiments/exp_056
+%  - 표 보상: task_env.py TaskRewardCfg 기본값 / 표 학습 설정: agents/rsl_rl_ppo_cfg.py, _fit_sl_residual.py
 \section{방법}
 \label{sec:method}
 
@@ -134,14 +135,71 @@ t_f &= \frac{v_z + \sqrt{v_z^2 + 2 g h'}}{g}, \\
 \textbf{보상.}
 종단 보상은 실제 착지 오차 $e$에 대해 $300\,e^{-e}$이고 $e \le 1$\,m이면 100을 더한다.
 화물을 들고 있는 동안 스텝마다 시간 비용 2.3을 뺀다. 이 값은 정지 투하와 통과 투하 기준선의 보상이 같아지도록 정했다.
-그 밖에 접근·조준 향상에 대한 셰이핑, 자세·각속도·행동 변화 벌점, 실패 종료 벌점($-200$)이 있다. 전체 계수는 부록의 표~\ref{tab:reward}에 있다.
+그 밖에 접근·조준 향상에 대한 셰이핑, 자세·각속도·행동 변화 벌점, 실패 종료 벌점($-200$)이 있다. 전체 계수는 표~\ref{tab:reward}에 있다.
+
+\begin{table}[t]
+\caption{보상 항과 계수. 합계에 0.1을 곱해 학습에 쓴다}
+\label{tab:reward}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{5.6cm}r@{}}
+\toprule
+항 & 계수 \\
+\midrule
+착지 보상 $R\,e^{-k e}$ ($e$ = 착지 오차 [m]) & $R=300$, $k=1$ \\
+성공 보너스 ($e \le 1$\,m) & 100 \\
+시간 비용 (화물을 들고 있는 스텝마다) & $-2.3$ \\
+접근 (표적까지 수평 거리의 감소량 [m]) & 3.0 \\
+조준 (조준 품질 $e^{-d}$의 증가량, $d$ = 조준 오차 [m]) & 30 \\
+투하 허용 조건을 만족하는 스텝 & 1.0 \\
+투하 신호 & 20 \\
+허용 조건 안에서 투하하지 않은 연속 스텝 수 & $-1.0$ \\
+표적 미검출 스텝 & $-2.0$ \\
+각속도 / 기울기 / 행동 변화 (스텝마다) & $-1.0$ 씩 \\
+투하 고도대(5--8\,m) 밖의 거리 [m] (스텝마다) & $-0.5$ \\
+투하하지 않고 종료 & $-30$ \\
+실패 종료 (추락, 과속, 자세, 범위 이탈) & $-200$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{학습.}
 PPO\cite{schulman2017ppo}(rsl\_rl 구현\cite{rudin2022rslrl})를 쓴다. 행위자와 비평자는 각각 은닉 256\,$\times$\,2의 MLP이다.
 환경 2048개 $\times$ 96 스텝, 반복 1000회로 고정하고, 학습률은 KL 목표 0.01의 적응 방식(초기 $3\times10^{-4}$), 할인율 0.995, GAE 0.95, 엔트로피 계수 0.005이다.
 학습 seed 3개(1, 2, 4)를 쓴다. seed 3은 학습 초반에 투하를 발견하지 못해 제외하고 seed 4로 바꿨다.
 투하를 발견하기 전에는 빨리 추락하는 쪽이 제한 시간을 채우는 쪽보다 보상이 커서, 추락이 국소 최적이 될 수 있다.
-체크포인트는 평가 seed로 고르지 않고 반복 1000회의 모델을 쓴다. 하이퍼파라미터는 부록의 표~\ref{tab:hyper}에 있다.
+체크포인트는 평가 seed로 고르지 않고 반복 1000회의 모델을 쓴다. 하이퍼파라미터는 표~\ref{tab:hyper}에 있다.
+
+\begin{table}[t]
+\caption{학습 설정}
+\label{tab:hyper}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{4.2cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textit{\Lz{} (PPO)}} \\
+\midrule
+병렬 환경 / 롤아웃 길이 & 2048 / 96 스텝 \\
+반복 횟수 & 1000 \\
+행위자·비평자 & MLP 256\,$\times$\,2, ELU \\
+학습률 & $3\times10^{-4}$, 적응(KL 목표 0.01) \\
+할인율 / GAE $\lambda$ & 0.995 / 0.95 \\
+클립 / 엔트로피 계수 & 0.2 / 0.005 \\
+에폭 / 미니배치 & 5 / 4 \\
+초기 행동 표준편차 & 0.8 \\
+기울기 노름 한계 & 1.0 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\RMR{} (지도학습)}} \\
+\midrule
+입력 / 은닉 / 출력 & 38 / 128\,$\times$\,2 (ELU) / 2 \\
+기록 & \Lz{} 단독 3000 에피소드, $s=1$ \\
+분할 & 에피소드 단위 2:1 \\
+최적화 & Adam, $10^{-3}$, 가중치 감쇠 $10^{-4}$, 코사인 감소 \\
+에폭 / 배치 & 300 / 4096 \\
+출력 제한 & 축마다 $\pm 2$\,m \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{학습된 \Lz의 거동.}
 학습 조건에서 \Lz는 평균 속도 2.43\,m/s, 고도 6.07\,m에서 투하하고 6.15\,s에 배달한다.
