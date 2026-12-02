@@ -6,6 +6,8 @@
 
 # 1. Current State
 
+**2026-12-02 (논문 4절)** — `paper/sections/04_experiments.tex`를 사용자 지시에 따라 재구성: 소절 8 → 6개(Experimental Setup / Main Results / Robustness to Unseen Conditions / Ablation Study / Transfer across Policies and Simulators / Hardware Experiments), 절·소절 제목 영어, 설정과 결과 분리, 하드웨어 실험은 계획 골격만(수치 없음). 수치는 위치만 이동(토큰 비교로 확인), 11쪽 컴파일. 다음: 소절별 문장 수정, 하드웨어 소절의 미정 항목 확정. → [[notes/sessions/session_2026-12-02]]
+
 **2026-10-25** — F450 하드웨어 점검: Pixhawk 6C mini(PX4 v1.16.2)·GPS(GPS2, 3D fix)·텔레메트리(TELEM1 433 MHz, 양방향) 정상. 이륙 실측 1,658 g(+미측정 약 60 g), ML2212 추력표 기준 T/W 약 2.1–2.3. exp_044 모터 스텝 응답(모터 2·3): 가속 τ ≈ 80 ms, 감속 65–95 ms → Gazebo `x500_drop` 모터 시정수 0.0125/0.025 → 0.08/0.08 s (Rule 48). 측정 코드·데이터 `hardware/bench/motor_step/`. → [[notes/experiments/exp_044_f450_motor_step_response]]
 
 **2026-10-11** — Isaac 정책을 ROS 2 노드(`ros2_ws/src/drop_policy`)로 이식, Isaac 정합 Gazebo 모델 + 진짜 PX4 v1.15.4 SITL에서 12/12 착지. L0 6/6이 0.5 m 이내(중앙값 0.203 m), 장착 −0.140 m·분리 정상. GRU는 PX4에서 불리(Rule 47) → 현 배포 최선 L0. `drone_controller` yaw 버그(속도 모드 yaw=0) 수정. → [[notes/experiments/exp_043_gazebo_px4_sim2sim]]
@@ -337,6 +339,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 # 2. Recent Progress
 
+- **2026-12-02 (2):** 논문 4절 구조 개편(`paper/sections/04_experiments.tex`): 평가 규약을 첫 소절에 모으고 실험별 조건은 각 소절의 설정 문단으로 분리, 실험 목록 표와 Hardware Experiments 소절(계획) 신설, `팔` → `방법`. 로컬 LaTeX 환경(TeX Live 2026 사용자 설치 `~/texlive/2026`, VS Code + LaTeX Workshop) 구축.
 - **2026-12-02:** 논문 초안 확장(`paper/`, 6 → 10쪽): 제목 확정, 용도 = 학부생 독립연구 최종 발표본(한국어, 목표 10–15쪽). 방법 절 수식, 고찰 절, 부록 표 12개 추가. 수치는 기존 노트의 전사이며 새 실험 없음.
 - **2026-12-01:** 논문 초안 LaTeX 작성(`paper/`, IEEE RAS 공식 `ieeeconf.cls`, 한국어 본문, pdfLaTeX + kotex, 6쪽 컴파일 확인). 본 방법 L0 + RMR, 실기 실험 제외, 기여 = 방법 + 이득의 경계. 표 7개·그림 4개는 `final_tables_v7`·exp_058·059·060·063·064 수치의 전사(새 실험 없음). 참고문헌 18건은 Crossref·arXiv로 서지 확인. Overleaf 업로드용 `paper/paper_overleaf.zip`.
 - **2026-11-30 (3):** exp_064 — Gazebo 회전자 항력을 복원한(Isaac과 어긋난) SITL에서 무작위 50개 시나리오 짝 비교(`run_drag_mismatch_finetune.sh`, 결과 `/opt/drone-bombard/gzd_*`). 중앙값 L0 0.455 / Isaac RMR 0.360(−20.8% [−37.1, +35.9]) / 미세조정 20회 0.308 / 50회 0.283 / 100회 0.227 m(−50.0% [−62.1, −20.4]). 불일치 플랜트에서는 L0 비행 100회 미세조정이 이득을 회복한다. 모델 파일은 항력 0으로 원복.
