@@ -21,8 +21,10 @@ p = argparse.ArgumentParser(); p.add_argument("--out", default=f"{OUT}/figs"); a
 os.makedirs(a.out, exist_ok=True)
 S = json.load(open(f"{OUT}/stats.json"))
 COL = {"RMR": "#2a78d6", "GRU": "#4a3aa7", "L0": "#1baf7a", "T0": "#e87ba4", "T2v1.0": "#eb6834", "T2v1.5": "#eb6834", "T2v2.5": "#eb6834"}
-LAB = {"T0": "T0 hover-drop", "T2v1.0": "T2 rule, 1.0 m/s", "T2v1.5": "T2 rule, 1.5 m/s", "T2v2.5": "T2 rule, 2.5 m/s",
-       "L0": "L0 (RL flight)", "GRU": "L0 + GRU", "RMR": "L0 + RMR (ours)"}
+# Legend names follow the paper text (paper/sections/04_experiments.tex): no internal arm codes (T0, T2, L0).
+LAB = {"T0": "Hover-drop", "T2v1.0": "Model-based, 1.0 m/s", "T2v1.5": "Model-based, 1.5 m/s", "T2v2.5": "Model-based, 2.5 m/s",
+       "L0": "Base policy", "GRU": "Base policy + GRU", "RMR": "Base policy + RMR (ours)"}
+LAB_BAR = {"L0": "Base policy", "GRU": "+ GRU", "RMR": "+ RMR (ours)"}  # bar charts: short form, the base is common
 MK = {"T0": "s", "T2v1.0": "^", "T2v1.5": "v", "T2v2.5": "D", "L0": "o", "GRU": "o", "RMR": "o"}
 LS = {"T2v1.5": "--"}
 TXT, TXT2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
@@ -40,7 +42,7 @@ def bars(ax, groups, get, ticklabels):
     xs, w = np.arange(len(groups)), 0.27
     for i, arm in enumerate(LEARNED):
         v = np.array([get(g)[arm]["cep50"] for g in groups])
-        ax.bar(xs + (i - 1) * w, v[:, 0], w * 0.9, color=COL[arm], label=LAB[arm],
+        ax.bar(xs + (i - 1) * w, v[:, 0], w * 0.9, color=COL[arm], label=LAB_BAR[arm],
                yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], error_kw=dict(ecolor=TXT, lw=0.7, capsize=1.2))
     ax.set_xticks(xs); ax.set_xticklabels(ticklabels)
     ax.set_ylabel("CEP50 [m]"); ax.grid(axis="y", color=GRID, lw=0.6); ax.set_axisbelow(True)
@@ -50,7 +52,7 @@ def bars(ax, groups, get, ticklabels):
 fig, ax = plt.subplots(figsize=(W, 2.6))
 A = S["arm"]["dr1.0"]
 OFF = {"T0": (0, 10, "center"), "T2v1.0": (0, -11, "center"), "T2v1.5": (4, 11, "right"), "T2v2.5": (7, 0, "left"),
-       "L0": (-7, 2, "right"), "GRU": (-7, 1, "right"), "RMR": (-7, -2, "right")}
+       "L0": (-7, 2, "right"), "GRU": (7, 2, "left"), "RMR": (7, -3, "left")}
 for arm in ("T0", "T2v1.0", "T2v1.5", "T2v2.5", "L0", "GRU", "RMR"):
     t, c = A[arm]["t"], A[arm]["cep50"]
     ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=MK[arm], ms=5, color=COL[arm], mec="white", mew=0.6,
@@ -69,8 +71,8 @@ for k, arm in enumerate(("T0", "T2v1.0", "T2v1.5", "L0", "GRU", "RMR")):
     v = np.array([S["arm"][d][arm]["cep50"] for d in DR])
     ax.errorbar(x + (k - 2.5) * 0.012, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=MK[arm], ls=LS.get(arm, "-"),
                 color=COL[arm], lw=1.2, ms=3.5, mec="white", mew=0.4, elinewidth=0.7, capsize=1.2, label=LAB[arm])
-ax.axvspan(1.25, 2.6, color="#f3f2ee", zorder=0); ax.text(2.58, 0.02, "unseen DR strength", ha="right", fontsize=6.5, color=TXT2)
-ax.set_xlabel("DR strength $s$ (1.0 = training)"); ax.set_ylabel("CEP50 [m]")
+ax.axvspan(1.25, 2.6, color="#f3f2ee", zorder=0); ax.text(2.58, 0.02, "not seen in training", ha="right", fontsize=6.5, color=TXT2)
+ax.set_xlabel("Model-error strength $s$ (1.0 = training)"); ax.set_ylabel("CEP50 [m]")
 ax.set_xticks(x); ax.set_xlim(-0.1, 2.6); ax.set_ylim(0, 1.7); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
 ax.legend(loc="upper left", ncol=2, columnspacing=1.0, handlelength=1.8)
 fig.savefig(f"{a.out}/v7_fig_dr_sweep.png"); plt.close(fig)

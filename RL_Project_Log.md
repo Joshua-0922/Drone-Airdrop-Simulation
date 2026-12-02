@@ -339,6 +339,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 # 2. Recent Progress
 
+- **2026-12-02 (3):** 논문 표기 정리: 내부 코드 폐기(T0 → 정지 투하, T2 → 모델 기반 투하, L0 → 기반 정책, `main.tex` 매크로), 4절 도입부를 문제 서술로 교체, 표 `tab:t2` 삭제, GRU 잔차의 출처 3편(Peng 2018, RMA 2021, Cho 2014)을 2절과 `refs.bib`에 추가, 그림 5장을 `paper/data/` 원자료로 재생성(범례 이름만 변경, 수치 동일). → [[notes/sessions/session_2026-12-02]]
 - **2026-12-02 (2):** 논문 4절 구조 개편(`paper/sections/04_experiments.tex`): 평가 규약을 첫 소절에 모으고 실험별 조건은 각 소절의 설정 문단으로 분리, 실험 목록 표와 Hardware Experiments 소절(계획) 신설, `팔` → `방법`. 로컬 LaTeX 환경(TeX Live 2026 사용자 설치 `~/texlive/2026`, VS Code + LaTeX Workshop) 구축.
 - **2026-12-02:** 논문 초안 확장(`paper/`, 6 → 10쪽): 제목 확정, 용도 = 학부생 독립연구 최종 발표본(한국어, 목표 10–15쪽). 방법 절 수식, 고찰 절, 부록 표 12개 추가. 수치는 기존 노트의 전사이며 새 실험 없음.
 - **2026-12-01:** 논문 초안 LaTeX 작성(`paper/`, IEEE RAS 공식 `ieeeconf.cls`, 한국어 본문, pdfLaTeX + kotex, 6쪽 컴파일 확인). 본 방법 L0 + RMR, 실기 실험 제외, 기여 = 방법 + 이득의 경계. 표 7개·그림 4개는 `final_tables_v7`·exp_058·059·060·063·064 수치의 전사(새 실험 없음). 참고문헌 18건은 Crossref·arXiv로 서지 확인. Overleaf 업로드용 `paper/paper_overleaf.zip`.
