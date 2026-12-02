@@ -1,0 +1,321 @@
+% 수치 출처
+%  - 표 A-I (보상): isaac_lab/drone_bombard/task_env.py TaskRewardCfg 기본값 (학습은 기본값 + 명령행 플래그, exp_062 §1)
+%  - 표 A-II (하이퍼파라미터): agents/rsl_rl_ppo_cfg.py, _fit_sl_residual.py, notes/daily/daily_2026-11-30.md
+%  - 표 A-III (규칙 투하 대조·조정): notes/experiments/exp_055
+%  - 표 A-IV (세기별 전체 지표), A-V (seed별), A-VI (교차 주입): notes/research/final_tables_v7.md
+%  - 표 A-VII (공용·하나 빼기·미세조정): notes/experiments/exp_059
+%  - 표 A-VIII (정답 수): notes/experiments/exp_058 결과 3
+%  - 표 A-IX (학습 환경 변형 전체): notes/experiments/exp_060
+%  - 표 A-X (Gazebo 정합), A-XI (오프라인 예측), A-XII (쌍 차이): notes/experiments/exp_062 §4, exp_063, exp_064
+\appendix
+
+\begin{table*}[t]
+\caption{모델 오차 세기별 전체 지표. 칸 = \cepb\,[m] / 성공률\,[\%] / 배달률\,[\%]}
+\label{tab:sweep_full}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$s$ & 정지 투하 (T0) & 규칙 투하 1.0\,m/s & \Lz & \Lz\,+\,GRU & \Lz\,+\,\RMR \\
+\midrule
+0   & 0.656 / 58.7 / 93.3 & 0.423 / 87.7 / 92.8 & 0.384 / 95.1 / 98.4 & 0.349 / 96.1 / 98.4 & 0.302 / 97.3 / 98.3 \\
+0.5 & 0.660 / 63.0 / 93.5 & 0.453 / 86.8 / 92.7 & 0.496 / 87.8 / 97.2 & 0.387 / 93.5 / 97.3 & 0.353 / 94.6 / 97.2 \\
+1.0 & 0.953 / 48.3 / 92.7 & 0.971 / 56.5 / 91.8 & 0.897 / 66.4 / 97.0 & 0.558 / 84.7 / 96.9 & 0.481 / 88.1 / 96.9 \\
+1.5 & 1.770 / 30.8 / 91.3 & 1.874 / 39.7 / 90.7 & 1.664 / 49.4 / 96.9 & 0.910 / 69.4 / 96.6 & 0.852 / 71.6 / 96.6 \\
+2.0 & 2.730 / 22.8 / 85.7 & 2.763 / 28.8 / 87.2 & 2.453 / 39.5 / 92.7 & 1.629 / 54.5 / 92.8 & 1.372 / 56.1 / 92.8 \\
+2.5 & 2.903 / 18.2 / 73.5 & 3.118 / 22.0 / 76.0 & 2.728 / 32.9 / 80.3 & 1.832 / 43.1 / 80.3 & 1.611 / 43.4 / 80.5 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\caption{학습 환경을 바꿔 다시 학습한 \Lz와 다시 적합한 \RMR. 칸 = \cepa\,[m], ``\Lz{} $\to$ \Lz\,+\,\RMR''. 평가는 모두 전체 모델, 변형당 학습 seed 1개, 600 에피소드}
+\label{tab:variants}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+학습 환경 & 평가 $s=0$ & $s=0.5$ & $s=1.0$ & $s=1.5$ & 배달률 [\%] & 자체 보정 비율 \\
+\midrule
+전체 (seed 1) & 0.192 $\to$ 0.157 & 0.232 $\to$ 0.167 & 0.320 $\to$ 0.204 & 0.452 $\to$ 0.296 & 96 & --- \\
+학습 세기 $s=0$ & 0.144 $\to$ 0.153 & 0.238 $\to$ 0.168 & 0.382 $\to$ 0.195 & 0.516 $\to$ 0.250 & 95 & 0.16 / 0.14 \\
+학습 세기 $s=0.5$ (seed 2) & 0.163 $\to$ 0.147 & 0.247 $\to$ 0.168 & 0.404 $\to$ 0.216 & 0.550 $\to$ 0.287 & 97 & 0.21 / 0.22 \\
+학습 세기 $s=1.5$ & 0.279 $\to$ 0.194 & 0.364 $\to$ 0.230 & 0.479 $\to$ 0.277 & 0.655 $\to$ 0.344 & 97 & 0.24 / 0.21 \\
+바람 없음 & 0.175 $\to$ 0.160 & 0.259 $\to$ 0.187 & 0.452 $\to$ 0.221 & 0.580 $\to$ 0.290 & 97 & 0.13 / 0.13 \\
+돌풍 없음 & 0.238 $\to$ 0.186 & 0.306 $\to$ 0.207 & 0.445 $\to$ 0.257 & 0.622 $\to$ 0.350 & 96 & 0.24 / 0.27 \\
+로터·믹서 모델 없음 & 0.228 $\to$ 0.174 & 0.294 $\to$ 0.189 & 0.464 $\to$ 0.250 & 0.670 $\to$ 0.313 & 80 & 0.23 / 0.22 \\
+P 제어, 로터·믹서 모델 없음 & 0.527 $\to$ 0.414 & 0.513 $\to$ 0.406 & 0.667 $\to$ 0.460 & 0.867 $\to$ 0.492 & 68 & 0.25 / 0.19 \\
+지연 없음 & 0.881 $\to$ 0.471 & 0.867 $\to$ 0.474 & 0.897 $\to$ 0.517 & 1.066 $\to$ 0.596 & 96 & 0.15 / 0.21 \\
+\bottomrule
+\multicolumn{7}{@{}p{16.5cm}@{}}{\scriptsize 배달률은 $s=1$. 자체 보정 비율은 평균풍에 의한 표류 가운데 \Lz가 스스로 보정한 몫으로, 기록 두 묶음에서 각각 잰 값이다. 학습 세기 $s=0.5$의 seed 1은 투하를 발견하지 못해 seed 2로 대체했다.}
+\end{tabular}
+\end{table*}
+
+\subsection{보상과 하이퍼파라미터}
+
+\begin{table}[H]
+\caption{보상 항과 계수. 합계에 0.1을 곱해 학습에 쓴다}
+\label{tab:reward}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{5.6cm}r@{}}
+\toprule
+항 & 계수 \\
+\midrule
+착지 보상 $R\,e^{-k e}$ ($e$ = 착지 오차 [m]) & $R=300$, $k=1$ \\
+성공 보너스 ($e \le 1$\,m) & 100 \\
+시간 비용 (화물을 들고 있는 스텝마다) & $-2.3$ \\
+접근 (표적까지 수평 거리의 감소량 [m]) & 3.0 \\
+조준 (조준 품질 $e^{-d}$의 증가량, $d$ = 조준 오차 [m]) & 30 \\
+투하 허용 조건을 만족하는 스텝 & 1.0 \\
+투하 신호 & 20 \\
+허용 조건 안에서 투하하지 않은 연속 스텝 수 & $-1.0$ \\
+표적 미검출 스텝 & $-2.0$ \\
+각속도 / 기울기 / 행동 변화 (스텝마다) & $-1.0$ 씩 \\
+투하 고도대(5--8\,m) 밖의 거리 [m] (스텝마다) & $-0.5$ \\
+투하하지 않고 종료 & $-30$ \\
+실패 종료 (추락, 과속, 자세, 범위 이탈) & $-200$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{학습 설정}
+\label{tab:hyper}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{4.2cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textit{\Lz{} (PPO)}} \\
+\midrule
+병렬 환경 / 롤아웃 길이 & 2048 / 96 스텝 \\
+반복 횟수 & 1000 \\
+행위자·비평자 & MLP 256\,$\times$\,2, ELU \\
+학습률 & $3\times10^{-4}$, 적응(KL 목표 0.01) \\
+할인율 / GAE $\lambda$ & 0.995 / 0.95 \\
+클립 / 엔트로피 계수 & 0.2 / 0.005 \\
+에폭 / 미니배치 & 5 / 4 \\
+초기 행동 표준편차 & 0.8 \\
+기울기 노름 한계 & 1.0 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{\RMR{} (지도학습)}} \\
+\midrule
+입력 / 은닉 / 출력 & 38 / 128\,$\times$\,2 (ELU) / 2 \\
+기록 & \Lz{} 단독 3000 에피소드, $s=1$ \\
+분할 & 에피소드 단위 2:1 \\
+최적화 & Adam, $10^{-3}$, 가중치 감쇠 $10^{-4}$, 코사인 감소 \\
+에폭 / 배치 & 300 / 4096 \\
+출력 제한 & 축마다 $\pm 2$\,m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{규칙 투하 기준선}
+표~\ref{tab:t2}는 규칙 투하(T2)와 \cite{li2026aerothrow}의 차이, 그리고 검증 seed에서의 조정 결과이다.
+투하 시점 규칙은 같고 나머지는 다르므로, 본 논문의 T2는 해당 연구의 재현이 아니라 그 투하 시점 규칙을 쓴 기준선이다.
+
+\begin{table}[H]
+\caption{규칙 투하 기준선: \cite{li2026aerothrow}와의 대조(위)와 검증 seed 조정(아래, \cepa\,[m], $s=1$, 200 에피소드)}
+\label{tab:t2}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{1.7cm}p{2.9cm}p{3.0cm}@{}}
+\toprule
+항목 & \cite{li2026aerothrow} & 본 논문의 T2 \\
+\midrule
+투하 규칙 & 예측 구간에서 착지 오차가 최소인 시점이 현재이면 투하 & 같음 \\
+미래 상태 & NMPC 예측 궤적 & 현재 속도의 등속 외삽 \\
+탄도 모델 & 수평력 없음 & 항력과 공칭 투하 지연 포함 \\
+허용 조건 & 없음 & 조준 오차 1.5\,m 이내 등 \\
+기체 & 쿼드로터 + 델타 팔 & 쿼드로터 + 투하 기구 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1mm}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+투하 고도 & 5.3\,m & 5.6\,m & 6.0\,m \\
+\midrule
+정지 투하 (T0) & 0.508 & 0.499 & 0.523 \\
+규칙 투하 1.0\,m/s & 0.364 & 0.399 & 0.419 \\
+규칙 투하 1.5\,m/s & 0.361 & 0.381 & 0.463 \\
+규칙 투하 2.5\,m/s & 0.722 & 0.702 & 0.777 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{세기별 전체 지표와 seed별 결과}
+
+
+\begin{table}[H]
+\caption{\Lz{} seed별 \cepa\,[m] ($s=1$). $\Delta$ = (\RMR\ $-$ \Lz)/\Lz}
+\label{tab:seed}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+seed & \Lz & GRU & \RMR & $\Delta$ [\%] \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{표적 거리 18--22\,m (학습 조건)}} \\
+1 & 0.320 & 0.250 & 0.204 & $-36.2$ [$-41.4$, $-29.5$]\sig \\
+2 & 0.351 & 0.249 & 0.207 & $-41.1$ [$-46.2$, $-36.0$]\sig \\
+4 & 0.368 & 0.248 & 0.224 & $-39.3$ [$-44.9$, $-33.7$]\sig \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{표적 거리 26--30\,m (학습하지 않은 거리)}} \\
+1 & 0.349 & 0.275 & 0.257 & $-26.4$ [$-32.9$, $-16.4$]\sig \\
+2 & 0.350 & 0.244 & 0.225 & $-35.7$ [$-41.1$, $-30.6$]\sig \\
+4 & 0.337 & 0.241 & 0.214 & $-36.5$ [$-43.3$, $-31.2$]\sig \\
+합산 & 0.348 & 0.251 & 0.230 & $-33.9$ [$-37.3$, $-29.4$]\sig \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{비행 정책 의존성의 상세}
+
+\begin{table}[H]
+\caption{교차 주입: 비행 정책(행)에 다른 seed의 \RMR(열)을 넣었을 때의 \cepa\,[m]. 괄호는 그 정책의 \Lz{} 단독 대비 변화 [\%] ($s=1$, 칸당 600 에피소드)}
+\label{tab:cross}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+정책 & \Lz{} 단독 & 잔차 seed 1 & 잔차 seed 2 & 잔차 seed 4 \\
+\midrule
+seed 1 & 0.320 & \textbf{0.204} ($-36$)\sig & 0.518 ($+62$)\sig & 0.413 ($+29$)\sig \\
+seed 2 & 0.351 & 0.425 ($+21$)\sig & \textbf{0.207} ($-41$)\sig & 0.241 ($-31$)\sig \\
+seed 4 & 0.368 & 0.389 ($+6$) & 0.251 ($-32$)\sig & \textbf{0.224} ($-39$)\sig \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{잔차를 적합한 자료에 따른 \cepa\,[m] (위)와 어긋난 \RMR의 미세조정(아래). $N$ = 대상 \Lz의 비행 수, $s=1$}
+\label{tab:pool}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+평가 \Lz & \Lz{} 단독 & 자기 기록 & 3개 합침 & 자기 제외 2개 \\
+\midrule
+seed 1 & 0.320 & 0.204 & 0.213 & 0.403 \\
+seed 2 & 0.351 & 0.207 & 0.214 & 0.235 \\
+seed 4 & 0.368 & 0.224 & 0.218 & 0.237 \\
+합산 & 0.345 & 0.212 & 0.216 & 0.276 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1mm}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+대상 $\leftarrow$ 잔차 & 미세조정 전 & $N$=10 & 20 & 40 & 100 & 자기 기록 \\
+\midrule
+seed 1 $\leftarrow$ 2 & 0.518 & 0.356 & 0.357 & 0.304 & 0.283 & 0.204 \\
+seed 1 $\leftarrow$ 4 & 0.413 & 0.367 & 0.334 & 0.298 & 0.272 & 0.204 \\
+seed 2 $\leftarrow$ 1 & 0.425 & 0.285 & 0.272 & 0.258 & 0.243 & 0.207 \\
+seed 4 $\leftarrow$ 1 & 0.389 & 0.313 & 0.271 & 0.250 & 0.244 & 0.224 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{정답(학습 에피소드) 수에 따른 \cepa\,[m] ($s=1$, 경사 갱신 횟수를 7200회로 맞춤)}
+\label{tab:labels}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+정답 수 & 30 & 100 & 300 & 1000 & 약 1950 \\
+\midrule
+\cepa & 0.405 & 0.334 & 0.274 & 0.235 & 0.212 \\
+\Lz{} 대비 [\%] & $+17$ & $-3$ & $-21$ & $-32$ & $-39$ \\
+\bottomrule
+\multicolumn{6}{@{}p{7.6cm}@{}}{\scriptsize 30개와 100개는 부분표본 3가지의 합산. 100개에서 갱신을 600회로 줄이면 0.282\,m이다.}
+\end{tabular}
+\end{table}
+
+\subsection{학습 환경 변형의 전체 결과}
+
+
+학습 세기를 0, 0.5, 1.5로 바꿔 학습한 \Lz는 $s=1$ 평가에서 0.382, 0.404, 0.479\,m로, 기준 seed의 범위(0.320--0.368\,m)보다 좋지 않다.
+$s=1.5$로 학습한 \Lz는 모든 평가 세기에서 가장 나쁘다.
+\Lz가 바람을 덜 스스로 보정하는 변형(비율 0.13--0.16)에서 \RMR의 보류 결정계수가 높았다(0.64--0.65, 기준은 0.47--0.59).
+
+\subsection{SITL의 상세}
+
+\begin{table}[H]
+\caption{Gazebo 기체 모델을 Isaac에 맞춘 항목}
+\label{tab:gz}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.5cm}p{2.3cm}p{2.6cm}@{}}
+\toprule
+항목 & 맞춘 값 & 비고 \\
+\midrule
+기체 질량 & 1.7955\,kg & 화물 제외 \\
+관성 & (0.020, 0.020, 0.025) & kg\,m$^2$, 로터 포함 \\
+최대 추력 & 38.9\,N & \\
+로터 시정수 & 상승 0.08 / 하강 0.12\,s & \\
+하강 속도 한계 & 1.5\,m/s & PX4 파라미터 \\
+투하 지연 & 81.3\,ms (고정) & 분포 없음 \\
+회전자 항력 & 0 (정합) / 기본값 (불일치) & 본문 참조 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{맞추지 않은 것}} \\
+자세·각속도 이득 & PX4 기본값 & Isaac은 낮춘 보정값 \\
+추력 곡선 & 명령의 제곱 & Isaac은 선형 \\
+바람 & 일정풍 & Isaac은 돌풍 포함 \\
+기체 항력 모형 & 축별 & Isaac은 노름형 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{미세조정용 \Lz{} 단독 비행 100회에 Isaac의 \RMR을 오프라인으로 적용한 결과. 편차는 (진행 방향, 횡 방향)}
+\label{tab:offline}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}p{3.3cm}cc@{}}
+\toprule
+지표 & 항력 정합 & 항력 불일치 \\
+\midrule
+\Lz{} 착지 편차 평균 [m] & ($-0.134$, $-0.021$) & ($+0.126$, $+0.049$) \\
+\RMR{} 예측의 결정계수 & 0.351 & $-0.064$ \\
+오차 RMS, 보정 전 [m] & 0.453 & 0.478 \\
+오차 RMS, 보정 후 [m] & 0.348 & 0.472 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{SITL 무작위 시나리오 50개의 쌍 차이. 평균 차는 착지 오차의 평균 차이, 대괄호는 95\% 구간, 승은 50개 가운데 앞 팔의 오차가 더 작은 시나리오 수}
+\label{tab:sitl_diff}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llc@{}}
+\toprule
+비교 & 평균 차 [m] & 승 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{항력 정합}} \\
+Isaac \RMR{} $-$ \Lz & $-0.156$ [$-0.242$, $-0.071$]\sig & 34 \\
+미세조정 100회 $-$ \Lz & $-0.162$ [$-0.244$, $-0.082$]\sig & 36 \\
+미세조정 20회 $-$ \Lz & $-0.057$ [$-0.155$, $+0.036$] & 25 \\
+미세조정 100회 $-$ Isaac \RMR & $-0.006$ [$-0.067$, $+0.053$] & 26 \\
+미세조정 20회 $-$ Isaac \RMR & $+0.099$ [$+0.027$, $+0.175$]\sig & 17 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{항력 불일치}} \\
+Isaac \RMR{} $-$ \Lz & $-0.046$ [$-0.137$, $+0.044$] & 30 \\
+미세조정 20회 $-$ \Lz & $-0.089$ [$-0.187$, $+0.004$] & 25 \\
+미세조정 50회 $-$ \Lz & $-0.157$ [$-0.240$, $-0.079$]\sig & 38 \\
+미세조정 100회 $-$ \Lz & $-0.181$ [$-0.259$, $-0.102$]\sig & 38 \\
+미세조정 100회 $-$ Isaac \RMR & $-0.136$ [$-0.200$, $-0.071$]\sig & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+미세조정 50회는 중앙값 기준으로는 유의하지 않으나 평균 기준으로는 유의하다.
+항력 불일치 플랜트의 미세조정용 비행을 모으는 동안 모델 파일이 두 차례, 각각 1초 미만 항력 정합 상태로 되돌아간 일이 있었다. 100회 가운데 최대 1--2회가 영향을 받았을 수 있고, 평가 비행은 영향이 없다.
