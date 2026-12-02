@@ -22,8 +22,9 @@ import numpy as np
 
 B, RNG_SEED = 5000, 20261128
 EVAL, L0S = (3000, 4000, 5000), ("s1", "s2", "s4")
-D_G, D_B, D_W, D_H, D_X = "/tmp/grus8/pool/", "/tmp/base9/eval/", "/tmp/wind9/eval/", "/tmp/hand9/eval/", "/tmp/a9x/eval/"
-OUT = "/tmp/stat10"
+ROOT = os.environ.get("PAPER_DATA", "/tmp")  # container default; outside it: PAPER_DATA=paper/data (same layout, in git)
+D_G, D_B, D_W, D_H, D_X = (f"{ROOT}/{d}/" for d in ("grus8/pool", "base9/eval", "wind9/eval", "hand9/eval", "a9x/eval"))
+OUT = f"{ROOT}/stat10"
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
 WIND = ["steady", "realA", "realB", "tau10", "tau3", "tau1", "tau0.3"]
 RNG_COND = "R26-30_dr1.0"
@@ -38,7 +39,7 @@ def pattern(arm, cond, l0=None):
         if arm == "RMR":
             return f"{D_H}HAND_{l0}_{cond}_s%d.json"
         if arm == "GRU":   # no-EMA rerun (exp_059)
-            return f"/tmp/gru10/eval/GRU_{l0}_{cond}_s%d.json"
+            return f"{ROOT}/gru10/eval/GRU_{l0}_{cond}_s%d.json"
         d = D_W if cond in WIND else D_B if cond in ("dr2.0", "dr2.5") else D_G
         return f"{d}L0_{l0}_{cond}_s%d.json"
     return f"{D_B}{arm}_{cond}_s%d.json"
