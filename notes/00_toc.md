@@ -273,10 +273,11 @@ type: index
 | [[daily/daily_2026-04-16]] | 연구 일지 — 2026-04-16 | 2026-04-16 | complete |
 | [[daily/daily_2026-04-14]] | 연구 일지 — 2026-04-14 | 2026-04-14 | complete |
 
-## sessions — 세션 기록·명령 (14)
+## sessions — 세션 기록·명령 (16)
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
+| [[sessions/session_2026-12-02]] | 세션 2026-12-02 — 논문 4절(Experiments) 구조 개편 | 2026-12-02 | in-progress |
 | [[sessions/session_2026-12-01]] | 세션 2026-12-01 — 논문 초안 LaTeX 작성 | 2026-12-01 | complete |
 | [[sessions/session_2026-10-11]] | 세션 2026-10-11 | 2026-10-11 | done |
 | [[sessions/session_2026-10-03]] | 세션 — 2026-10-03 | 2026-10-03 | complete |
@@ -290,6 +291,7 @@ type: index
 | [[sessions/session_2026-07-05]] | 세션 2026-07-05 — plant 수정 실행 + inertia 대반전 + exp_014 A2/A0′ | 2026-07-05 | done |
 | [[sessions/session_2026-04-16]] | 세션 일지 — 2026-04-16 | 2026-04-16 | complete |
 | [[sessions/session_2026-04-14]] | 세션 2026-04-14 — Obsidian 연구 비서 시스템 초기화 | 2026-04-14 | completed |
+| [[sessions/migration_to_local_2026-12-03]] | 서버(GCP L4) → 로컬 PC 이전 안내 | 2026-12-03 | complete |
 | [[sessions/commands]] | 자주 쓰는 명령어 모음 (Isaac Lab, 2026-09 기준) | 2026-04-16 | active |
 
 ## Environment — VM·접속 (2)
@@ -301,4 +303,4 @@ type: index
 
 ---
 
-총 243편.
+총 245편.
