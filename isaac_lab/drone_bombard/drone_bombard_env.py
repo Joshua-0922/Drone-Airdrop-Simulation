@@ -1449,7 +1449,7 @@ class DroneBombardEnv(DirectRLEnv):
         return (self.cfg.payload_phys_drag_k * self._payload_bc_scale) / self.cfg.payload_phys_mass
 
     def oracle_impact_residual(self, pos_xy, vel_xy, alt, vz, res_scale: float,
-                               wind_only: bool = False):
+                               wind_only: bool = False, wind_xy=None):
         """The PRIVILEGED impact-point residual — the exact quantity a learned
         residual approximates, computed from this episode's true wind, true
         ballistic coefficient and true release latency.
@@ -1463,6 +1463,12 @@ class DroneBombardEnv(DirectRLEnv):
         height and stopped at the plant's own latch plane, so the oracle is
         exact by construction (Rule 31).
 
+        ``wind_xy`` ([N,2], optional) replaces this episode's TRUE wind with a
+        caller-supplied one. With ``wind_only=True`` and an ESTIMATED wind this
+        is the analytic wind -> impact-point conversion of the wind-regression
+        arm (``play.py --wind_residual``): nothing privileged is read. ``None``
+        (the default) keeps the true wind, i.e. the oracle.
+
         ``_drag_coef`` is deliberately NOT read: it drives a ``ballistic_impact``
         term with no counterpart in the payload plant, so an oracle reading it
         would claim knowledge of a parameter that does not act on the outcome.
@@ -1472,6 +1478,7 @@ class DroneBombardEnv(DirectRLEnv):
         correction = the ceiling for L1) have to use one definition.
         """
         dc = self.cfg.drop
+        wind = self._wind_xy if wind_xy is None else wind_xy
         nominal = self._nominal_impact(pos_xy, vel_xy, vz, alt)
         if bool(getattr(self.cfg, "payload_physics_enabled", False)):
             if wind_only:
@@ -1493,14 +1500,14 @@ class DroneBombardEnv(DirectRLEnv):
             pos_rel = pos_xy + vel_xy * tau
             alt_rel = alt + vz * tau_s
             real = integrate_payload_impact(
-                pos_rel, vel_xy, vz, alt_rel + self.cfg.payload_mount_z, self._wind_xy,
+                pos_rel, vel_xy, vz, alt_rel + self.cfg.payload_mount_z, wind,
                 bc, dc.gravity,
                 ground_z=self.cfg.payload_ground_z + self.cfg.payload_land_eps,
                 dt=self.cfg.sim.dt,
             )
         else:
             real = ballistic_impact(pos_xy, vel_xy, vz, alt, 0.0, dc.gravity,
-                                    self._drag_coef, self._wind_xy)
+                                    self._drag_coef, wind)
         drift = real - nominal
         if res_scale <= 0.0:
             return torch.zeros_like(drift)

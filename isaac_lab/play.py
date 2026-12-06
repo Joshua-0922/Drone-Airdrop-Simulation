@@ -148,6 +148,22 @@ parser.add_argument("--dump_traj", type=str, default=None, metavar="NPZ",
 parser.add_argument("--sl_gain", type=float, default=1.0, metavar="G",
                     help="Scale the learned (--sl_residual) correction before injection. <1 when the "
                          "L0 already compensates part of the wind drift (exp_050).")
+parser.add_argument("--wind_residual", type=str, default=None, metavar="PT",
+                    help="Wind-regression arm: a regressor exported by _fit_sl_residual.py --label wind "
+                         "(same features, accumulators and network as --sl_residual) estimates the "
+                         "wind vector in m/s; the estimate is converted to an impact-point correction "
+                         "ANALYTICALLY -- the drag-ballistics ODE with the estimated wind, nominal "
+                         "ballistic coefficient and nominal release latency, minus the nominal "
+                         "prediction (oracle_impact_residual(wind_only=True) with the estimate "
+                         "substituted for the true wind). Injected on the same channel, with the "
+                         "same scale and saturation as --sl_residual. No privileged input.")
+parser.add_argument("--wind_residual_true", action="store_true",
+                    help="DIAGNOSTIC, PRIVILEGED: the --wind_residual injection path fed the TRUE wind "
+                         "instead of an estimate. Separates the estimation error from the error of "
+                         "the analytic conversion.")
+parser.add_argument("--wind_gain", type=float, default=1.0, metavar="G",
+                    help="Scale the --wind_residual / --wind_residual_true correction before "
+                         "saturation (the counterpart of --sl_gain).")
 parser.add_argument("--residual_path", default="both", choices=["both", "gate", "obs"],
                     help="Ablation A8: apply the injected correction to the release gate and the "
                          "L0 aim-error observation (both, default), the gate only, or the observation only.")
@@ -596,12 +612,30 @@ def run_policy_paired(env, policy_path, episodes):
     sl = _SLResidual(args_cli.sl_residual, env.unwrapped) if args_cli.sl_residual else None
     orc_ema = (_ResidualEMA(args_cli.oracle_ema, env.unwrapped)
                if args_cli.oracle_ema is not None and args_cli.oracle_ema < 1.0 else None)
+    # Wind-regression arm: the --sl_residual feature path, but the module's
+    # output is a wind estimate (m/s) rather than a correction (m).
+    wr = _SLResidual(args_cli.wind_residual, env.unwrapped) if args_cli.wind_residual else None
+    if (wr is not None) + bool(args_cli.wind_residual_true) + (sl is not None) + bool(
+            args_cli.oracle_residual or args_cli.oracle_residual_wind_only) > 1:
+        raise SystemExit("[play] --wind_residual / --wind_residual_true / --sl_residual / "
+                         "--oracle_residual* write the same channel; pick one")
 
     def act(obs, u):
         a = policy(obs)
         if sl is not None:
             a = a.clone()
             a[:, 5:7] = torch.clamp(args_cli.sl_gain * sl(obs, u) / float(u.cfg.residual.scale), -1.0, 1.0)
+        if wr is not None or args_cli.wind_residual_true:
+            pos = u._robot.data.root_pos_w - u.scene.env_origins
+            vel = u._robot.data.root_lin_vel_w
+            w = u._wind_xy if args_cli.wind_residual_true else wr(obs, u)
+            # metres, unclamped (see _SL_BIG), then the SAME gain -> scale ->
+            # saturation as the learned residual two lines up. The kinematic
+            # state is the one the env's own nominal CCIP is computed from.
+            d = u.oracle_impact_residual(pos[:, :2], vel[:, :2], pos[:, 2], vel[:, 2],
+                                         _SL_BIG, wind_only=True, wind_xy=w) * _SL_BIG
+            a = a.clone()
+            a[:, 5:7] = torch.clamp(args_cli.wind_gain * d / float(u.cfg.residual.scale), -1.0, 1.0)
         if args_cli.oracle_residual or args_cli.oracle_residual_wind_only:
             pos = u._robot.data.root_pos_w - u.scene.env_origins
             vel = u._robot.data.root_lin_vel_w
@@ -633,8 +667,12 @@ def run_policy_paired(env, policy_path, episodes):
         paired=not args_cli.unpaired,
         meta={"task": args_cli.task, "seed": args_cli.seed, "learned": True,
               "privileged": bool(args_cli.oracle_residual
-                               or args_cli.oracle_residual_wind_only),
-            "policy": policy_path},
+                               or args_cli.oracle_residual_wind_only
+                               or args_cli.wind_residual_true),
+            "policy": policy_path,
+            **({"wind_residual": args_cli.wind_residual or "TRUE_WIND",
+                "wind_gain": args_cli.wind_gain}
+               if args_cli.wind_residual or args_cli.wind_residual_true else {})},
         out_json=args_cli.out_json,
     )
 
@@ -858,7 +896,7 @@ def main():
         env_cfg.residual.enabled = False
     if hasattr(env_cfg, "residual") and (
             args_cli.oracle_residual or args_cli.oracle_residual_wind_only
-            or args_cli.sl_residual):
+            or args_cli.sl_residual or args_cli.wind_residual or args_cli.wind_residual_true):
         # L0 was trained with the channel off; turn it on so the injected
         # correction actually reaches _ccip, and give it the oracle's wider
         # authority (the learned range is deliberately tighter). Nothing else

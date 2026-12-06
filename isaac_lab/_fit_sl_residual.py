@@ -60,10 +60,16 @@ p.add_argument("--train_ep", type=int, default=0, metavar="N",
                help="Cap the TRAINING set at N episodes (0 = all). The held-out test "
                     "episodes are untouched, so R2 across different N is measured on the "
                     "same test set -- that is what makes the label-count curve readable.")
-p.add_argument("--label", default="drift", choices=["drift", "miss"],
+p.add_argument("--label", default="drift", choices=["drift", "miss", "wind"],
                help="drift = the dump's wind-only oracle drift (default). miss = the episode's real "
-                    "landing miss of the frozen L0, as _fit_sl_seq.py --label miss.")
+                    "landing miss of the frozen L0, as _fit_sl_seq.py --label miss. wind = the TRUE "
+                    "wind vector (m/s) at the episode's release frame: the wind-regression arm "
+                    "(play.py --wind_residual), which turns the estimate into an impact-point "
+                    "correction analytically. Same frames, split and network as miss -- only the "
+                    "label space differs.")
 a = p.parse_args()
+UNIT = "m/s" if a.label == "wind" else "m"
+LBL = "wind" if a.label == "wind" else "drift"
 
 
 def tilt_features(obs, new, want_gi=False):
@@ -113,7 +119,7 @@ def tilt_features(obs, new, want_gi=False):
     return np.concatenate([out, gi], axis=-1) if want_gi else out
 
 
-OBS, TILT, DRIFT, WIND, EPI, SRC = [], [], [], [], [], []
+OBS, TILT, DRIFT, WIND, EPI, SRC, LAST = [], [], [], [], [], [], []
 ep_base = 0
 for f, held_out in [(f, False) for f in a.npz] + [(f, True) for f in a.test_npz]:
     d = np.load(f)
@@ -144,7 +150,11 @@ for f, held_out in [(f, False) for f in a.npz] + [(f, True) for f in a.test_npz]
         m = {"attached": att > 0.5,
              "predrop": (att > 0.5) & (det > 0.5),
              "all": np.ones_like(att, bool)}[a.mask]
-    if a.label == "miss":
+    # last carried frame of each slot-episode = the release frame
+    carried_ = att > 0.5
+    last = carried_.copy()
+    last[:-1] &= new[1:] | ~carried_[1:]
+    if a.label in ("miss", "wind"):
         # same label as _fit_sl_seq.py --label miss: the episode's real landing
         # miss, recorded on the frame after its last one; unlanded episodes dropped
         drift = np.zeros_like(drift); ok = np.zeros((T, N), bool)
@@ -153,9 +163,19 @@ for f, held_out in [(f, False) for f in a.npz] + [(f, True) for f in a.test_npz]
             for s, e in zip(starts[:-1], starts[1:]):
                 if e < T and d["miss_n"][e, n] > d["miss_n"][s, n]:
                     drift[s:e, n] = d["miss"][e, n]; ok[s:e, n] = True
+                    if a.label == "wind":
+                        # ONE label per episode, like miss: the wind at the release
+                        # frame. The wind gusts within an episode (Dryden), and the
+                        # release frame is the latest causal sample of what the
+                        # payload is about to fall through -- the value the
+                        # correction needs. Episode set kept identical to miss
+                        # (landed episodes only) so the two fits share every frame.
+                        r = np.flatnonzero(carried_[s:e, n])
+                        drift[s:e, n] = wind[s + r[-1], n] if len(r) else np.nan
+        ok &= np.isfinite(drift).all(-1)
         m = m & ok
     OBS.append(obs[m]); TILT.append(tilt[m]); DRIFT.append(drift[m])
-    WIND.append(wind[m]); EPI.append(epi[m])
+    WIND.append(wind[m]); EPI.append(epi[m]); LAST.append(last[m])
     SRC.append(np.full(int(m.sum()), held_out, bool))
 
 X = np.concatenate(OBS).astype(np.float32)
@@ -163,11 +183,12 @@ Tl = np.concatenate(TILT).astype(np.float32)
 Y = np.concatenate(DRIFT).astype(np.float32)
 W = np.concatenate(WIND).astype(np.float32)
 S = np.concatenate(SRC)
+REL = np.concatenate(LAST)
 _, E = np.unique(np.concatenate(EPI), return_inverse=True)
 n_ep = E.max() + 1
 mag = np.linalg.norm(Y, axis=1)
 print(f"frames {len(X)}  episodes {n_ep}  obs_dim {X.shape[1]}  mask={a.mask}")
-print(f"|drift| mean {mag.mean():.3f} m  p50 {np.median(mag):.3f}  "
+print(f"|{LBL}| mean {mag.mean():.3f} {UNIT}  p50 {np.median(mag):.3f}  "
       f"p90 {np.percentile(mag, 90):.3f}  max {mag.max():.3f}")
 print(f"|wind|  mean {np.linalg.norm(W, axis=1).mean():.2f} m/s")
 
@@ -239,7 +260,7 @@ def mlp(M, raw=None, export=None):
     if export is not None and raw is not None:
         mod = _Exported(net.cpu().eval(), raw[tr].mean(0), raw[tr].std(0) + 1e-6)
         torch.jit.script(mod).save(export)
-        print(f"[export] {export}  in={raw.shape[1]}  out=2 (metres)")
+        print(f"[export] {export}  in={raw.shape[1]}  out=2 ({'m/s' if a.label == 'wind' else 'metres'})")
         net.to(dev)
     with torch.no_grad():
         return net(torch.as_tensor(M[te], device=dev)).cpu().numpy()
@@ -262,9 +283,18 @@ rows.append((f"MLP(obs + tilt{' + gi' if a.gi else ''} accum)"
                  export=a.export if a.export_arm == "tilt" else None)))
 rows.append(("MLP(obs + TRUE wind)    [ceiling]", mlp(np.c_[Xs, Ws])))
 
-print(f"\n{'predictor':36s} {'R2':>7s} {'R2_x':>7s} {'R2_y':>7s} {'RMSE m':>8s}")
+print(f"\n{'predictor':36s} {'R2':>7s} {'R2_x':>7s} {'R2_y':>7s} {'RMSE ' + UNIT:>8s}")
 print("-" * 70)
 for name, pred in rows:
     R, per, rm = report(pred)
     print(f"{name:36s} {R:7.3f} {per[0]:7.3f} {per[1]:7.3f} {rm:8.3f}")
-print(f"\ntest |drift| RMS = {np.sqrt((Y[te] ** 2).sum(1).mean()):.3f} m")
+print(f"\ntest |{LBL}| RMS = {np.sqrt((Y[te] ** 2).sum(1).mean()):.3f} {UNIT}")
+# The injected correction only matters at the release decision, so also score the
+# deployed arm on the release frame alone (one frame per held-out episode).
+rl = REL[te]
+if rl.any():
+    pred = rows[3][1]
+    yr, pr = Y[te][rl], pred[rl]
+    r2 = 1 - ((pr - yr) ** 2).sum() / ((yr - ybar) ** 2).sum()
+    print(f"release frame only ({int(rl.sum())} eps), {rows[3][0].split('  ')[0]}: "
+          f"R2 = {r2:.3f}  RMSE = {np.sqrt(((pr - yr) ** 2).sum(1).mean()):.3f} {UNIT}")
