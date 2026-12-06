@@ -57,7 +57,7 @@ type: research
 | Li et al. (Sensors) | 2021 | RL(DDPG) | known | **접근 기동만** 학습, 릴리스 트리거 없음 |
 | **APER-DDQN** (Ouyang et al.) | 2022 | **RL(Double DQN)** | known | **릴리스 결정을 이산 행동으로 학습한 유일한 선행** — success ~41% |
 | Vadduri et al., *Precise Payload Delivery … Object Detection* | 2023 | 탐지 + 정렬 | **vision** | ⚠️ **N-b의 반례** — 탐지 후 **표적 위 호버→정지 투하**(비학습, 리드 없음) |
-| CCRP + fuzzy RL 폭격원 | 2022 | RL(fuzzy) | known | **CCIP/CCRP와 RL을 결합한 유일 선행**(저품질 venue) |
+| CCRP + fuzzy RL 투하원 | 2022 | RL(fuzzy) | known | **CCIP/CCRP와 RL을 결합한 유일 선행**(저품질 venue) |
 | PSO/DE 기반 릴리스점 최적화 | 2022/2026 | 메타휴리스틱 | known | 2026년까지도 "바람 하 릴리스점"은 최적화 문제로 다뤄짐 |
 | 군용 정밀공중투하(CARP/JPADS, Yakimenko 등) | 2005~ | 고전 | known | 바람 프로파일 동화 + 분산 최소화 CARP — **우리 wind-oracle 베이스라인의 근거** |
 
