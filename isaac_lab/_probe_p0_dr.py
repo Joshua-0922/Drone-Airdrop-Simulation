@@ -43,14 +43,14 @@ simulation_app = app_launcher.app
 import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
 
-import drone_bombard  # noqa: F401,E402
-from drone_bombard.v11_env import DroneBombardV19Cfg, DroneBombardV20Cfg  # noqa: E402
+import drone_airdrop  # noqa: F401,E402
+from drone_airdrop.v11_env import DroneAirdropV19Cfg, DroneAirdropV20Cfg  # noqa: E402
 
 # These probes target the RETIRED v11..v20 lineage, whose gym registrations were
 # removed on 2026-08-27. Opt back in explicitly. Note the numbers will not match
 # the archived ones: this code predates the payload-drag-frame, CCIP self-velocity
 # drag and real-release-latency fixes.
-drone_bombard.register_retired_lineage()
+drone_airdrop.register_retired_lineage()
 
 FAILS = []
 
@@ -91,7 +91,7 @@ def zero_rollout(env, u):
 
 def probe_v19():
     print("[v19] fixed handoff + no dynamics DR", flush=True)
-    env19, obs19 = build(DroneBombardV19Cfg(), "Isaac-DroneBombard-V19-Direct-v0")
+    env19, obs19 = build(DroneAirdropV19Cfg(), "Isaac-DroneAirdrop-V19-Direct-v0")
     u19 = env19.unwrapped
     pos, vel, roll, pitch, yaw, ang = spawn_state(u19)
     speed_xy = torch.linalg.norm(vel[:, :2], dim=-1)
@@ -124,9 +124,9 @@ def probe_v19():
 
 def probe_v20():
     print("[v20] randomized handoff + dynamics/sensing DR", flush=True)
-    cfg20 = DroneBombardV20Cfg()
+    cfg20 = DroneAirdropV20Cfg()
     hc, dd = cfg20.handoff, cfg20.dyn_dr
-    env20, obs20 = build(cfg20, "Isaac-DroneBombard-V20-Direct-v0")
+    env20, obs20 = build(cfg20, "Isaac-DroneAirdrop-V20-Direct-v0")
     u20 = env20.unwrapped
     pos, vel, roll, pitch, yaw, ang = spawn_state(u20)
     speed_xy = torch.linalg.norm(vel[:, :2], dim=-1)

@@ -208,5 +208,5 @@ Gazebo SITL 단계는 **인터페이스·지연·좌표계 검증용**이었습�
 - (제외 대상, 참고) https://er.kai.edu.ua/handle/KAI/70011
 
 참고한 내부 노트(읽기만 함):
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/related_work_survey.md
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/sim2real_gap.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/related_work_survey.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/sim2real_gap.md

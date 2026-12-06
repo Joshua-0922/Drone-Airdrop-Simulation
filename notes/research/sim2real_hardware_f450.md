@@ -128,7 +128,7 @@ L0 재학습과 실기 이전의 단일 지침이다. 시뮬레이션의 구조�
 
 ### 0.5 측정 목록 (시뮬 반영 우선순위)
 
-실측 모음과 CSV는 `/opt/drone-bombard/Jetson_Mounted/docs/sim2real_params/`(`scripts/build_sim2real_params.py`로 재생성), 원자료는 `measurements/`. 투하 지연은 시행별 값(`data/drop_delay_video_20261108.csv`)이 있어 바로 재표집할 수 있다. **링크·YOLO 지연은 요약 통계만 있어** 재표집하려면 측정 스크립트가 원시 샘플을 저장해야 한다.
+실측 모음과 CSV는 `/opt/drone-airdrop/Jetson_Mounted/docs/sim2real_params/`(`scripts/build_sim2real_params.py`로 재생성), 원자료는 `measurements/`. 투하 지연은 시행별 값(`data/drop_delay_video_20261108.csv`)이 있어 바로 재표집할 수 있다. **링크·YOLO 지연은 요약 통계만 있어** 재표집하려면 측정 스크립트가 원시 샘플을 저장해야 한다.
 
 | 순위 | 측정값 | 방법 | 사용 부품·장비 | 반영되는 시뮬 값·DR | 선행 조건 |
 |---|---|---|---|---|---|
@@ -263,7 +263,7 @@ L0 재학습과 실기 이전의 단일 지침이다. 시뮬레이션의 구조�
 - 페이로드 0.14 m 아래 탑재 시 Ixx·Iyy +0.0023.
 - X500 기준 현재값 (0.0217, 0.0217, 0.040) 대비 roll/pitch 약 80%, yaw 약 60%.
 
-## 6. 코드 확인 결과 (2026-10-16, `drone_bombard_env.py`)
+## 6. 코드 확인 결과 (2026-10-16, `drone_airdrop_env.py`)
 
 1. **질량:** 기체 body에 `loaded_mass`(기체+페이로드)를 스폰 시 authoring(L1023). 투하 후에도 body 질량은 그대로 — 기존 단순화.
 2. **T/W는 DR 대상이 아니다.** `_max_thrust = thrust_to_weight_unloaded × _ctrl_mass_nominal × g`(L918)이고 `_ctrl_mass_nominal`은 PhysX 합계 질량 = **loaded mass**. 이름("unloaded")·asset `max_thrust` 프로퍼티(drone_mass 기준)와 달리 **실제로는 적재 질량 기준 T/W**로 쓰인다(현재 2.0 × 2.17 kg × g = 42.6 N). 프로퍼티는 `verify_one_episode.py` 출력에만 쓰인다.

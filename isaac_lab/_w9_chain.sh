@@ -17,9 +17,9 @@ declare -A W=(
   [tau0.3]="--wind_tau 0.3 --model_err_set wind_speed_dist=gaussian $OU"
 )
 declare -A CK=(
-  [1]=/tmp/l0_s2r7/logs/drone_bombard_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt
-  [2]=/tmp/l0_s2r7/logs/drone_bombard_ppo/2026-11-23_12-12-19_l0_s2r7_s2/model_1000.pt
-  [4]=/tmp/l0_s2r7b/logs/drone_bombard_ppo/2026-11-26_13-39-07_l0_s2r7b_s4/model_final.pt
+  [1]=/tmp/l0_s2r7/logs/drone_airdrop_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt
+  [2]=/tmp/l0_s2r7/logs/drone_airdrop_ppo/2026-11-23_12-12-19_l0_s2r7_s2/model_1000.pt
+  [4]=/tmp/l0_s2r7b/logs/drone_airdrop_ppo/2026-11-26_13-39-07_l0_s2r7b_s4/model_final.pt
 )
 run() { local f=$1.json; shift; [ -s "$f" ] && { echo "SKIP $f"; return; }
   echo "=== $(date +%T) $f"; "$@" --out-json "$f" > "${f%.json}.log" 2>&1 || echo "FAIL $f" | tee -a $R/status; }

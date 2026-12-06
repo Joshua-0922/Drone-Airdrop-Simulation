@@ -12,7 +12,7 @@ owner: junsang
 > **목적 (이번 주 마무리 과제 1):** 지금까지 drop은 **수식(`ballistic_impact`)으로 착탄점을 계산**하는
 > analytic 방식 — 실제로 떨어지는 물체가 없었음. v16은 **실제 RigidObject가 떨어져 지면에 닿은 지점**으로
 > 학습. 미래에 시변 바람 등에서 낙하 궤적이 실제로 바뀌므로 필수.
-> **출처:** branch `Issac_JS`, `DroneBombardV16Env/Cfg` + base `payload_physics_enabled` 훅, 백업 태그 `week1-v15-analytic`
+> **출처:** branch `Issac_JS`, `DroneAirdropV16Env/Cfg` + base `payload_physics_enabled` 훅, 백업 태그 `week1-v15-analytic`
 
 ---
 

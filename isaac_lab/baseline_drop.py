@@ -49,7 +49,7 @@ Fairness notes (state them in the paper):
 Usage (inside isaac-verify), 200 paired episodes per arm:
 
     /workspace/isaaclab/isaaclab.sh -p baseline_drop.py --arm argmin \\
-        --task Isaac-DroneBombard-V20-Direct-v0 --episodes 200 --num_envs 200 \\
+        --task Isaac-DroneAirdrop-V20-Direct-v0 --episodes 200 --num_envs 200 \\
         --seed 1000 --out-json /workspace/eval/T2_argmin.json
 """
 
@@ -63,7 +63,7 @@ parser.add_argument("--arm", type=str, default="argmin",
                              "windccip", "bottledrop", "hoverwind"],
                     help="Release rule: T0 hover / T1 ccip / T2 argmin / T3 oracle; wind-aware "
                          "external arms (baseline_wind.py): windccip / bottledrop / hoverwind.")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Task-v0")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Task-v0")
 parser.add_argument("--wind_tau", type=float, default=None, metavar="SEC",
                     help="Ornstein-Uhlenbeck correlation time of the wind, seconds. "
                          "Omit (or 0) for the trained condition: one draw per episode, "
@@ -169,9 +169,9 @@ import torch  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
 import baseline_wind  # noqa: E402
-import drone_bombard  # noqa: F401,E402
+import drone_airdrop  # noqa: F401,E402
 import eval_harness  # noqa: E402
-from drone_bombard.math_utils import (  # noqa: E402
+from drone_airdrop.math_utils import (  # noqa: E402
     ballistic_impact,
     integrate_payload_impact,
     predict_impact_nominal,
@@ -258,7 +258,7 @@ class BaselineController:
 
     # -------- privileged residual (T3 only) --------
     def _oracle_residual(self, pos_xy, vel_xy, alt, vz):
-        """Delegates to ``DroneBombardEnv.oracle_impact_residual`` — the single
+        """Delegates to ``DroneAirdropEnv.oracle_impact_residual`` — the single
         definition, shared with ``play.py --oracle_residual``. Keeping a second
         copy here is how the predictor and the plant drifted apart before
         (Rule 30/31)."""

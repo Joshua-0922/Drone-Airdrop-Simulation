@@ -4,7 +4,7 @@
 #   bash _px4_eval.sh                 # guard 2.0 rad/s (as all previous tables)
 #   ANGV=6 TAG=_av6 CONDS=tau0 bash _px4_eval.sh   # relaxed angular-velocity guard
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 OUT=/tmp/px4e; mkdir -p $OUT; cd /tmp/rebuild
 TAG=${TAG:-}; EXTRA=""; [ -n "${ANGV:-}" ] && EXTRA="--ang_vel_limit $ANGV"

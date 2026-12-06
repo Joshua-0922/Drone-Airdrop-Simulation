@@ -18,7 +18,7 @@ docker start isaac-verify                                   # VM 재부팅 후 (
 docker cp isaac_lab/. isaac-verify:/tmp/rebuild/            # 편집 후 필수 — 실행 사본은 /tmp/rebuild
 docker exec -it isaac-verify bash                           # 대화형
 IL=/workspace/isaaclab/isaaclab.sh                          # 컨테이너 안 파이썬: $IL -p script.py
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt   # 본 L0 (seed 1)
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt   # 본 L0 (seed 1)
 ```
 
 산출물은 전부 컨테이너 `/tmp`: `/tmp/sl`(덤프·회귀기) · `/tmp/sl_GI /tmp/gru /tmp/gust /tmp/dr_axis /tmp/sl_R /tmp/ou /tmp/ema`(평가 JSON).
@@ -34,7 +34,7 @@ docker exec isaac-verify bash -c "cd /tmp/rebuild && PYTEST_DISABLE_PLUGIN_AUTOL
 ## 2. L0 비행 정책 학습 (PPO, 2048 envs, 1000 iter, 약 1시간)
 
 ```bash
-docker exec -d --env-file /opt/drone-bombard/.wandb.env -e PYTHONUNBUFFERED=1 isaac-verify bash -c \
+docker exec -d --env-file /opt/drone-airdrop/.wandb.env -e PYTHONUNBUFFERED=1 isaac-verify bash -c \
   "cd /tmp/rebuild && /workspace/isaaclab/isaaclab.sh -p train.py --task_env --no_residual \
    --dr_scale 1.5 --num_envs 2048 --max_iterations 1000 --seed 1 --headless \
    --log_root /tmp/l0b/logs > /tmp/l0_train.log 2>&1"

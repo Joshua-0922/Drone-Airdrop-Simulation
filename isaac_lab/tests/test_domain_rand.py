@@ -1,7 +1,7 @@
-"""Pure-torch unit tests for drone_bombard/mdp/domain_rand.py (P0 samplers).
+"""Pure-torch unit tests for drone_airdrop/mdp/domain_rand.py (P0 samplers).
 
 Same constraint as test_math.py: must run WITHOUT isaaclab installed, so the
-module is loaded by file path instead of through ``drone_bombard.mdp`` (whose
+module is loaded by file path instead of through ``drone_airdrop.mdp`` (whose
 package __init__ chain pulls in isaaclab via gym.register).
 
 The property that matters most here is the OFF path: every sampler must return
@@ -18,7 +18,7 @@ import pytest
 import torch
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_DR_PATH = os.path.join(_HERE, "..", "drone_bombard", "mdp", "domain_rand.py")
+_DR_PATH = os.path.join(_HERE, "..", "drone_airdrop", "mdp", "domain_rand.py")
 
 _spec = importlib.util.spec_from_file_location("domain_rand", _DR_PATH)
 dr = importlib.util.module_from_spec(_spec)

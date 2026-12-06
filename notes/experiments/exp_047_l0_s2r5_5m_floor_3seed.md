@@ -13,7 +13,7 @@ wandb_run: "ki29gtck (seed 1), 56ozb58e (seed 2), r62gnmo2 (seed 3)"
 ## 설정
 - 커밋 92c093c: `release.alt_min` 5.0, `termination.min_altitude` 3.0, `termination.limit_ang_vel` 3.8. 나머지는 [[experiments/exp_046_l0_s2r_px4_plant_3m_floor]]와 같다.
 - `_l0_s2r_run.sh l0_s2r5 1500 1 2 3`(컨테이너 내부 학습→평가 연쇄), 3개 동시 실행 시 iteration당 약 43 s, 18.5 h. 학습 종료 11-14 21:23 UTC, 평가 종료 21:48 UTC.
-- 체크포인트 `/tmp/l0_s2r5/logs/drone_bombard_ppo/*_l0_s2r5_s{1,2,3}/`, 평가 JSON `/tmp/l0_s2r5/eval/`.
+- 체크포인트 `/tmp/l0_s2r5/logs/drone_airdrop_ppo/*_l0_s2r5_s{1,2,3}/`, 평가 JSON `/tmp/l0_s2r5/eval/`.
 - 사전 점검: 단위 테스트 107 통과, 60 iteration dry-run에서 성공 0.53·자세 3%(3 m 설정 같은 시점 0.30·32%).
 
 ## 결정론적 평가 (시드 3000/4000/5000 × 200, 3 seed 합산 = 1800 에피소드)

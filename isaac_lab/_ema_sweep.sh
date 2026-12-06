@@ -4,7 +4,7 @@
 # alpha 0.3 realistic-wind reference: /tmp/gust/GRUS_{A,B}_s*.json
 # alpha 0.3 reference already at /tmp/gru/GRUS_E_tau0_s*.json. Output /tmp/ema/GRUS_ema{A}_s{S}.json
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 COND=${COND:-steady}
 declare -A WIND=( [steady]="" [A]="--wind_tau 10 --wind_gust 0.2" [B]="--wind_tau 3 --wind_gust 0.3" )

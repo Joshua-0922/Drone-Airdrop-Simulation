@@ -25,7 +25,7 @@ type: error
 
 ## 원인
 
-`isaac_lab/drone_bombard/math_utils.py` — `ballistic_impact()`
+`isaac_lab/drone_airdrop/math_utils.py` — `ballistic_impact()`
 
 ```python
 t_fall = torch.sqrt(torch.clamp(2.0 * altitude / gravity, min=0.0))   # t = sqrt(2H/g)
@@ -68,9 +68,9 @@ def _time_to_fall(altitude, vel_z, gravity):
 
 | 파일 | 위치 |
 |---|---|
-| `drone_bombard/math_utils.py` | `ballistic_impact`, `time_to_fall`, `predict_impact_nominal` |
-| `drone_bombard/drone_bombard_env.py` | `_evaluate_scripted_release_metric`, `_evaluate_release` ×2, `_predicted_impact_from_snapshot` (+ 스냅샷에 `final_vel_z` 추가) |
-| `drone_bombard/v11_env.py` | `V11._ccip`, `V11._get_dones`, `V14._ccip`, `V17._ccip`, `V18._ccip` |
+| `drone_airdrop/math_utils.py` | `ballistic_impact`, `time_to_fall`, `predict_impact_nominal` |
+| `drone_airdrop/drone_airdrop_env.py` | `_evaluate_scripted_release_metric`, `_evaluate_release` ×2, `_predicted_impact_from_snapshot` (+ 스냅샷에 `final_vel_z` 추가) |
+| `drone_airdrop/v11_env.py` | `V11._ccip`, `V11._get_dones`, `V14._ccip`, `V17._ccip`, `V18._ccip` |
 | `baseline_drop.py` | `_predict_series`(T2 horizon), `_oracle_residual`(T3), T1 트리거 |
 | `_test_payload_drop.py` | 예측 호출 (⚠️ 이 파일은 다른 이유로도 stale — `_detach_countdown` 등 HEAD에 없음) |
 
@@ -89,12 +89,12 @@ def _time_to_fall(altitude, vel_z, gravity):
 1. **부호를 두 번 틀렸다.** $v_z$를 하향 양수로 두고 $(v_z+\sqrt{\cdot})/g$를 쓰면
    방향과 크기가 모두 틀린다. 코드 규약은 **ENU UP-positive**이므로 하강은 $v_z<0$이고
    낙하시간이 **짧아진다**(구 공식은 overshoot).
-2. **`train.py --task Isaac-DroneBombard-V19-Direct-v0`는 동작하지 않는다.**
-   base `DroneBombardEnvCfg`가 넘어가 `AttributeError: 'DroneBombardEnvCfg' object has
+2. **`train.py --task Isaac-DroneAirdrop-V19-Direct-v0`는 동작하지 않는다.**
+   base `DroneAirdropEnvCfg`가 넘어가 `AttributeError: 'DroneAirdropEnvCfg' object has
    no attribute 'cruise_dir_deg'`. v-track은 **`--v19` / `--v20` 플래그**를 써야 함.
 3. 호스트에 torch 없음 → 단위테스트는 `isaac-verify` 컨테이너에서
    `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 isaaclab.sh -p -m pytest ... -p no:cacheprovider`.
-   컨테이너는 `/opt/drone-bombard/isaac-worktree`를 마운트하므로 주 워크트리 파일은
+   컨테이너는 `/opt/drone-airdrop/isaac-worktree`를 마운트하므로 주 워크트리 파일은
    `docker cp`로 옮겨서 검증했다.
 
 ## 후속 (미이행)

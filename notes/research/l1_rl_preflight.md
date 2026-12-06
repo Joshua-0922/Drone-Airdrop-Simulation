@@ -53,7 +53,7 @@ type: research
 `_ccip` L669는 `residual.enabled`면 `apply_ccip_residual`을 적용한다.
 
 즉 **잔차를 표적 쪽으로 내밀기만 하면 조준 보상(+30 상한)을 받는다.** base env
-`drone_bombard_env.py` L1822에는 exp_018의 가드가 있는데 08-27 재구축 때 빠졌다.
+`drone_airdrop_env.py` L1822에는 exp_018의 가드가 있는데 08-27 재구축 때 빠졌다.
 
 **처방.** `_ccip`에서 공칭 예측 거리를 따로 캐시(`_d_impact_nominal`)하고
 `_get_rewards`의 `aim`과 `_reset_idx` L882의 `_d_impact_prev` 초기값이 그것을 쓴다.
@@ -114,7 +114,7 @@ L705에서 그대로 `_ccip`에 들어간다. 학습 중에는 탐험 잡음(σ 
 합성 모듈로 교체하고 **`runner.alg.optimizer`를 다시 만든다**(PPO가 생성자에서
 `Adam(policy.parameters())`를 잡아두므로). 크리틱은 26→38 입력을 0열로 넓혀 L0 값함수를
 초기값으로 쓴다. `play.py::_load_policy`도 같은 합성 모듈을 만들어야 L1-RL 체크포인트를
-읽는다 → 빌더를 `drone_bombard/` 안에 한 곳에 둔다.
+읽는다 → 빌더를 `drone_airdrop/` 안에 한 곳에 둔다.
 
 이 구조의 부산물: **잔차망 구조가 SL 회귀기와 같으므로 `res_gi.pt`의 가중치로 초기화할 수
 있다**(정규화 `mu/sd`는 첫 층에 흡수). 그러면 §0의 질문에 가장 직접적인 팔이 생긴다 —
@@ -170,7 +170,7 @@ L1-SL(2.0)과 클램프가 다르다(DR 2.5·외삽 행에서 특히). `--residu
 | L0 체크포인트 | seed 1 `/tmp/l0b/.../model_final.pt`, seed 2 `/tmp/l0_s2/...` ✅. **seed 3은 model_50까지만** — 미완 |
 | SL 산출물 | `/tmp/sl/res_gi.pt`(본 방법) · `res_tilt*.pt` · 덤프 4종 ✅ |
 | GPU | L4, 0 MiB 사용, 고아 프로세스 없음 ✅ |
-| wandb | `docker start`만 했으므로 키 없음 → `docker exec --env-file /opt/drone-bombard/.wandb.env` 필수 (train.py 사전검사가 막는다) |
+| wandb | `docker start`만 했으므로 키 없음 → `docker exec --env-file /opt/drone-airdrop/.wandb.env` 필수 (train.py 사전검사가 막는다) |
 | rsl_rl | **3.1.2** (`train.py` 주석은 2.3.2). `runner.alg.policy`·`policy.std`·`act_inference` 가정은 유효 |
 
 ---
@@ -203,10 +203,10 @@ L1-SL(2.0)과 클램프가 다르다(DR 2.5·외삽 행에서 특히). `--residu
 
 | 파일 | 변경 |
 |---|---|
-| `drone_bombard/task_env.py` | §1.1 `_ccip`이 `_d_impact_nominal` 캐시, `_get_rewards` 조준 항·`_d_impact_prev`가 그것만 읽음 · §1.3 `ResidualCfg.ema_alpha`(기본 1.0) + `_pre_physics_step` EMA(에피소드 첫 스텝 원값) · §1.2 `DroneBombardTaskCfg.accum_obs`(26 → 38, 맨 뒤에 추가, `_perturb_obs` **이후**라 재잡음 없음) · `obs_perturbed_width` · `observe_wind`와 동시 사용 금지 |
-| `drone_bombard/drone_bombard_env.py` | `_obs_bias` 폭을 `obs_perturbed_width`로(있을 때만) |
-| `drone_bombard/math_utils.py` | `TILT_ACCUM_N`, `tilt_channels()` — **단일 정의**. env·`play.py`가 공유 (`_fit_sl_residual.py`의 numpy판과 같은 인덱스) |
-| `drone_bombard/residual_actor.py` (신설) | §1.4 `ResidualActor`(동결 nominal 행 0:5 + 잔차 트렁크 38→128→128→2, 출력층 0 초기화) · `fold_sl_regressor`(`res_gi.pt`의 mu/sd를 첫 층에, 미터→action 단위로 `/scale`) · `attach_frozen_nominal`(크리틱 입력 0열 확장 warm-start, std 잔차 행만 학습, **새 Adam**) · `attach_from_checkpoint`(play용) · `NarrowObs`(26-obs L0를 38-obs env에서 비행) |
+| `drone_airdrop/task_env.py` | §1.1 `_ccip`이 `_d_impact_nominal` 캐시, `_get_rewards` 조준 항·`_d_impact_prev`가 그것만 읽음 · §1.3 `ResidualCfg.ema_alpha`(기본 1.0) + `_pre_physics_step` EMA(에피소드 첫 스텝 원값) · §1.2 `DroneAirdropTaskCfg.accum_obs`(26 → 38, 맨 뒤에 추가, `_perturb_obs` **이후**라 재잡음 없음) · `obs_perturbed_width` · `observe_wind`와 동시 사용 금지 |
+| `drone_airdrop/drone_airdrop_env.py` | `_obs_bias` 폭을 `obs_perturbed_width`로(있을 때만) |
+| `drone_airdrop/math_utils.py` | `TILT_ACCUM_N`, `tilt_channels()` — **단일 정의**. env·`play.py`가 공유 (`_fit_sl_residual.py`의 numpy판과 같은 인덱스) |
+| `drone_airdrop/residual_actor.py` (신설) | §1.4 `ResidualActor`(동결 nominal 행 0:5 + 잔차 트렁크 38→128→128→2, 출력층 0 초기화) · `fold_sl_regressor`(`res_gi.pt`의 mu/sd를 첫 층에, 미터→action 단위로 `/scale`) · `attach_frozen_nominal`(크리틱 입력 0열 확장 warm-start, std 잔차 행만 학습, **새 Adam**) · `attach_from_checkpoint`(play용) · `NarrowObs`(26-obs L0를 38-obs env에서 비행) |
 | `train.py` | `--residual_net --residual_init_from --residual_init_std --accum_obs --residual_scale --residual_ema` · §1.5 기존 `--zero_init_residual/--freeze_nominal` 경로는 `load_optimizer=False` · run_name `_isr_rl_{zero,slinit}` |
 | `play.py` | §1.6 `--accum_obs --residual_scale --residual_ema` · `_load_policy`가 L1-RL 체크포인트(`actor.nominal.*`)와 폭 불일치 L0(슬라이스)를 처리, `load_optimizer=False` · 로컬 `_tilt_channels` 삭제 → `math_utils` import |
 | `tests/test_residual_actor.py` (신설) | 8건: 0 초기화 = nominal · 학습 후 nominal bit-identical · **마스킹만으로는 Adam 모멘텀을 못 막는다**(§1.5 증명) · SL 폴딩 = `play.py` 주입(1e-5) · 크리틱 확장 · 체크포인트 재구성 |
@@ -272,7 +272,7 @@ vs 기존 `/tmp/sl_GI/SLgiE_dr1.5_s3000.json` (play.py 내부 누적): **16개 �
 `isaac_lab/_l1rl_pilot.sh` — 컨테이너 `/tmp/rebuild`에 복사되어 있다. 호스트에서:
 
 ```bash
-docker exec --env-file /opt/drone-bombard/.wandb.env -e PYTHONUNBUFFERED=1 -d isaac-verify \
+docker exec --env-file /opt/drone-airdrop/.wandb.env -e PYTHONUNBUFFERED=1 -d isaac-verify \
     bash /tmp/rebuild/_l1rl_pilot.sh        # ITERS=500 기본, 환경변수로 변경
 ```
 

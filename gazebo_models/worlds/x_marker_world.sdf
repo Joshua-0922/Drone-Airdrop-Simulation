@@ -15,11 +15,11 @@
   GAZEBO_MODEL_PATH                   | GZ_SIM_RESOURCE_PATH
 
   Notes:
-  - Sensors system (ogre2) handles camera rendering for x500_bombard.
+  - Sensors system (ogre2) handles camera rendering for x500_airdrop.
   - Magnetometer system handles magnetometer sensors.
   - NavSat system handles GPS sensors.
   - ros_gz_bridge (ros-humble-ros-gzharmonic-bridge) is required for ROS2 ↔ gz bridge.
-  - x500_bombard and payload_cylinder are spawned by PX4 SITL or manually.
+  - x500_airdrop and payload_cylinder are spawned by PX4 SITL or manually.
 -->
 <sdf version="1.9">
   <world name="x_marker_world">
@@ -57,7 +57,7 @@
 
     <!-- Sensor systems: handle IMU, baro, GPS, magnetometer, camera for PX4 SITL -->
     <!-- NOTE: gz-sim-sensors-system (ogre2 camera rendering) is required for
-         vision-based RL training (use_vision=True). The x500_bombard model
+         vision-based RL training (use_vision=True). The x500_airdrop model
          includes a downward-facing camera sensor used by the YOLO xmarker_detector.
          GPU VM required; camera rendering overhead is acceptable at RTF=1. -->
     <plugin name="gz::sim::systems::Sensors"
@@ -74,7 +74,7 @@
             filename="gz-sim-magnetometer-system"/>
 
     <!-- Note: gz::sim::systems::DetachableJoint is a model-level plugin.
-         It is defined inside x500_bombard/model.sdf on the drone model,
+         It is defined inside x500_airdrop/model.sdf on the drone model,
          not here at the world level. -->
 
     <!-- ============================================================
@@ -291,8 +291,8 @@
     </include>
 
     <!-- Drones are pre-spawned at runtime by drone_drop_env.py (inject into SDF).
-         Original note: Drones were NOT pre-spawned — PX4 SITL spawns each x500_bombard_rN at startup
-         via PX4_SIM_MODEL=x500_bombard_rN + PX4_GZ_MODEL_POSE=0,N*150,0.
+         Original note: Drones were NOT pre-spawned — PX4 SITL spawns each x500_airdrop_rN at startup
+         via PX4_SIM_MODEL=x500_airdrop_rN + PX4_GZ_MODEL_POSE=0,N*150,0.
          Pre-spawning all 4 at t=0 causes ODE AABB crash: motor plugins for all 4
          drones activate simultaneously at physics step 1, generating numerical
          instability. Dynamic spawn (PX4 inserts after Gazebo is running) is stable. -->

@@ -9,7 +9,7 @@
 # DR 2.5 is already covered (t_reseed) and DR 1.5 by the main sweep, so only
 # {0, 0.5, 1.0} is missing. 3 arms x 3 DR x 3 seeds = 27 runs.
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 OUT=/tmp/dr_axis; mkdir -p $OUT
 cd /tmp/rebuild

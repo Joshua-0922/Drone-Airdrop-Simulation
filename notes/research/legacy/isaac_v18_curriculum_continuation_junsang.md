@@ -35,11 +35,11 @@ owner: junsang
 
 ```bash
 # 실제 사용한 정밀화 재학습 (v19_abd best → 연속 착지보상):
-train.py --v19 --resume /workspace/drone-bombard/v19_best.pt \
+train.py --v19 --resume /workspace/drone-airdrop/v19_best.pt \
   --num_envs 1024 --max_iterations 300 --seed 42 --headless \
   --logger tensorboard --run_name v19_precise
 # 이후 best 선정 (실제착탄 success 기준):
-select_best_checkpoint.py --task Isaac-DroneBombard-V19-Direct-v0 \
+select_best_checkpoint.py --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --log_dir <run_dir> --num_envs 64 --episodes 150 --headless
 ```
 > ⚠️ VM `~/wt-js`는 **git 아님(코드 복사 dir)** → 코드 변경 시 `gcloud compute scp`로 파일 반영 후 학습.

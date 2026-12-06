@@ -40,7 +40,7 @@ wandb_run: "none (무학습 스크립트 베이스라인 + deterministic paired 
 
 | 항목 | 값 |
 |---|---|
-| 태스크 | `Isaac-DroneBombard-Task-v0` (재구축된 단일 과제 환경, 커밋 `f0ef4b8`) |
+| 태스크 | `Isaac-DroneAirdrop-Task-v0` (재구축된 단일 과제 환경, 커밋 `f0ef4b8`) |
 | 팔 | **T2** `argmin` (AeroThrow식 horizon 최소점 발사, 특권 정보 없음) / **T3** `oracle` (참 바람·참 탄도계수·참 릴리즈 지연) |
 | DR_SCALE | 0 / 0.5 / 1.0 / 1.5 (A그룹에만 곱해짐) |
 | 인지 | 표적 참값 (GT) — 인지 오차를 예산에서 제거 |
@@ -121,7 +121,7 @@ p50 0.010 m이므로, 이 0.57 m는 전부 **제어 오차 + 릴리즈 판정 �
 
 ```bash
 for arm in argmin oracle; do for sc in 0 0.5 1.0 1.5; do
-  isaaclab.sh -p baseline_drop.py --arm $arm --task Isaac-DroneBombard-Task-v0 \
+  isaaclab.sh -p baseline_drop.py --arm $arm --task Isaac-DroneAirdrop-Task-v0 \
     --episodes 128 --num_envs 128 --seed 1000 --dr_scale $sc --headless \
     --out-json S_${arm}_${sc}.json
 done; done

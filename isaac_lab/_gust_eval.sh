@@ -4,7 +4,7 @@
 # B = 30% gust, tau 3 s (harsher). Output /tmp/gust/{ARM}_{COND}_s{SEED}.json.
 #   ARMS="L0 gi GRUS GRUR GRUU ORC" bash _gust_eval.sh
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 OUT=/tmp/gust; mkdir -p $OUT
 cd /tmp/rebuild

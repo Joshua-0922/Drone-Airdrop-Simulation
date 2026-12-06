@@ -31,7 +31,7 @@ variant() {
     *) echo "unknown variant $1"; exit 2;;
   esac
 }
-ck() { ls $ROOT/logs/drone_bombard_ppo/*_var10_${1}_s$SEED/model_final.pt 2>/dev/null | tail -1; }
+ck() { ls $ROOT/logs/drone_airdrop_ppo/*_var10_${1}_s$SEED/model_final.pt 2>/dev/null | tail -1; }
 gpuwait() { while [ "$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1)" -gt 18000 ]; do sleep 60; done; }
 
 train() {

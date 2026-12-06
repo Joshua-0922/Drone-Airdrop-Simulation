@@ -2,8 +2,8 @@
 <!--
   x500_drop - the Isaac Lab training airframe in Gazebo Harmonic (sim-to-sim check of the drop policy)
   =====================================================================================================
-  Derived from x500_bombard (whose mass/inertia the Isaac env was built from: 2.0 kg body + 4 rotors,
-  diag(0.0217, 0.0217, 0.040)). Changes so it matches isaac_lab/drone_bombard (2026-10-11):
+  Derived from x500_airdrop (whose mass/inertia the Isaac env was built from: 2.0 kg body + 4 rotors,
+  diag(0.0217, 0.0217, 0.040)). Changes so it matches isaac_lab/drone_airdrop (2026-10-11):
     * maxRotVelocity 1000 -> 1116 rad/s: 4 * 8.54858e-6 * 1116^2 = 42.6 N = T/W 2.0 at the loaded
       2.17 kg (Isaac asset.thrust_to_weight_unloaded * loaded_mass * g). PX4 SIM_GZ_EC_MAX = 1116 too.
     * payload mount 0.10 -> 0.14 m below the body (Isaac payload_mount_z = -0.14).
@@ -14,8 +14,8 @@
   2026-10-25: motor timeConstantUp/Down 0.0125/0.025 -> 0.08/0.08 s, from the F450 bench step test
   (2212 920KV + DJI 9450 + 30 A PWM ESC, 4S; tau up ~80 ms, down ~65-95 ms, audio-based, wide CI).
   See notes/experiments/exp_044_f450_motor_step_response.md and hardware/bench/motor_step/.
-  2026-11-28 (exp_062): re-matched to the CURRENT Isaac plant = F450 build (DroneBombardAssetCfg /
-  DroneBombardControllerCfg); the model keeps the name x500_drop (PX4 airframe, bridge topics) and the
+  2026-11-28 (exp_062): re-matched to the CURRENT Isaac plant = F450 build (DroneAirdropAssetCfg /
+  DroneAirdropControllerCfg); the model keeps the name x500_drop (PX4 airframe, bridge topics) and the
   x500 meshes. NOT flight-tested yet: run a hover/step smoke test before the evaluation matrix.
     * mass: base_link 2.0 -> 1.7292 kg, so the airframe totals 1.7955 kg (weighed) with the 4 rotors
       (0.0643) and the two 1 g sensor/mount links; + 0.1 kg payload = 1.8955 kg.

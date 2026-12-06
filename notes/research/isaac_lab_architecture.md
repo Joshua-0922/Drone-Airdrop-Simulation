@@ -16,14 +16,14 @@ type: research
 ## 저장소 레이아웃
 
 ```
-Drone-Bombard-Simulation/  (branch main)
+Drone-Airdrop-Simulation/  (branch main)
 ├── isaac_lab/                   ← 현행 코드 전부 (아래)
 ├── notes/                       ← Obsidian 연구 기록 (research·experiments·daily·sessions·errors, 구식은 각 폴더 legacy/)
 ├── graphify-out/                ← 코드·노트 지식 그래프 (gitignore, `graphify update .`)
 ├── drone_drop_system/docker/    ← Isaac Sim 5.1 + Isaac Lab 2.3 + rsl_rl 이미지 (컨테이너 isaac-verify의 출처)
 ├── infra/                       ← GCP L4 VM 배포 스크립트
 ├── ros2_ws/, gazebo_models/     ← 구 Gazebo/PX4/ROS2 스택. 미참조·미삭제 (실기 PX4 정합 시 참고용)
-├── drone_bombard_best.pt, yolo_workspace/  ← YOLO 가중치·학습 산출물 (비전 절에서 사용 예정)
+├── drone_airdrop_best.pt, yolo_workspace/  ← YOLO 가중치·학습 산출물 (비전 절에서 사용 예정)
 └── RL_Project_Log.md, CLAUDE.md
 ```
 
@@ -31,12 +31,12 @@ Drone-Bombard-Simulation/  (branch main)
 
 ## `isaac_lab/` 파일 역할
 
-### 환경 (drone_bombard/)
+### 환경 (drone_airdrop/)
 | 파일 | 역할 |
 |---|---|
-| `__init__.py` | gym 등록: `Isaac-DroneBombard-Direct-v0`(기저), **`Isaac-DroneBombard-Task-v0`(현행 과제)** |
-| `drone_bombard_env.py` | 기저 `DirectRLEnv`: 씬·기체 물리·캐스케이드 속도 제어기(PX4 게인 매핑, [[research/isaac_velocity_controller]])·**모델 오차 랜덤화**(`ModelErrCfg`: 바람 정상/OU/현실, 탄도계수, 릴리즈 지연, `scale` 노브)·페이로드 낙하 물리·오라클 잔차 |
-| `task_env.py` | **현행 과제** `DroneBombardTaskEnv(Cfg)`: 관측 26, 행동 7(`[0:4]` 속도·요, `[4]` 투하, `[5:7]` 착탄점 잔차), CCIP 예측(`_ccip`), 첫 교차 릴리즈 게이트(`_resolve_release`), 보상(`TaskRewardCfg`, [[research/reward_design]]), 핸드오프·릴리즈 봉투·인지 cfg, 잔차 EMA·누적 관측 스위치 |
+| `__init__.py` | gym 등록: `Isaac-DroneAirdrop-Direct-v0`(기저), **`Isaac-DroneAirdrop-Task-v0`(현행 과제)** |
+| `drone_airdrop_env.py` | 기저 `DirectRLEnv`: 씬·기체 물리·캐스케이드 속도 제어기(PX4 게인 매핑, [[research/isaac_velocity_controller]])·**모델 오차 랜덤화**(`ModelErrCfg`: 바람 정상/OU/현실, 탄도계수, 릴리즈 지연, `scale` 노브)·페이로드 낙하 물리·오라클 잔차 |
+| `task_env.py` | **현행 과제** `DroneAirdropTaskEnv(Cfg)`: 관측 26, 행동 7(`[0:4]` 속도·요, `[4]` 투하, `[5:7]` 착탄점 잔차), CCIP 예측(`_ccip`), 첫 교차 릴리즈 게이트(`_resolve_release`), 보상(`TaskRewardCfg`, [[research/reward_design]]), 핸드오프·릴리즈 봉투·인지 cfg, 잔차 EMA·누적 관측 스위치 |
 | `math_utils.py` | isaaclab 무의존 순수 torch 함수: 탄도 적분(`integrate_payload_impact`, 정답 드리프트의 근원), CCIP 공칭 예측, 잔차 적용, 보상 항, 게이트, 가드, 핀홀 투영, (이동 표적·KF는 논문 범위 밖) |
 | `residual_actor.py` | 잔차 RL용 동결 L0 + 별도 잔차망 — **논문 미채택**(Rule 44), exp_032·033 재현용 |
 | `v11_env.py` | 팀원 트랙의 구 환경 — 미사용 |

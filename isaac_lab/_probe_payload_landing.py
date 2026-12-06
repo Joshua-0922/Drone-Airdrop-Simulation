@@ -33,22 +33,22 @@ simulation_app = app_launcher.app
 import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
 
-import drone_bombard  # noqa: F401,E402
-from drone_bombard.v11_env import DroneBombardV19Cfg  # noqa: E402
+import drone_airdrop  # noqa: F401,E402
+from drone_airdrop.v11_env import DroneAirdropV19Cfg  # noqa: E402
 
 # These probes target the RETIRED v11..v20 lineage, whose gym registrations were
 # removed on 2026-08-27. Opt back in explicitly. Note the numbers will not match
 # the archived ones: this code predates the payload-drag-frame, CCIP self-velocity
 # drag and real-release-latency fixes.
-drone_bombard.register_retired_lineage()
+drone_airdrop.register_retired_lineage()
 
 
 def main():
-    cfg = DroneBombardV19Cfg()
+    cfg = DroneAirdropV19Cfg()
     cfg.scene.num_envs = args_cli.envs
     cfg.sim.device = "cuda:0"
     cfg.seed = 42
-    env = gym.make("Isaac-DroneBombard-V19-Direct-v0", cfg=cfg)
+    env = gym.make("Isaac-DroneAirdrop-V19-Direct-v0", cfg=cfg)
     u = env.unwrapped
     env.reset()
 

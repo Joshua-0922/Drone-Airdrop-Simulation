@@ -64,7 +64,7 @@ wandb_run: N/A (eval-only; A2 체크포인트 = v3qk07pg model_final.pt)
 
 ## 4. 코드 반영 (HEAD, feat/isaac-env-migration)
 
-- `drone_bombard_env.py`: Phase-1 스크립티드 CCIP referee
+- `drone_airdrop_env.py`: Phase-1 스크립티드 CCIP referee
   (`_evaluate_scripted_release_metric`, 지표 전용) + `_aim_err_min` 전 페이즈
   추적 + 로깅 재정의(`drop_impact_error_m`=릴리스 시점,
   `drop_impact_error_terminal_m`=구 지표 보존, `release_rate`,

@@ -10,7 +10,7 @@ type: research
 관련: [[research/sim2real_strategy]] · [[research/sim2real_firmware_stack]] · [[research/sim2real_prior_hw_experiments]] · [[00_index]]
 
 ## 1. 지금 시뮬 제어기
-`drone_bombard_env._run_velocity_controller`는 이미 **PX4와 같은 모양의 캐스케이드**다. 속도 오차 → 원하는 가속 → 추력 방향(기울기 35° 제한) → 자세 오차 → 각속도 → 토크 순서로 간다. 다른 점은 **모든 루프가 P 제어뿐**이라는 것이다.
+`drone_airdrop_env._run_velocity_controller`는 이미 **PX4와 같은 모양의 캐스케이드**다. 속도 오차 → 원하는 가속 → 추력 방향(기울기 35° 제한) → 자세 오차 → 각속도 → 토크 순서로 간다. 다른 점은 **모든 루프가 P 제어뿐**이라는 것이다.
 PX4는 다음과 같다([PX4 Controller Diagrams](https://docs.px4.io/main/en/flight_stack/controller_diagrams.html)).
 - 속도 루프: PID, 적분기는 클램핑식 anti-windup, 가속 명령은 포화하지 않음.
 - 추력: 수직을 먼저 맞추고 `MPC_THR_MAX`로 포화한 뒤, 남은 여유로 수평을 포화(수직 우선).
@@ -44,7 +44,7 @@ PID 적분기가 바람 속 속도 오차를 지우므로, GRU가 쓰던 "명령
 ## 5. (10-03 추가) EKF 등 PX4의 나머지 부분, 그리고 P 제어로 그대로 가도 되는가
 
 **학습 시뮬은 PX4의 추정기(EKF2), 노치·저역 필터, 제어 할당을 돌리지 않는다.** 선행연구도 같다. 시뮬에는 참 상태가 있으므로, 추정기는 **그 효과(잡음·편향·지연)** 로 대신한다.
-- 우리 시뮬에 이미 있는 것: 관측 잡음(스텝마다 σ 0.01, 정규화 단위), 에피소드 편향(σ 0.001), 행동 잡음·편향(0.025/0.02), 속도 P 게인 ±10%, 제어기 질량 믿음 ±5%. 이 값들은 Learning to Throw의 값이다(`drone_bombard_env.py` DynDR 설정).
+- 우리 시뮬에 이미 있는 것: 관측 잡음(스텝마다 σ 0.01, 정규화 단위), 에피소드 편향(σ 0.001), 행동 잡음·편향(0.025/0.02), 속도 P 게인 ±10%, 제어기 질량 믿음 ±5%. 이 값들은 Learning to Throw의 값이다(`drone_airdrop_env.py` DynDR 설정).
 - **없는 것: 지연.** EKF 출력·uXRCE-DDS·노드 처리의 관측→행동 지연이 빠져 있다. 선행은 행동 지연 큐(RESC), 계단응답으로 통신 지연 정렬(E2E-Fly)을 썼다. → 0–1 policy step(0–100 ms) 지연 DR을 추가하고, 실기에서 `timestamp_sample`로 실측해 범위를 정한다.
 - RTK + EKF2 실기 추정 오차(위치 cm급, 속도 수 cm/s)는 1단계 SysID에서 로그로 재고, 관측 잡음 σ를 그 값으로 맞춘다.
 

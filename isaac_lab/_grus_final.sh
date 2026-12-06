@@ -1,7 +1,7 @@
 #!/bin/bash
 # Final-table evals for the adopted method (GRU-S): DR-scale sweep + unseen range, seeds {3000,4000,5000}.
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 cd /tmp/rebuild
 GS="--sl_residual /tmp/sl/res_gru_S.pt --sl_ema 0.3 --arm_name L1SL_gruS"

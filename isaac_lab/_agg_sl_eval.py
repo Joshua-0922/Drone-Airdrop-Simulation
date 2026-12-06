@@ -63,7 +63,7 @@ for dr in sorted({k[0] for k in found}, key=float):
 if a.wandb:
     import wandb
     cols = list(rows[0])
-    run = wandb.init(project="drone-bombard-isaac", job_type="eval",
+    run = wandb.init(project="drone-airdrop-isaac", job_type="eval",
                      name=a.wandb_name or f"agg_{os.path.basename(a.root)}",
                      config={"root": a.root, "tag": a.tag})
     wandb.log({"eval/table": wandb.Table(columns=cols,

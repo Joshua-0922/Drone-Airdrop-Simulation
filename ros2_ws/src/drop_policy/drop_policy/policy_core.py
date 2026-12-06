@@ -1,11 +1,11 @@
 """Numpy deployment core of the Isaac Lab drop policy -- no ROS, no torch.
 
-Mirrors, line for line, what the Isaac task env (isaac_lab/drone_bombard/task_env.py) computes:
+Mirrors, line for line, what the Isaac task env (isaac_lab/drone_airdrop/task_env.py) computes:
   * observation (26 ch)            -> TaskEnv._get_observations (no sensor noise at deployment;
                                       marker acquired DETECT_DELAY after entering the reveal radius)
   * action processing              -> TaskEnv._pre_physics_step (clip, rate limit 0.2, scale 4/3/3/1,
                                       descent command floor -1.5 m/s)
-  * nominal impact predictor       -> DroneBombardEnv._nominal_impact (latency-propagated, drag 0.07)
+  * nominal impact predictor       -> DroneAirdropEnv._nominal_impact (latency-propagated, drag 0.07)
   * learned residual               -> play.py _SLResidual, impact = nominal + clip(d, +-2 m), no smoothing.
                                       RMR (running-mean residual MLP, the main method) or GRU (ablation)
   * release decision               -> TaskEnv._resolve_release (gate & wants_drop & first crossing)
@@ -175,7 +175,7 @@ def time_to_fall(alt, vz, g=G):
 
 
 def nominal_impact(pos_xy, vel_xy, vz, alt):
-    """DroneBombardEnv._nominal_impact: propagate over the mean release latency, fall the payload's
+    """DroneAirdropEnv._nominal_impact: propagate over the mean release latency, fall the payload's
     geometry, first-order drag on the inherited velocity. No wind (that is the residual's job)."""
     tau = RELEASE_DELAY_MEAN
     p = np.asarray(pos_xy, float) + np.asarray(vel_xy, float) * tau

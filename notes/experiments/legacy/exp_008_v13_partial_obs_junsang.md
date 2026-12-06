@@ -12,7 +12,7 @@ owner: junsang
 > **목적:** vision의 "가까워야 보인다"를 **거리 게이트로 단순화**한 partial-observability 과제.
 > 드론이 marker 위치를 **모른 채 순항하다가, 근접(7m)했을 때만 위치가 열리는** 상황에서
 > 조준·투하를 학습할 수 있는지 (vision 복원 전 징검다리).
-> **출처:** branch `Issac_JS`, `DroneBombardV13Env/Cfg`, [[experiments/legacy/exp_007_v12_random_marker_junsang]]
+> **출처:** branch `Issac_JS`, `DroneAirdropV13Env/Cfg`, [[experiments/legacy/exp_007_v12_random_marker_junsang]]
 
 ---
 
@@ -29,8 +29,8 @@ owner: junsang
 | 보상 게이팅 | marker 의존 보상(progress·CCIP·gate·drop_signal) **전부 detected 시에만** → 보상이 숨은 위치 누출 안 함 |
 | 나머지 | drop_signal·envelope·cruise 핸드오프·물리 = v11 동일 |
 
-- `DroneBombardV13Env(DroneBombardV11Env)`: `_get_observations`(마스킹+플래그), `_get_rewards`(게이팅+페널티) override
-- 태스크 `Isaac-DroneBombard-V13-Direct-v0`, `train.py --v13`
+- `DroneAirdropV13Env(DroneAirdropV11Env)`: `_get_observations`(마스킹+플래그), `_get_rewards`(게이팅+페널티) override
+- 태스크 `Isaac-DroneAirdrop-V13-Direct-v0`, `train.py --v13`
 - 로컬: py_compile OK, pytest 45 passed, 마스킹/reveal 게이트/페널티 로직 sanity 통과
 
 ---

@@ -26,8 +26,8 @@ Gazebo Harmonic (단일 프로세스)
 │   ├── payload_2   @ (0, 300, 0.14)
 │   └── payload_3   @ (0, 450, 0.14)
 │
-PX4 SITL × 4 (동적 스폰, PX4_SIM_MODEL=gz_x500_bombard_rN)
-│   └── Gazebo entity: x500_bombard_rN_N
+PX4 SITL × 4 (동적 스폰, PX4_SIM_MODEL=gz_x500_airdrop_rN)
+│   └── Gazebo entity: x500_airdrop_rN_N
 │
 DroneDropEnv × N (SubprocVecEnv)
     ├── instance_id=0 → ROS_DOMAIN_ID=0, UXRCE port 8888
@@ -53,7 +53,7 @@ DroneDropEnv × N (SubprocVecEnv)
 
 | 파라미터 | 값 |
 |---------|-----|
-| `PX4_SIM_MODEL` | `gz_x500_bombard_rN` |
+| `PX4_SIM_MODEL` | `gz_x500_airdrop_rN` |
 | `PX4_GZ_MODEL_POSE` | `0, {N*150}, 0.5, 0, 0, 0` |
 | `PX4_SIM_SPEED_FACTOR` | 1 |
 | `real_time_factor` | 1.0 (RTF=1) |

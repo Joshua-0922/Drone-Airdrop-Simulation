@@ -32,7 +32,7 @@ class XMarkerDetectorNode(Node):
         if not self.has_parameter('model_path'):
             self.declare_parameter('model_path',
                                    '/workspace/ros2_ws/yolo_workspace/runs/train/'
-                                   'drone_bombard_train2/weights/best.pt')
+                                   'drone_airdrop_train2/weights/best.pt')
         if not self.has_parameter('inference_rate'):
             self.declare_parameter('inference_rate', 10.0)  # Hz
         if not self.has_parameter('detection_hold_frames'):

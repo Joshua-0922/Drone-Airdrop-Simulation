@@ -136,7 +136,7 @@ v12 overshoot 트랩(Rule 10, env 특이 튜닝) · mass/inertia override 버그
 
 ## 3. 실험 프로토콜 (모든 표가 이 규약을 따른다)
 
-**환경 단일화:** 본선 = `DroneBombardV19Env` 계열(28-D obs / 7-D action, 물리 페이로드, 탐지 프록시).
+**환경 단일화:** 본선 = `DroneAirdropV19Env` 계열(28-D obs / 7-D action, 물리 페이로드, 탐지 프록시).
 base env 실험(exp_017/018)은 **v-track으로 포팅해 재현**한다(§5 P1). 두 env 수치 혼용 금지.
 
 **학습:** PPO(rsl_rl), 2048 envs, seed ∈ {42, 43, 44}(핵심 표는 5시드), 동일 iter 예산, 동일 warm-start 규약.
@@ -284,10 +284,10 @@ exp_021의 timeout 20–28%는 "게이트가 이동표적에서 안 열림"이�
    Wilson 구간 + 부트스트랩 CI, $T_\text{deliver}$, feasible release window, per-episode JSON.
    학습 arm(`play.py --paired_eval`)과 규칙 arm이 **같은 코드 경로**를 쓴다. → [[experiments/legacy/exp_023_table1_baselines]]
 3. ✅ **핸드오프 랜덤화** (v-track): 방위 ±180° · 속도 U[2,6] · 고도 U[8,12] · 진입 오프셋(횡 ±3/종 ±2) ·
-   자세 N(0,5°) · 각속도 N(0,0.2). `DroneBombardHandoffCfg`, 기본 OFF → v11~v19 무손상.
+   자세 N(0,5°) · 각속도 N(0,0.2). `DroneAirdropHandoffCfg`, 기본 OFF → v11~v19 무손상.
    → [[experiments/legacy/exp_022_p0_handoff_dyn_dr]]
 4. ✅ **DR 확장**: 컨트롤러 질량 *신념* ±5% · 속도P/자세P·rateP 게인 ±10% · 페이로드 **탄도계수**(=질량 등가) ±20% ·
-   관측·행동 per-step 노이즈 + **에피소드 상수 bias**. `DroneBombardDynDRCfg`, **런타임 PhysX 쓰기 0**(Rule 19 우회).
+   관측·행동 per-step 노이즈 + **에피소드 상수 bias**. `DroneAirdropDynDRCfg`, **런타임 PhysX 쓰기 0**(Rule 19 우회).
 5. ✅ **$T_\text{deliver}$ 로깅**(`Episode_Metric/deliver_time_s`). 체공시간/반송시간 **페널티**는 보상 변경이므로 P2로 이관.
 6. ✅ `baseline_drop.py` — T0/T1/T2/T3 4종, **같은 env·같은 릴리스 엔벨로프·같은 접근 컨트롤러**,
    릴리스 규칙만 상이(학습 없음). T3만 참 바람/항력을 쓰는 **명시적 oracle**.
@@ -391,4 +391,4 @@ exp_021의 timeout 20–28%는 "게이트가 이동표적에서 안 열림"이�
 - [[experiments/legacy/exp_019_physical_payload]] · [[experiments/legacy/exp_020_o5jn9xzk_payload_training]] — F8
 - [[experiments/legacy/exp_021_v19_moving_target]] — Table 7의 출발점
 - [[research/legacy/ccip_release_decoupling]] · [[research/legacy/moving_target_models]] · [[research/legacy/phase1_plan]] (baseline_ccip 설계 원안)
-- 코드: `isaac_lab/drone_bombard/v11_env.py`(v11~v20), `drone_bombard_env.py`(base), `isaac_lab/play.py`(eval)
+- 코드: `isaac_lab/drone_airdrop/v11_env.py`(v11~v20), `drone_airdrop_env.py`(base), `isaac_lab/play.py`(eval)

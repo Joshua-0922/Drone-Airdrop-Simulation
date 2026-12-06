@@ -21,7 +21,7 @@ SCHEDULER_JOB="drone-watchdog-trigger"
 SA_NAME="drone-watchdog-sa"
 SA_EMAIL="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
 
-REGISTRY="us-central1-docker.pkg.dev/${PROJECT}/drone-bombard"
+REGISTRY="us-central1-docker.pkg.dev/${PROJECT}/drone-airdrop"
 ISAAC_IMAGE="${REGISTRY}/isaac-lab"
 
 log() { echo ""; echo "=== $* ==="; }
@@ -38,11 +38,11 @@ read -p "NGC 로그인 완료? (y/N) " ngc_ok
 [ "$ngc_ok" = "y" ] || { echo "NGC 로그인 후 재실행하세요."; exit 0; }
 
 # Artifact Registry 리포 생성 (이미 있으면 무시)
-gcloud artifacts repositories create drone-bombard \
+gcloud artifacts repositories create drone-airdrop \
   --repository-format=docker \
   --location=us-central1 \
   --project="$PROJECT" \
-  --description="Drone Bombard training images" 2>/dev/null || true
+  --description="Drone Airdrop training images" 2>/dev/null || true
 
 gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
@@ -124,7 +124,7 @@ gcloud compute instances create "$INSTANCE" \
   --metadata-from-file="startup-script=${STARTUP_SCRIPT_PATH}" \
   --metadata="drone_training_active=false,watchdog_restart_count=0,last_watchdog_restart=0" \
   --scopes="https://www.googleapis.com/auth/cloud-platform" \
-  --tags="drone-bombard,ssh-allowed"
+  --tags="drone-airdrop,ssh-allowed"
 echo "VM 생성 완료: $INSTANCE ($NEW_ZONE)"
 
 # ============================================================
@@ -210,6 +210,6 @@ echo "Watchdog    : $FUNCTION_URL"
 echo "Scheduler   : 매 5분 트리거"
 echo ""
 echo "다음 단계:"
-echo "  1. VM이 부팅되면 /var/log/drone-bombard-startup.log 확인"
+echo "  1. VM이 부팅되면 /var/log/drone-airdrop-startup.log 확인"
 echo "  2. WandB 대시보드에서 학습 재개 확인"
 echo "  3. 수동 종료 시: bash infra/stop.sh"

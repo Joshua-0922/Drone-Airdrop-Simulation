@@ -130,7 +130,7 @@ wikilink는 상대경로 사용: `[[research/reward_design]]`
 - 코드는 repo `isaac_lab/`에서 편집하고, **실행은 컨테이너 `isaac-verify`의 `/tmp/rebuild`** 에서 한다. 편집 후 반드시 `docker cp isaac_lab/. isaac-verify:/tmp/rebuild/`.
 - 파이썬은 `/workspace/isaaclab/isaaclab.sh -p <script>`. 호스트 python3에는 numpy/torch가 없다.
 - 학습 체크포인트·덤프·평가 JSON은 전부 컨테이너 `/tmp` (컨테이너 stop에는 살아남고, 삭제에는 안 남는다).
-- wandb 키는 호스트 `/opt/drone-bombard/.wandb.env` → `docker exec --env-file`.
+- wandb 키는 호스트 `/opt/drone-airdrop/.wandb.env` → `docker exec --env-file`.
 
 상세 명령: `[[sessions/commands]]` · 파일 역할: `[[research/isaac_lab_architecture]]` · 코드 위치: `[[research/code_map]]`
 

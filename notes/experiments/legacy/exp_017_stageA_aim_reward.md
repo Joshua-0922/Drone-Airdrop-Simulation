@@ -24,11 +24,11 @@ wandb_run: 750gpldr (P1 base), 6z0gpnhy (Stage A v1), fv5qqmtz (Stage A v2)
   무손실(iter 카운터 연속 실증: 399→799→1399).
 - 공통: seed 42, num_envs 2048, L4, `isaac-verify` 컨테이너.
 - 아티팩트(컨테이너, 각 run dir `model_final.pt` + 안정 경로 사본):
-  - P1 기준선: `/workspace/logs/isaac_lab/drone_bombard/exp017_phase1_final.pt`
+  - P1 기준선: `/workspace/logs/isaac_lab/drone_airdrop/exp017_phase1_final.pt`
   - **Stage A v1 (차기 스테이지 warm-start 소스 권장 — 전 릴리스 지표 최우수):
     `.../exp017_stageA_final.pt`**
   - Stage A v2: `.../exp017_stageA2_final.pt` (v1 대비 회귀 — 기록용)
-  - 호스트 백업: `/opt/drone-bombard/checkpoints/exp017/` (컨테이너 소실 대비)
+  - 호스트 백업: `/opt/drone-airdrop/checkpoints/exp017/` (컨테이너 소실 대비)
 
 | Run | wandb | w_aim | knee(m) | iters | warm-start |
 |---|---|---|---|---|---|

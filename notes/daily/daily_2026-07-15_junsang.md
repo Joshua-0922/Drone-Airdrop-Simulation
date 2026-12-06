@@ -39,9 +39,9 @@ status: complete
 
 | 파일 | 변경 내용 |
 |------|----------|
-| `drone_bombard/v11_env.py` | V11(완화)·V12(marker_random 토글)·V13(부분관측 env: obs 마스킹+detected 플래그, 보상 게이팅+미탐지 페널티) |
-| `drone_bombard/math_utils.py` | `release_gate` (release envelope 판정) + 유닛테스트 |
-| `drone_bombard/__init__.py` | 태스크 V11/V12/V13 등록 |
+| `drone_airdrop/v11_env.py` | V11(완화)·V12(marker_random 토글)·V13(부분관측 env: obs 마스킹+detected 플래그, 보상 게이팅+미탐지 페널티) |
+| `drone_airdrop/math_utils.py` | `release_gate` (release envelope 판정) + 유닛테스트 |
+| `drone_airdrop/__init__.py` | 태스크 V11/V12/V13 등록 |
 | `train.py` | `--v11_test` / `--v12` / `--v13` 플래그·분기 |
 | `play.py` | chase 카메라(viewer origin_type=asset_root) |
 

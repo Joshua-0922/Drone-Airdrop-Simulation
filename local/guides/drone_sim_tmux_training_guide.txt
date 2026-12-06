@@ -1,15 +1,15 @@
 ================================================================================
- Drone-Bombard-Simulation — tmux 기반 본 학습 실행 가이드 (v4)
+ Drone-Airdrop-Simulation — tmux 기반 본 학습 실행 가이드 (v4)
 ================================================================================
 작성일 : 2026-05-23 (v3), 2026-05-26 갱신 (v4 — Round 2 반영, metric 정리)
-대상   : drone-bombard-harmonic 컨테이너에서 SAC 본 학습 실행 + 모니터링
+대상   : drone-airdrop-harmonic 컨테이너에서 SAC 본 학습 실행 + 모니터링
 관련 (path 는 이 파일이 있는 guides/ 기준) :
   - ../design/design_review.md              (현재 최종 설계)
   - ../parameter_log.md                     (parameter history)
   - ../meeting_notes/meeting_notes_2026-05-26.txt (최근 세션 정리)
   - ../README_local_backup.md               (전체 폴더 navigator)
   - wandb_metrics_guide.txt                 (metric 정의 및 해석)
-  - 절대경로 base: /home/juns/Drone-Bombard-Simulation/local/
+  - 절대경로 base: /home/juns/Drone-Airdrop-Simulation/local/
 
 
 ================================================================================
@@ -61,7 +61,7 @@ tmux = "원격에 떠 있는 가상 터미널" :
   # 살아있으면 kill
 
   # 3. Container 안 sim process 정리 (pkill -f 는 substring — OR 안 됨, 개별 호출)
-  docker exec drone-bombard-harmonic bash -c "\
+  docker exec drone-airdrop-harmonic bash -c "\
     pkill -9 -f 'gz sim'; \
     pkill -9 -f 'bin/px4'; \
     pkill -9 -f 'MicroXRCEAgent'; \
@@ -72,12 +72,12 @@ tmux = "원격에 떠 있는 가상 터미널" :
     rm -f /tmp/*.log /tmp/launch_params_* /tmp/drone_env_gz_ready /tmp/ros_gz_bridge_*.yaml /tmp/x_marker_world_rl_*.sdf"
 
   # 4. PX4 비행 로그 삭제 (매 에피소드마다 누적, 수GB 차지)
-  docker exec drone-bombard-harmonic bash -c "\
+  docker exec drone-airdrop-harmonic bash -c "\
     rm -rf /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/log/* && \
     echo 'PX4 logs cleaned'"
 
   # 5. 이전 run 체크포인트 archive 이동 (이전 run 보존)
-  docker exec drone-bombard-harmonic bash -c "\
+  docker exec drone-airdrop-harmonic bash -c "\
     ARCHIVE=/workspace/ros2_ws/rl_checkpoints/archive/<run_name>_<run_id>_<date> && \
     mkdir -p \$ARCHIVE && \
     cd /workspace/ros2_ws/rl_checkpoints && \
@@ -95,15 +95,15 @@ tmux = "원격에 떠 있는 가상 터미널" :
 
   # Host : yaml total_timesteps 임시 5000
   sed -i 's/total_timesteps: 200000/total_timesteps: 5000/' \
-    /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
-  docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
-    drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml
+    /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
+  docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
+    drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml
 
 실행 (host tmux) :
 
   tmux new -s dryrun
   # tmux 안 :
-  docker exec -it drone-bombard-harmonic bash
+  docker exec -it drone-airdrop-harmonic bash
   # 컨테이너 bash 안 :
   source /opt/ros/humble/setup.bash
   source /workspace/ros2_ws/install/setup.bash
@@ -141,7 +141,7 @@ tmux = "원격에 떠 있는 가상 터미널" :
 
   tmux new -s train
   # tmux 안 :
-  docker exec -it drone-bombard-harmonic bash
+  docker exec -it drone-airdrop-harmonic bash
   # 컨테이너 bash 안 :
   source /opt/ros/humble/setup.bash
   source /workspace/ros2_ws/install/setup.bash
@@ -158,7 +158,7 @@ tmux = "원격에 떠 있는 가상 터미널" :
 ================================================================================
 
 WandB 대시보드 :
-  https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+  https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 
 핵심 metric (Round 2 — 8개로 정리, 상세: wandb_metrics_guide.txt) :
 
@@ -200,7 +200,7 @@ OOM 위험 또는 사용자 판단으로 중단 시 :
             sac_drop_preempt.zip + sac_drop_preempt_replay.pkl 자동 저장
 
   # 또는 host 에서 직접 SIGINT :
-  docker exec drone-bombard-harmonic bash -c "\
+  docker exec drone-airdrop-harmonic bash -c "\
     pkill -INT -f 'install/rl_navigation/lib/rl_navigation/train_sac'"
   # 10초 기다림 후 sim process 정리 (sec 2 명령)
 
@@ -230,7 +230,7 @@ resume (이전 학습 이어 학습) :
 deterministic evaluate 실행 :
 
   # 학습 끝난 후 (sim 살아있는 상태)
-  docker exec -it drone-bombard-harmonic bash
+  docker exec -it drone-airdrop-harmonic bash
   source /opt/ros/humble/setup.bash
   source /workspace/ros2_ws/install/setup.bash
   mkdir -p /workspace/ros2_ws/rl_eval_results/<run_name>_200k
@@ -242,7 +242,7 @@ deterministic evaluate 실행 :
 GUI 관찰 :
   # 별도 tmux/터미널 :
   xhost +local:root   # host 에서
-  docker exec drone-bombard-harmonic bash -c "DISPLAY=:1 gz sim -g"
+  docker exec drone-airdrop-harmonic bash -c "DISPLAY=:1 gz sim -g"
   # 끝나면 :
   xhost -local:root
 
@@ -272,10 +272,10 @@ run_id 확보 :
 
 전체 history retrieve (python, 컨테이너 안 또는 host) :
 
-  docker exec drone-bombard-harmonic python3 -c "
+  docker exec drone-airdrop-harmonic python3 -c "
   import wandb
   api = wandb.Api(timeout=60)
-  run = api.run('nayoonho0922-seoul-national-university/drone-bombard-sac/runs/<id>')
+  run = api.run('nayoonho0922-seoul-national-university/drone-airdrop-sac/runs/<id>')
   print(f'state={run.state}, total_timesteps={run.summary.get(\"time/total_timesteps\")}')
   # summary 전체
   for k, v in sorted(run.summary.items()):
@@ -285,10 +285,10 @@ run_id 확보 :
 
 timeline (40 sample) :
 
-  docker exec drone-bombard-harmonic python3 -c "
+  docker exec drone-airdrop-harmonic python3 -c "
   import wandb
   api = wandb.Api(timeout=60)
-  run = api.run('nayoonho0922-seoul-national-university/drone-bombard-sac/runs/<id>')
+  run = api.run('nayoonho0922-seoul-national-university/drone-airdrop-sac/runs/<id>')
   df = run.history(samples=40).sort_values('time/total_timesteps').reset_index(drop=True)
   print(df[['time/total_timesteps','train/critic_loss','train/ent_coef',
             'env/total_drops','env/d_xy','env/drop_error']])
@@ -317,16 +317,16 @@ timeline (40 sample) :
 ================================================================================
 
 상태 확인 :
-  docker ps --filter "name=drone-bombard"
-  docker exec drone-bombard-harmonic ps aux | grep -E 'gz sim|bin/px4|train_sac'
+  docker ps --filter "name=drone-airdrop"
+  docker exec drone-airdrop-harmonic ps aux | grep -E 'gz sim|bin/px4|train_sac'
   tmux ls
 
 로그 tail :
-  docker exec drone-bombard-harmonic tail -f /tmp/train_<run>.log
+  docker exec drone-airdrop-harmonic tail -f /tmp/train_<run>.log
   # 또는 tmux 안에서 직접 보기 : tmux attach -t train
 
 학습 끝났는지 확인 :
-  docker exec drone-bombard-harmonic bash -c "ls /workspace/ros2_ws/rl_checkpoints/sac_drop_final.zip 2>/dev/null && echo done"
+  docker exec drone-airdrop-harmonic bash -c "ls /workspace/ros2_ws/rl_checkpoints/sac_drop_final.zip 2>/dev/null && echo done"
 
 체크포인트 위치 :
   /workspace/ros2_ws/rl_checkpoints/

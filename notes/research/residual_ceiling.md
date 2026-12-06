@@ -28,7 +28,7 @@ $\hat x_{\text{real}}$은 **플랜트와 같은 적분기**로 이 에피소드�
 페이로드 낙하 ODE를 풀어 얻는다 (`math_utils.integrate_payload_impact`, Rule 31).
 **학습이 아니라 주입이다.** 역전파도 없다.
 
-정의는 `DroneBombardEnv.oracle_impact_residual` **한 곳**에 있고 스크립트 T3 팔과
+정의는 `DroneAirdropEnv.oracle_impact_residual` **한 곳**에 있고 스크립트 T3 팔과
 `play.py`가 같이 쓴다 — 정의가 둘이면 갈라진다 (Rule 30/31).
 
 ### 1.1 ⚠️ 전지적 오라클은 상한선이 **아니다**

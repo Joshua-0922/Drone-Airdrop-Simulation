@@ -20,7 +20,7 @@ type: error
 
 ## 원인
 
-`isaac_lab/drone_bombard/drone_bombard_env.py`
+`isaac_lab/drone_airdrop/drone_airdrop_env.py`
 
 ```python
 v_air = torch.stack([self._wind_xy[:, 0] - v[:, 0],       # 월드 프레임 바람

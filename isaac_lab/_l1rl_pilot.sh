@@ -6,13 +6,13 @@
 # reward add anything on top of drift prediction?"). notes/research/l1_rl_preflight.md.
 #
 # Launch from the HOST with the wandb key (docker start leaves the container without it):
-#   docker exec --env-file /opt/drone-bombard/.wandb.env -e PYTHONUNBUFFERED=1 -d isaac-verify \
+#   docker exec --env-file /opt/drone-airdrop/.wandb.env -e PYTHONUNBUFFERED=1 -d isaac-verify \
 #       bash /tmp/rebuild/_l1rl_pilot.sh
 # ~2.3 h per arm at 2048 envs (16-18 s/iter measured 2026-09-13); evals ~1 min each.
 set -u
 cd /tmp/rebuild
 IL=/workspace/isaaclab/isaaclab.sh
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 ITERS=${ITERS:-500}
 ARMS=${ARMS:-fixed}     # "zero"   = residual RL from delta=0, learnable std (exp_032: std collapsed, learned nothing)
                         # "fixed"  = same but the exploration std is pinned (--residual_fixed_std)   <- current pilot
@@ -35,7 +35,7 @@ for ARM in $ARMS; do
   esac
   echo "=== $(date +%T) train L1RL_$ARM ($ITERS iter)"
   $IL -p train.py $TRAIN $EXTRA --run_name pilot_$ARM > $OUT/train_$ARM.log 2>&1 || echo "FAIL train $ARM"
-  CK=$(ls -d $OUT/logs/drone_bombard_ppo/*pilot_$ARM/model_final.pt 2>/dev/null | tail -1)
+  CK=$(ls -d $OUT/logs/drone_airdrop_ppo/*pilot_$ARM/model_final.pt 2>/dev/null | tail -1)
   [ -n "$CK" ] || { echo "no checkpoint for $ARM"; continue; }
   # Evaluate exactly like _gi_headline.sh: paired, 200 ep, DR 1.5, range 18-22, 3 seeds.
   B="--policy $CK --paired_eval --headless --episodes 200 --num_envs 200 --marker_dist 18 22 \

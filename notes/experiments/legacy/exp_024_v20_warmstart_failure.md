@@ -15,7 +15,7 @@ wandb_run: "xihesg5y (exp024_v20_s42)"
 
 | 항목 | 값 |
 |---|---|
-| env | `Isaac-DroneBombard-V20-Direct-v0` (방위 ±180° 포함 전체 핸드오프 DR + 동역학/센싱 DR) |
+| env | `Isaac-DroneAirdrop-V20-Direct-v0` (방위 ±180° 포함 전체 핸드오프 DR + 동역학/센싱 DR) |
 | warm-start | `v19_warmstart/precise/model_best.pt` (v19 분포에서 success 100.00%) |
 | 규모 | 2048 envs × 1000 iters (iter 875 → 1875), seed 42 |
 | 로깅 | wandb `xihesg5y` (v-track 최초 wandb 학습 — §2c-4 해소) |
@@ -101,9 +101,9 @@ exp_022가 이미 지목한 원인이 학습 동역학으로 확인됐다: **관
 
 ## 6. 산출물
 
-- ckpt: 컨테이너 `/workspace/exp024/exp024_v20_s42_final.pt` + 호스트 `/opt/drone-bombard/checkpoints/exp024/`
-- 학습 로그/체크포인트: 컨테이너 `/workspace/logs/exp024/drone_bombard_ppo/2026-08-03_06-46-33_exp024_v20_s42/`
-- eval JSON: `/opt/drone-bombard/eval/p0/exp024_s42_on_{v19,v20}.json`
+- ckpt: 컨테이너 `/workspace/exp024/exp024_v20_s42_final.pt` + 호스트 `/opt/drone-airdrop/checkpoints/exp024/`
+- 학습 로그/체크포인트: 컨테이너 `/workspace/logs/exp024/drone_airdrop_ppo/2026-08-03_06-46-33_exp024_v20_s42/`
+- eval JSON: `/opt/drone-airdrop/eval/p0/exp024_s42_on_{v19,v20}.json`
 - wandb: `xihesg5y`
 
 ## 관련

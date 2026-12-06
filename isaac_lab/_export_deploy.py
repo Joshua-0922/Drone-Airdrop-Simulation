@@ -11,7 +11,7 @@ Golden data written:
   golden_rmr_obs/x/out      an observation SEQUENCE through the torch RMR path exactly as
                             play.py _SLResidual does it (accumulators via math_utils.tilt_channels)
   golden_gru                the same sequence through the GRU (only with --gru)
-  golden_pos/.../nom/tf     nominal impact (DroneBombardEnv._nominal_impact) at the CURRENT cfg values
+  golden_pos/.../nom/tf     nominal impact (DroneAirdropEnv._nominal_impact) at the CURRENT cfg values
   cfg_*                     the cfg defaults the predictor/gate/action path uses, parsed from the
                             cfg source files, so the numpy constants can be asserted against them
   replay_*                  (--dump) real Isaac episodes: dumped observations/states of a few env
@@ -30,37 +30,37 @@ p.add_argument("--replay_envs", type=int, default=8)
 p.add_argument("--out", required=True)
 a = p.parse_args()
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("mu", os.path.join(HERE, "drone_bombard", "math_utils.py"))
+spec = importlib.util.spec_from_file_location("mu", os.path.join(HERE, "drone_airdrop", "math_utils.py"))
 mu = importlib.util.module_from_spec(spec); spec.loader.exec_module(mu)
 T = lambda x: torch.tensor(x, dtype=torch.float32)  # noqa: E731
 
 
 def cfgval(fname, cls, name):
-    """Default of ``name`` inside ``class cls`` of drone_bombard/<fname>, read from the source (the cfg
+    """Default of ``name`` inside ``class cls`` of drone_airdrop/<fname>, read from the source (the cfg
     modules import isaaclab and cannot be imported without the simulator)."""
-    src = open(os.path.join(HERE, "drone_bombard", fname)).read()
+    src = open(os.path.join(HERE, "drone_airdrop", fname)).read()
     body = re.split(rf"^class {cls}\b", src, flags=re.M)[1].split("\n@configclass")[0]
     m = re.search(rf"^    {name}: [^=\n]+= ([^#\n]+)", body, re.M)
     return np.atleast_1d(np.array(eval(m.group(1)), dtype=np.float64))
 
 
-E, K = "drone_bombard_env.py", "task_env.py"
+E, K = "drone_airdrop_env.py", "task_env.py"
 cfg = {f"cfg_{n}": cfgval(f, c, n) for f, c, n in [
-    (E, "DroneBombardActionCfg", "vx_scale"), (E, "DroneBombardActionCfg", "vy_scale"),
-    (E, "DroneBombardActionCfg", "vz_scale"), (E, "DroneBombardActionCfg", "vz_down_max"),
-    (E, "DroneBombardActionCfg", "yaw_scale"), (E, "DroneBombardActionCfg", "rate_limit"),
-    (E, "DroneBombardActionCfg", "lpf_alpha"),
-    (E, "DroneBombardModelErrorCfg", "release_delay_mean"),
-    (E, "DroneBombardDropCfg", "gravity"), (E, "DroneBombardDropCfg", "payload_drag_coef_nominal"),
-    (E, "DroneBombardDynDRCfg", "detect_delay_range_s"),
-    (E, "DroneBombardEnvCfg", "payload_mount_z"), (E, "DroneBombardEnvCfg", "payload_ground_z"),
-    (E, "DroneBombardEnvCfg", "payload_land_eps"),
+    (E, "DroneAirdropActionCfg", "vx_scale"), (E, "DroneAirdropActionCfg", "vy_scale"),
+    (E, "DroneAirdropActionCfg", "vz_scale"), (E, "DroneAirdropActionCfg", "vz_down_max"),
+    (E, "DroneAirdropActionCfg", "yaw_scale"), (E, "DroneAirdropActionCfg", "rate_limit"),
+    (E, "DroneAirdropActionCfg", "lpf_alpha"),
+    (E, "DroneAirdropModelErrorCfg", "release_delay_mean"),
+    (E, "DroneAirdropDropCfg", "gravity"), (E, "DroneAirdropDropCfg", "payload_drag_coef_nominal"),
+    (E, "DroneAirdropDynDRCfg", "detect_delay_range_s"),
+    (E, "DroneAirdropEnvCfg", "payload_mount_z"), (E, "DroneAirdropEnvCfg", "payload_ground_z"),
+    (E, "DroneAirdropEnvCfg", "payload_land_eps"),
     (K, "HandoffCfg", "speed_range"), (K, "HandoffCfg", "alt_range"), (K, "HandoffCfg", "marker_dist_range"),
     (K, "ReleaseEnvelopeCfg", "radius"), (K, "ReleaseEnvelopeCfg", "alt_min"), (K, "ReleaseEnvelopeCfg", "alt_max"),
     (K, "ReleaseEnvelopeCfg", "max_speed"), (K, "ReleaseEnvelopeCfg", "max_vz"),
     (K, "ReleaseEnvelopeCfg", "max_tilt"), (K, "ReleaseEnvelopeCfg", "max_ang_vel"),
     (K, "ResidualCfg", "oracle_scale"), (K, "PerceptionCfg", "reveal_radius"),
-    (K, "DroneBombardTaskCfg", "episode_length_s"),
+    (K, "DroneAirdropTaskCfg", "episode_length_s"),
 ]}
 c = {k[4:]: float(v[0]) for k, v in cfg.items()}
 
@@ -134,7 +134,7 @@ if a.gru:
                gru_mu=gru.mu.detach().numpy().reshape(-1), gru_sd=gru.sd.detach().numpy().reshape(-1),
                golden_gru=gru_replay(gru, torch.from_numpy(seq), first)[:, 0])
 
-# --- golden: nominal CCIP exactly as DroneBombardEnv._nominal_impact, at the current cfg values ---
+# --- golden: nominal CCIP exactly as DroneAirdropEnv._nominal_impact, at the current cfg values ---
 n = 64
 pos = rng.uniform(-20, 20, (n, 2)); vel = rng.uniform(-6, 6, (n, 2)); vz = rng.uniform(-1.5, 1, n); alt = rng.uniform(3, 9, n)
 tau = c["release_delay_mean"]

@@ -1,16 +1,16 @@
 # Restore Manifest — 2026-05-21 백업 기준 [DEPRECATED]
 
 > ⚠ **DEPRECATED (2026-05-23)**: 이 manifest 는 5/21 시점 junsang branch 의 변경 inventory 였음. 그 후 5/22 branch 교체 (junsang→jekyun_v2) + 5/23 Tier 1 처방으로 시스템 변경됨.
-> **현재 대체**: `local_dronebombard_simulation/archive/change_inventory_pre_pull_2026-05-22.md` (5/22 시점 inventory) + `design_review_2026-05-23.md` (현재 시스템)
+> **현재 대체**: `local_droneairdrop_simulation/archive/change_inventory_pre_pull_2026-05-22.md` (5/22 시점 inventory) + `design_review_2026-05-23.md` (현재 시스템)
 > 보존 이유: 5/21 시점 변경 history 의 historical reference
 >
 > ---
 >
 > 출처: `/home/juns/conversation_backup_2026-05-21.txt` (10,475줄)
-> 대상: drone-bombard-harmonic Docker 컨테이너 + 호스트 bind-mount
+> 대상: drone-airdrop-harmonic Docker 컨테이너 + 호스트 bind-mount
 > 호스트 bind mount 매핑:
-> - `/home/juns/Drone-Bombard-Simulation/gazebo_models` ↔ `/workspace/gazebo_models`
-> - `/home/juns/Drone-Bombard-Simulation/ros2_ws` ↔ `/workspace/ros2_ws`
+> - `/home/juns/Drone-Airdrop-Simulation/gazebo_models` ↔ `/workspace/gazebo_models`
+> - `/home/juns/Drone-Airdrop-Simulation/ros2_ws` ↔ `/workspace/ros2_ws`
 
 ## 중요 환경 사실 (재적용 전 반드시 확인)
 
@@ -18,7 +18,7 @@
 2. **ROS2 install/share 캐시 함정**: `ros2 launch`/`ros2 run`은 `src/`가 아니라 `install/`을 읽는다. src 수정 후 반드시 둘 중 하나:
    - `colcon build --packages-select <pkg>` (정석), 또는
    - `cp` 또는 `docker cp`로 `install/share` 또는 `install/lib/python3.10/site-packages` 쪽에 동일 파일 미러링.
-3. **PX4 airframe ROMFS/rootfs 구조**: `ROMFS/px4fmu_common/init.d-posix/airframes/`에 정의된 airframe 중 `4015_gz_x500_bombard`만 기본 빌드 시 `build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/`로 들어가고, `4016_~4019_gz_x500_bombard_r0~r3`는 누락된다. PX4 SITL이 런타임에 보는 곳은 rootfs이므로 multi-instance 학습 전에 ROMFS→rootfs cp 또는 `make px4_sitl_default` 풀빌드 필요.
+3. **PX4 airframe ROMFS/rootfs 구조**: `ROMFS/px4fmu_common/init.d-posix/airframes/`에 정의된 airframe 중 `4015_gz_x500_airdrop`만 기본 빌드 시 `build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/`로 들어가고, `4016_~4019_gz_x500_airdrop_r0~r3`는 누락된다. PX4 SITL이 런타임에 보는 곳은 rootfs이므로 multi-instance 학습 전에 ROMFS→rootfs cp 또는 `make px4_sitl_default` 풀빌드 필요.
 4. **`git pull`로 코드 받은 직후** 본 manifest의 변경분이 사라진다. 다시 적용해야 한다.
 
 ---
@@ -33,7 +33,7 @@
 | 4 | `/workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml` | APPLIED | H1 reward scale 축소 / H3 gamma 0.995 / M1 buffer 500k / M2 gradient_steps 4 / L6 eval_freq 추가 / use_vision false / wandb entity 팀으로 / total_timesteps 200000 |
 | 5 | `/workspace/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py` | APPLIED | H2: action space 5→4-d. action[4] 흔적 정리 |
 | 6 | `/workspace/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py` | APPLIED | L6: hyperparams의 eval_freq를 `BestModelCallback`에 연결 + docstring 보강 |
-| 7 | `/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/4016_~4019_gz_x500_bombard_r0~r3` | APPLIED (cp from ROMFS) | PX4 multi-instance airframe (총 4개 파일). 컨테이너 재생성/PX4 재빌드 시 사라짐 |
+| 7 | `/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/4016_~4019_gz_x500_airdrop_r0~r3` | APPLIED (cp from ROMFS) | PX4 multi-instance airframe (총 4개 파일). 컨테이너 재생성/PX4 재빌드 시 사라짐 |
 | 8 | `/home/juns/wandb_incremental_sync.sh` | APPLIED (호스트, 신규) | WandB offline 10분 주기 incremental sync 스크립트 (3.2KB, 실행권한) |
 | 9 | `/workspace/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py` (line 1131) | REVERTED | PX4 stderr → `/tmp/px4.log` 임시 진단 패치. 원복 완료 (`os.devnull`로 되돌림) |
 
@@ -60,7 +60,7 @@ x_marker_world_vision.sdf - Vision variant of x_marker_world
 =========================================================================
 This is the VISION-MISSION variant of x_marker_world.sdf.
 Difference from base: adds gz::sim::systems::Sensors (ogre2) so that
-the x500_bombard down-camera actually renders and publishes frames.
+the x500_airdrop down-camera actually renders and publishes frames.
 
 Use this world from drone_mission.launch.py (vision-guided runs).
 RL training (infra.launch.py) keeps using the base x_marker_world.sdf,
@@ -90,15 +90,15 @@ inserted between Contact and Imu plugins below.
 
 **검증**:
 ```bash
-docker exec drone-bombard-harmonic ls /workspace/gazebo_models/worlds/
+docker exec drone-airdrop-harmonic ls /workspace/gazebo_models/worlds/
 # x_marker_world_vision.sdf 존재 확인 (~15 KB)
-docker exec drone-bombard-harmonic diff /workspace/gazebo_models/worlds/x_marker_world.sdf /workspace/gazebo_models/worlds/x_marker_world_vision.sdf
+docker exec drone-airdrop-harmonic diff /workspace/gazebo_models/worlds/x_marker_world.sdf /workspace/gazebo_models/worlds/x_marker_world_vision.sdf
 # diff가 두 곳만 — 헤더 주석 블록 + Sensors 플러그인 블록
 ```
 
 **런타임 검증 (drone_mission launch 후)**:
 ```bash
-docker exec drone-bombard-harmonic bash -c 'ros2 topic hz /camera/rgb/image_raw'
+docker exec drone-airdrop-harmonic bash -c 'ros2 topic hz /camera/rgb/image_raw'
 # 약 30Hz 근처가 나와야 정상
 ```
 
@@ -167,18 +167,18 @@ docker exec drone-bombard-harmonic bash -c 'ros2 topic hz /camera/rgb/image_raw'
 
 **install/share 동기화 (필수)**:
 ```bash
-docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/mission_manager/launch/drone_mission.launch.py \
-  drone-bombard-harmonic:/workspace/ros2_ws/install/mission_manager/share/mission_manager/launch/drone_mission.launch.py
+docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/mission_manager/launch/drone_mission.launch.py \
+  drone-airdrop-harmonic:/workspace/ros2_ws/install/mission_manager/share/mission_manager/launch/drone_mission.launch.py
 
 # __pycache__도 삭제 권장
-docker exec drone-bombard-harmonic bash -c '
+docker exec drone-airdrop-harmonic bash -c '
   find /workspace/ros2_ws -path "*/launch/__pycache__" -exec rm -rf {} + 2>/dev/null
 '
 ```
 
 **검증**:
 ```bash
-docker exec drone-bombard-harmonic grep -n x_marker_world /workspace/ros2_ws/install/mission_manager/share/mission_manager/launch/drone_mission.launch.py
+docker exec drone-airdrop-harmonic grep -n x_marker_world /workspace/ros2_ws/install/mission_manager/share/mission_manager/launch/drone_mission.launch.py
 # line 196, 204, 321이 vision 변형을 가리키고, 223은 base name 유지하는지 확인
 ```
 
@@ -234,14 +234,14 @@ docker exec drone-bombard-harmonic grep -n x_marker_world /workspace/ros2_ws/ins
 
 **install/share 동기화 (필수)**:
 ```bash
-docker exec drone-bombard-harmonic cp \
+docker exec drone-airdrop-harmonic cp \
   /workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
   /workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml
 ```
 
 **검증**:
 ```bash
-docker exec drone-bombard-harmonic diff \
+docker exec drone-airdrop-harmonic diff \
   /workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
   /workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml && echo OK
 ```
@@ -329,13 +329,13 @@ obs_t_f = float(np.clip(t_f_obs / 10.0, 0.0, 1.0))
 
 **install/lib 동기화 (필수)**:
 ```bash
-docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
-  drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py
+docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
+  drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py
 ```
 
 **검증**:
 ```bash
-docker exec drone-bombard-harmonic grep -n -E "shape=\(4|shape=\(5|np\.zeros\(4|np\.zeros\(5|action\[4\]" \
+docker exec drone-airdrop-harmonic grep -n -E "shape=\(4|shape=\(5|np\.zeros\(4|np\.zeros\(5|action\[4\]" \
   /workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py
 # shape=(4,) 1곳, np.zeros(4,) 2곳, action[4] 참조는 없거나 H2 주석 안에만 남아야 함
 ```
@@ -385,30 +385,30 @@ L6 회의 결정 ("현 상태 유지 + 주석 보강")의 일환으로 — 별�
 
 **install/lib 동기화 (필수)**:
 ```bash
-docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
-  drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
+docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
+  drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
 ```
 
 **검증**:
 ```bash
-docker exec drone-bombard-harmonic grep -nE "eval_freq = cfg|eval_freq=eval_freq" \
+docker exec drone-airdrop-harmonic grep -nE "eval_freq = cfg|eval_freq=eval_freq" \
   /workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
 ```
 
 ---
 
-### 7. PX4 airframes `4016_~4019_gz_x500_bombard_r0~r3` [APPLIED — ROMFS→rootfs cp]
+### 7. PX4 airframes `4016_~4019_gz_x500_airdrop_r0~r3` [APPLIED — ROMFS→rootfs cp]
 
-**이유**: ROMFS에는 multi-instance용 airframe 4개가 정의돼 있지만, 일반 PX4 빌드 시 rootfs로 자동 복사되지 않음. 그 결과 `drone_drop_env.py`가 `PX4_SIM_MODEL=gz_x500_bombard_r0`로 PX4를 띄우려 하면 `ERROR [init] Unknown model gz_x500_bombard_r0` 로 즉사 → train_sac이 90초 timeout만 뱉다 죽음.
+**이유**: ROMFS에는 multi-instance용 airframe 4개가 정의돼 있지만, 일반 PX4 빌드 시 rootfs로 자동 복사되지 않음. 그 결과 `drone_drop_env.py`가 `PX4_SIM_MODEL=gz_x500_airdrop_r0`로 PX4를 띄우려 하면 `ERROR [init] Unknown model gz_x500_airdrop_r0` 로 즉사 → train_sac이 90초 timeout만 뱉다 죽음.
 
 **변경 종류**: 컨테이너 내부 rootfs 파일 4개 복사 (코드 변경 아님).
 
 **작업**:
 ```bash
-docker exec drone-bombard-harmonic bash -c '
+docker exec drone-airdrop-harmonic bash -c '
 SRC=/opt/PX4-Autopilot/ROMFS/px4fmu_common/init.d-posix/airframes
 DST=/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes
-for f in 4016_gz_x500_bombard_r0 4017_gz_x500_bombard_r1 4018_gz_x500_bombard_r2 4019_gz_x500_bombard_r3; do
+for f in 4016_gz_x500_airdrop_r0 4017_gz_x500_airdrop_r1 4018_gz_x500_airdrop_r2 4019_gz_x500_airdrop_r3; do
   cp -v "$SRC/$f" "$DST/$f"
 done
 '
@@ -418,7 +418,7 @@ done
 
 **검증**:
 ```bash
-docker exec drone-bombard-harmonic ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ | grep -E "401[5-9]_gz_x500_bombard"
+docker exec drone-airdrop-harmonic ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ | grep -E "401[5-9]_gz_x500_airdrop"
 # 5개 (base + r0/r1/r2/r3) 모두 보여야 함
 ```
 
@@ -445,14 +445,14 @@ docker exec drone-bombard-harmonic ls /opt/PX4-Autopilot/build/px4_sitl_default/
 1. 무한 루프, 10분(`interval=600s`) 주기.
 2. 각 사이클마다 컨테이너 `/workspace/ros2_ws/wandb/offline-run-*` 폴더들을 폴더별로 `wandb sync` (per-folder, timeout 300s).
 3. stdout/stderr를 `/tmp/wandb_sync.log`에 누적 기록.
-4. 시작 시 `[wandb-sync] start interval=600s container=drone-bombard-harmonic dir=/workspace/ros2_ws/wandb` 라인 출력.
+4. 시작 시 `[wandb-sync] start interval=600s container=drone-airdrop-harmonic dir=/workspace/ros2_ws/wandb` 라인 출력.
 
 **정확한 스크립트 내용은 백업에서 단편적으로만 보임 (line 6786-6788)**. 재작성 시 핵심:
 ```bash
 #!/usr/bin/env bash
 # /home/juns/wandb_incremental_sync.sh
 INTERVAL=${INTERVAL:-600}
-CTR=${CTR:-drone-bombard-harmonic}
+CTR=${CTR:-drone-airdrop-harmonic}
 DIR=${DIR:-/workspace/ros2_ws/wandb}
 echo "[wandb-sync] start  interval=${INTERVAL}s  container=${CTR}  dir=${DIR}"
 echo "[wandb-sync] pid=$$  $(date -Iseconds)"
@@ -472,7 +472,7 @@ while true; do
 done
 ```
 
-> 위 코드는 백업의 출력 패턴 (`[wandb-sync] start  interval=600s  container=drone-bombard-harmonic dir=/workspace/ros2_ws/wandb` / `[wandb-sync] pid=37089  2026-05-20T16:45:05+09:00` / `[wandb-sync] 2026-05-20T16:45:05+09:00  syncing 6 run(s)…`)을 재현하기 위한 **합리적 재구성**이다. 원본 스크립트와 자구가 다를 수 있으므로 UNCERTAIN으로 표시한다.
+> 위 코드는 백업의 출력 패턴 (`[wandb-sync] start  interval=600s  container=drone-airdrop-harmonic dir=/workspace/ros2_ws/wandb` / `[wandb-sync] pid=37089  2026-05-20T16:45:05+09:00` / `[wandb-sync] 2026-05-20T16:45:05+09:00  syncing 6 run(s)…`)을 재현하기 위한 **합리적 재구성**이다. 원본 스크립트와 자구가 다를 수 있으므로 UNCERTAIN으로 표시한다.
 
 **상태 정정**: 스크립트 **파일 자체는 APPLIED**. 위 코드의 정확한 자구는 **UNCERTAIN (재작성)**.
 
@@ -516,7 +516,7 @@ pkill -KILL -f wandb_incremental_sync.sh
 clone 직후 colcon build를 새로 했다면 자동 처리되지만, build 안 하고 src 수정만 했을 때는 다음 일괄 명령:
 
 ```bash
-docker exec drone-bombard-harmonic bash -c '
+docker exec drone-airdrop-harmonic bash -c '
 set -e
 # launch
 cp /workspace/ros2_ws/src/mission_manager/launch/drone_mission.launch.py \
@@ -537,7 +537,7 @@ echo "src → install sync OK"
 
 또는 완전히 안전하게:
 ```bash
-docker exec drone-bombard-harmonic bash -c '
+docker exec drone-airdrop-harmonic bash -c '
 cd /workspace/ros2_ws && \
 source /opt/ros/humble/setup.bash && \
 colcon build --packages-select rl_navigation mission_manager
@@ -552,7 +552,7 @@ colcon build --packages-select rl_navigation mission_manager
 
 1. (호스트) 변경 1, 2, 3을 git working tree에 패치 또는 수동 적용.
 2. (호스트) 변경 4, 5, 6을 git working tree에 패치 또는 수동 적용.
-3. (호스트) `docker start drone-bombard-harmonic` (또는 재생성).
+3. (호스트) `docker start drone-airdrop-harmonic` (또는 재생성).
 4. (컨테이너) `cd /workspace/ros2_ws && colcon build --packages-select rl_navigation mission_manager` — 정석. 또는 위 일괄 cp 명령.
 5. (컨테이너) PX4 airframe cp (변경 7).
 6. (호스트, 선택) `wandb_incremental_sync.sh` 재작성 (변경 8).
@@ -608,7 +608,7 @@ colcon build --packages-select rl_navigation mission_manager
 ## 검증용 다중-위치 동기화 체크리스트 (clone 후 한 번에 확인)
 
 ```bash
-docker exec drone-bombard-harmonic bash -c '
+docker exec drone-airdrop-harmonic bash -c '
 echo "[1] vision world sdf"; ls -la /workspace/gazebo_models/worlds/x_marker_world_vision.sdf
 echo "[2] base world Sensors 부재 확인 (있으면 fail)"; grep -c "gz-sim-sensors-system" /workspace/gazebo_models/worlds/x_marker_world.sdf
 echo "[2v] vision world Sensors 존재 확인 (1이어야 함)"; grep -c "gz-sim-sensors-system" /workspace/gazebo_models/worlds/x_marker_world_vision.sdf
@@ -616,7 +616,7 @@ echo "[3] launch points to vision"; grep -n x_marker_world /workspace/ros2_ws/in
 echo "[4] hyperparams (src vs install)"; diff /workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml /workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml && echo "yaml OK"
 echo "[5] env action 4-d"; grep -nE "shape=\(4|shape=\(5|action\[4\]" /workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py
 echo "[6] train_sac eval_freq wired"; grep -nE "eval_freq = cfg|eval_freq=eval_freq" /workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
-echo "[7] PX4 airframes (5개)"; ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ | grep -E "401[5-9]_gz_x500_bombard" | wc -l
+echo "[7] PX4 airframes (5개)"; ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ | grep -E "401[5-9]_gz_x500_airdrop" | wc -l
 '
 ```
 
@@ -642,7 +642,7 @@ echo "[7] PX4 airframes (5개)"; ls /opt/PX4-Autopilot/build/px4_sitl_default/ro
 - `/home/juns/meeting_notes_2026-05-20.txt` (624줄) — 회의 노트 (최종 갱신 2026-05-21)
 - `/home/juns/meeting_slides_2026-05-20_v2.pptx` (17 슬라이드)
 - `/home/juns/wandb_incremental_sync.sh` (변경 8)
-- `/home/juns/backup_2026-05-20_drone-bombard/` (이전 백업, 일부는 사용자가 2026-05-21에 wandb 부분만 삭제)
+- `/home/juns/backup_2026-05-20_drone-airdrop/` (이전 백업, 일부는 사용자가 2026-05-21에 wandb 부분만 삭제)
 - `/home/juns/.claude/projects/-home-juns/memory/MEMORY.md`(인덱스) + `feedback_local_only.md`, `project_drone_sim.md`, `feedback_ros2_install_cache.md`, `project_px4_airframe_sync.md` — Claude auto-memory (다음 세션 자동 로드)
 
 ## 부가: 로컬 git branch `junsang` (commit `29b1c9b`)

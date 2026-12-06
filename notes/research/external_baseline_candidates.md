@@ -24,8 +24,8 @@ type: research
 | L0 + RMR | 1800 | 96.9 | 6.15 | 0.212 | 0.481 | 88.1 | 자체(제안) |
 
 저장소 감사에서 확인한 사실:
-- **"단순 CCIP"는 이미 있다.** 공칭 예측기 `_nominal_impact`(`drone_bombard_env.py:1379`)는 수직 속도, 투하 지연 평균, 장착 기하, 자기 속도 항력을 포함하고 바람만 모른다. T1(임계 CCIP)은 판정 100 Hz에서 T2와 수치가 같아져 표에서 빠졌다(Rule 32).
-- **바람만 아는 오라클**이 코드에 있다(`oracle_impact_residual(wind_only=True)`, `drone_bombard_env.py:1451`). 새 플랜트에서 규칙 팔로 돌린 적은 없다.
+- **"단순 CCIP"는 이미 있다.** 공칭 예측기 `_nominal_impact`(`drone_airdrop_env.py:1379`)는 수직 속도, 투하 지연 평균, 장착 기하, 자기 속도 항력을 포함하고 바람만 모른다. T1(임계 CCIP)은 판정 100 Hz에서 T2와 수치가 같아져 표에서 빠졌다(Rule 32).
+- **바람만 아는 오라클**이 코드에 있다(`oracle_impact_residual(wind_only=True)`, `drone_airdrop_env.py:1451`). 새 플랜트에서 규칙 팔로 돌린 적은 없다.
 - L0는 바람 표류의 약 45%를 스스로 보정한다(exp_050). 그래서 L0 위에 참 바람 보정을 전량 주입하면 나빠진다. 바람 인지 규칙 팔은 L0가 아니라 **스크립트 통과 비행 위**에 얹어야 한다.
 - 기준선과 학습 팔은 같은 평가 seed인데도 공유 시나리오가 0개여서 비쌍 비교이다(exp_061). 새 규칙 팔을 `baseline_drop.py`에 넣으면 T0·T2와는 쌍이 된다.
 - `baseline_drop.py`에는 `--wind_gust`, `--model_err_set`이 없어 기준선은 바람 시간 구조 조건에서 평가된 적이 없다.

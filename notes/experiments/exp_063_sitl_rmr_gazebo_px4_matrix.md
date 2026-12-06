@@ -15,12 +15,12 @@ wandb_run: none
 관련: [[experiments/exp_062_sitl_rmr_port_prep]] (이식·상수 대조) · [[experiments/exp_043_gazebo_px4_sim2sim]] (이전 플랜트) · [[experiments/exp_059_s2r_gru_rows_and_transfer]] (소량 미세조정) · [[experiments/exp_057_s2r_rmr_cross_injection]] · [[research/rl_rules]] (Rule 47) · [[experiments/training_history]] · [[00_index]]
 
 ## 설정
-- 컨테이너 `drone-bombard-harmonic`, PX4 v1.15.4 SITL + Gazebo Harmonic, 기체 `x500_drop`(F450 값: 1.7955 kg, 팔 ±0.159 m), PX4 기본 자세·각속도 이득.
+- 컨테이너 `drone-airdrop-harmonic`, PX4 v1.15.4 SITL + Gazebo Harmonic, 기체 `x500_drop`(F450 값: 1.7955 kg, 팔 ±0.159 m), PX4 기본 자세·각속도 이득.
 - 정책 노드 `ros2_ws/src/drop_policy`(numpy, 10 Hz), 상태 = Gazebo 참값(`gz_truth`), 인수인계 7 m.
 - 팔: T0(정지 투하 5.3 m), T2(등속 1.0 m/s + 투하 시점 규칙), L0(`l0_s2r7` seed 1), L0 + RMR(`/tmp/abl9/fit/s1/mlp_gi.pt`, 재적합 없음).
 - 시나리오(결정론적, 각 5회 반복): S1 직선(4 m/s, 20 m) · S2 좌 20°·3 m/s · S3 우 25°·5 m/s · W1 옆바람 3 m/s · W2 맞바람 4 m/s · W3 뒷바람 3 m/s. 바람은 일정풍.
 - 실행: `python3 src/drop_policy/scripts/run_gazebo_eval.py --out /tmp/gz_eval_exp062 --reps 5 --arms T0,T2,L0,RMR`(에피소드당 실시간 약 45 s, 총 약 1.5 h). L0 변형 학습 2개(exp_060)와 병행 실행.
-- 결과: 호스트 `/opt/drone-bombard/gz_eval_exp062/`(에피소드 JSON 120개 + `summary.json`), 집계 `scripts/agg_gazebo_eval.py`.
+- 결과: 호스트 `/opt/drone-airdrop/gz_eval_exp062/`(에피소드 JSON 120개 + `summary.json`), 집계 `scripts/agg_gazebo_eval.py`.
 - `run_sitl_matrix.sh`는 러너의 `pkill -f drone_controller`가 래퍼 셸을 죽이는 문제가 있어 러너를 별도 `docker exec`로 분리했다(수정 후 래퍼 자체는 재실행하지 않음).
 
 ## 결과 1 — 팔별 합산 (30회)
@@ -125,4 +125,4 @@ wandb_run: none
 ### 한계
 - L0 seed 1 하나, 시나리오당 1회, 일정풍(돌풍 없음), 상태는 Gazebo 참값.
 - 항력을 맞추지 않은 플랜트(실기에 가까운 상황)에서의 미세조정 효과는 측정하지 않았다. 실기에는 회전자 항력이 실제로 있으므로 이것이 실기 이전의 핵심 미확인 항목이다.
-- 데이터: 호스트 `/opt/drone-bombard/gz_eval_exp063b`, `gz_eval_ft{100,20}`, `gz_rand_{L0,RMR,ft100,ft20}`, `gz_ft_data`, `gz_ft_models`.
+- 데이터: 호스트 `/opt/drone-airdrop/gz_eval_exp063b`, `gz_eval_ft{100,20}`, `gz_rand_{L0,RMR,ft100,ft20}`, `gz_ft_data`, `gz_ft_models`.

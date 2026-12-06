@@ -1,7 +1,7 @@
 """Unit test for the analytic wind -> impact-point conversion of the
 wind-regression arm (``play.py --wind_residual``).
 
-The conversion is ``DroneBombardEnv.oracle_impact_residual(wind_only=True,
+The conversion is ``DroneAirdropEnv.oracle_impact_residual(wind_only=True,
 wind_xy=<estimate>)``: the drag-ballistics ODE with the supplied wind, the
 NOMINAL ballistic coefficient and the NOMINAL release latency, minus the
 nominal CCIP prediction. What must hold for the arm to mean what it says:
@@ -13,7 +13,7 @@ nominal CCIP prediction. What must hold for the arm to mean what it says:
   approximation of the ODE) no correction, and the correction grows along the
   estimated wind.
 
-Runs WITHOUT isaaclab: drone_bombard_env.py imports isaaclab at module scope,
+Runs WITHOUT isaaclab: drone_airdrop_env.py imports isaaclab at module scope,
 so the two methods under test are pulled out by source extraction and bound to
 a stub (same technique as test_residual_head.py).
 
@@ -28,8 +28,8 @@ import types
 import torch
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_ENV_PY = os.path.join(_HERE, "..", "drone_bombard", "drone_bombard_env.py")
-_MATH_PY = os.path.join(_HERE, "..", "drone_bombard", "math_utils.py")
+_ENV_PY = os.path.join(_HERE, "..", "drone_airdrop", "drone_airdrop_env.py")
+_MATH_PY = os.path.join(_HERE, "..", "drone_airdrop", "math_utils.py")
 
 _spec = importlib.util.spec_from_file_location("math_utils", _MATH_PY)
 mu = importlib.util.module_from_spec(_spec)
@@ -43,7 +43,7 @@ def _load_methods():
     wanted = {"_nominal_impact", "oracle_impact_residual"}
     out = []
     for node in ast.parse(src).body:
-        if isinstance(node, ast.ClassDef) and node.name == "DroneBombardEnv":
+        if isinstance(node, ast.ClassDef) and node.name == "DroneAirdropEnv":
             out = [ast.get_source_segment(src, n) for n in node.body
                    if isinstance(n, ast.FunctionDef) and n.name in wanted]
     assert len(out) == len(wanted)
@@ -55,7 +55,7 @@ def _load_methods():
 
 
 def _env(n, true_wind, delay=0.0813, bc_scale=1.0):
-    """Stub with the shipped cfg numbers (drone_bombard_env.py defaults)."""
+    """Stub with the shipped cfg numbers (drone_airdrop_env.py defaults)."""
     cfg = types.SimpleNamespace(
         drop=types.SimpleNamespace(gravity=9.81, payload_drag_coef_nominal=0.07),
         model_err=types.SimpleNamespace(release_delay_mean=0.0813),

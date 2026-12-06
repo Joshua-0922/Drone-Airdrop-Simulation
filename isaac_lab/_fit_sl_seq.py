@@ -66,7 +66,7 @@ dev = "cuda" if torch.cuda.is_available() else "cpu"
 
 import importlib.util as _ilu
 _spec = _ilu.spec_from_file_location("mu", os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                        "drone_bombard", "math_utils.py"))
+                                                        "drone_airdrop", "math_utils.py"))
 _mu = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_mu)
 FUT = 15   # policy steps of future wind carried per frame (1.5 s > latency 0.22 + fall ~0.9)
 

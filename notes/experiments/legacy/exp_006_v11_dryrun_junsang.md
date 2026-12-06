@@ -12,13 +12,13 @@ owner: junsang
 > **목적:** Gazebo→Isaac 마이그레이션 이후 첫 Isaac 학습. doc 53 "Isaac v11" 스펙을
 > **완화 버전**으로 구현해 (a) Isaac Sim이 실제로 학습되는지, (b) 통합 단일 phase에서
 > drop_signal + release envelope 과제가 학습되는지 확인.
-> **출처:** `final_integrated_document_set/53`, branch `Issac_JS`, `isaac_lab/drone_bombard/v11_env.py`
+> **출처:** `final_integrated_document_set/53`, branch `Issac_JS`, `isaac_lab/drone_airdrop/v11_env.py`
 
 ---
 
 ## 완화 버전 설계 (삭제 없이 토글 — 확장 대비)
 
-기존 `DroneBombardEnv`를 **서브클래스**(`DroneBombardV11Env`)로 얹음. 씬·캐스케이드
+기존 `DroneAirdropEnv`를 **서브클래스**(`DroneAirdropV11Env`)로 얹음. 씬·캐스케이드
 속도 컨트롤러·물리·spawn-time mass는 상속 그대로. 억제 기능(DR/residual/이동타겟/
 vision/커리큘럼)은 **비활성 hook으로 보존** — 나중에 플래그로 확장.
 

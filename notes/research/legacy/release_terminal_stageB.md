@@ -18,7 +18,7 @@ type: research
 
 ## 1. 구현
 
-- **`DroneBombardEnvCfg.release_terminal`** (기본 False = 레거시 bit-identical;
+- **`DroneAirdropEnvCfg.release_terminal`** (기본 False = 레거시 bit-identical;
   phase 파생 아님 — Phase 2+의 `release_enabled`와 독립). True면 Phase-1
   스크립트 CCIP referee(aim_err≤0.2 m ∧ alt>1 m)의 발화가 `_just_released`를
   올리고 `_get_dones`가 이를 **종단 success**로 사용(+100). 근접 성공 제거 —

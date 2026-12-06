@@ -23,12 +23,12 @@ wandb_run: o5jn9xzk (train), vryuc6mu (eval)
   (**B0 보상 bit-match** — 보상 불변이므로 Fresh-Start 규칙 비저촉, warm-start 정당).
   `physical_payload=True`(cfg 기본) → **B0 대비 유일한 변경 = 페이로드 물리 부착.**
 - **평가:** deterministic 200-ep, `play.py --release-terminal --wandb`(신설 플래그).
-- 환경: `isaac-verify`(L4), wandb project `drone-bombard-isaac`.
+- 환경: `isaac-verify`(L4), wandb project `drone-airdrop-isaac`.
 - 사전 스모크(dry-run 규칙): 16 envs × 2 iters PASS — warm-start 로드, release_rate 1.0,
   에러/NaN 0.
 - ⚠️ 1차 기동 실패: 컨테이너 baked-in `WANDB_API_KEY`가 **빈 문자열** → wandb init
   UsageError, `isaaclab.sh`가 exit 0으로 삼킴(로그 grep으로만 검출). 해결 = `docker exec
-  --env-file /opt/drone-bombard/.wandb.env`. → [[errors/err_20260723_wandb_key_empty]]
+  --env-file /opt/drone-airdrop/.wandb.env`. → [[errors/err_20260723_wandb_key_empty]]
 
 ## 2. 학습 커브 (wandb o5jn9xzk, 50-iter 샘플)
 

@@ -42,7 +42,7 @@ for V in "$@"; do
 done
 
 for V in "$@"; do
-  D=$(ls -d "$ROOT/$V"/logs/drone_bombard_ppo/*_e2e_zhai${V}_s$S/ 2>/dev/null | tail -1)
+  D=$(ls -d "$ROOT/$V"/logs/drone_airdrop_ppo/*_e2e_zhai${V}_s$S/ 2>/dev/null | tail -1)
   [ -z "$D" ] && { st "NO RUN DIR $V"; continue; }
   mkdir -p "$ROOT/$V/val"
   for C in $(seq 250 250 "$IT"); do

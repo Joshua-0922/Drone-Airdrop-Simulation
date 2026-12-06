@@ -8,7 +8,7 @@ set -u
 IL=/workspace/isaaclab/isaaclab.sh; O=/tmp/abl10; mkdir -p $O/eval $O/fit; cd /tmp/rebuild
 TS=${TS:-"s1 s2 s4"}; SEEDS=${SEEDS:-"3000 4000 5000"}
 ARMS=${ARMS:-"DRIFT_g1 DRIFT_g0.5 N30_k0 N30_k1 N30_k2 N100_k0 N100_k1 N100_k2 N300 N1000 N100u OBS NOGI H64 H256 SEED1 SEED2 GATE OBSPATH"}
-declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_bombard_ppo/*_s4)/model_final.pt )
+declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_airdrop_ppo/*_s4)/model_final.pt )
 st() { echo "$*" >> $O/status; }
 frames() { grep -oP '^train \K[0-9]+' "$1"; }   # training frames printed by _fit_sl_residual.py
 

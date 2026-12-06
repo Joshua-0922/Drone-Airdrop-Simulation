@@ -1,7 +1,7 @@
-# Drone Bombard Trained Model
+# Drone Airdrop Trained Model
 
 ## Model Information
-- **Model File**: `drone_bombard_best.pt`
+- **Model File**: `drone_airdrop_best.pt`
 - **Model Size**: 6.0 MB
 - **Training Date**: 2026-01-03
 - **Total Epochs**: 100
@@ -42,16 +42,16 @@
 - **Full Training Results**: See `training_results.csv`
 
 ## Model Location in Training Directory
-Original location: `/workspace/ros2_ws/yolo_workspace/runs/train/drone_bombard_train2/`
+Original location: `/workspace/ros2_ws/yolo_workspace/runs/train/drone_airdrop_train2/`
 
 ## Usage
 Load this model with:
 ```python
 from ultralytics import YOLO
 
-model = YOLO('drone_bombard_best.pt')
+model = YOLO('drone_airdrop_best.pt')
 results = model.predict(source='your_image.jpg')
 ```
 
 ## Conclusion
-This model demonstrates excellent performance for drone bombard target detection with near-perfect accuracy and minimal false positives. The training converged stably without signs of overfitting, making it suitable for deployment in production environments.
+This model demonstrates excellent performance for drone airdrop target detection with near-perfect accuracy and minimal false positives. The training converged stably without signs of overfitting, making it suitable for deployment in production environments.

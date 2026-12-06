@@ -26,7 +26,7 @@ e_{\text{aim}} = \left\lVert \underbrace{p_{xy} + v_{xy}\,(t_{\text{fall}}+t_d)}
 - $e_{\text{aim}}$은 **스크립트 릴리스 referee가 매 policy step 평가하는 바로 그 양**
   (`_advance_phase_dynamics` → `_aim_err_last` 스태시 → `_get_rewards` 소비;
   dones-before-rewards 계약으로 항상 당 스텝 값).
-- `DroneBombardRewardCfg.w_aim`(기본 **0.0 = off**, exp_014 보상 bit-parity 유지),
+- `DroneAirdropRewardCfg.w_aim`(기본 **0.0 = off**, exp_014 보상 bit-parity 유지),
   `aim_reward_scale`(tanh knee, m). train.py `--w_aim/--aim_reward_scale`로 주입.
 - `distance_to_goal`(w_dist)은 그대로 — 거친 "접근" 신호 위에 미세 "조준" 신호를 얹는 구조.
 - 순수 함수 `math_utils.aim_error_reward` (+ 유닛테스트 2종, 40/40 PASS).

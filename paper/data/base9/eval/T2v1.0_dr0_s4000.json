@@ -1,6 +1,6 @@
 {
  "meta": {
-  "task": "Isaac-DroneBombard-Task-v0",
+  "task": "Isaac-DroneAirdrop-Task-v0",
   "seed": 4000,
   "learned": false,
   "privileged": false,

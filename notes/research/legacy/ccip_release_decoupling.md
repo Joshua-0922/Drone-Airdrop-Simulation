@@ -22,7 +22,7 @@ type: research
 Phase 1(exp_014 코드, 커밋 `6407f8d`)에는 **릴리스 트리거 자체가 없다**:
 
 - 종단(=암묵적 "릴리스 순간"): `success = d_xy <= rc.success_radius` —
-  `drone_bombard_env.py:701` (구), HEAD `:901`. **순수 위치 조건, 속도 무관.**
+  `drone_airdrop_env.py:701` (구), HEAD `:901`. **순수 위치 조건, 속도 무관.**
 - 지표: `_log_reset_extras`가 그 성공-종단 스냅샷에서
   `ballistic_impact(final_pos_xy, final_vel_xy, final_alt, 0.1, g)`로 착탄점을
   예측 — **종단 순간의 잔여 속도가 그대로 탄도에 실린다**:

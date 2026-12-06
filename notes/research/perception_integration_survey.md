@@ -47,7 +47,7 @@ type: research
   3. 기존 L0를 **재학습 없이** 평가(A) → 손실이 크면 오차 모델 위에서 **미세조정**(Swift 방식) → 잔차 GRU도 그 비행으로 재적합.
   4. 소수 환경(≤8)에서 **YOLO를 루프에 넣은 닫힌 루프 평가**로 오차 모델이 맞는지 검증.
 - **우리가 더할 수 있는 것.** 실제 검출기를 루프에 넣은 결과는 Learning to Throw도 future work로 남겼다. 시뮬레이션에서라도 YOLO-in-the-loop 수치를 내면 그 빈칸을 채운다.
-- **코드 현황(확인 필요 사항).** `PerceptionCfg.pixel_quantize`(픽셀 양자화 잡음, 기본 OFF)는 B 방식의 가장 단순한 형태로 이미 있다. `yolo_eval.py`는 **구 환경 `Isaac-DroneBombard-Direct-v0`(관측 14)** 기준이라 현행 과제 환경(`Task-v0`, 관측 26)에 맞게 옮겨야 하고, numpy 2.x 오염 이력(cv2 빌드) 때문에 실행 전 환경 점검이 필요하다([[research/isaac_lab_architecture]]).
+- **코드 현황(확인 필요 사항).** `PerceptionCfg.pixel_quantize`(픽셀 양자화 잡음, 기본 OFF)는 B 방식의 가장 단순한 형태로 이미 있다. `yolo_eval.py`는 **구 환경 `Isaac-DroneAirdrop-Direct-v0`(관측 14)** 기준이라 현행 과제 환경(`Task-v0`, 관측 26)에 맞게 옮겨야 하고, numpy 2.x 오염 이력(cv2 빌드) 때문에 실행 전 환경 점검이 필요하다([[research/isaac_lab_architecture]]).
 
 ## 출처
 - Learning to Throw: https://arxiv.org/abs/2606.27603 (HTML v1 §IV-C, Table VI)
@@ -59,8 +59,8 @@ type: research
 
 | 항목 | 결과 |
 |---|---|
-| 가중치 | `drone_bombard_best.pt` = **YOLOv8n**, 클래스 1개(`x_marker`), imgsz 640, 100 epoch, ultralytics 8.3.246으로 2026-01-03 학습 |
-| 학습 데이터 | Roboflow `drone-bombard-simulation` v1, 2,220장(마커 1,458 · 배경 483 소스 × 증강 3배). **Gazebo 렌더 영상**(자갈 지면 위 빨간 X), 회전 ±15°·밝기 ±25%·블러·소금후추 잡음 증강. **실제 카메라 영상은 없음** |
+| 가중치 | `drone_airdrop_best.pt` = **YOLOv8n**, 클래스 1개(`x_marker`), imgsz 640, 100 epoch, ultralytics 8.3.246으로 2026-01-03 학습 |
+| 학습 데이터 | Roboflow `drone-airdrop-simulation` v1, 2,220장(마커 1,458 · 배경 483 소스 × 증강 3배). **Gazebo 렌더 영상**(자갈 지면 위 빨간 X), 회전 ±15°·밝기 ±25%·블러·소금후추 잡음 증강. **실제 카메라 영상은 없음** |
 | 컨테이너 환경 | ultralytics 8.4.87, torch 2.7.0+cu128, numpy 1.26.4(정상), cv2 5.0.0. 가중치 로드·추론 정상 |
 | 추론 속도 | L4 GPU 9.3 ms/장, CPU 84 ms/장 (640×480) |
 | 시뮬레이션 카메라 수신 | ✅ 3개 버그 수정 후 정상([[errors/err_20261003_yolo_eval_camera]]). 연직 하방 7·15 m에서 YOLO와 투영 공식 차이 1~2 px |

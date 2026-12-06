@@ -8,7 +8,7 @@ owner: junsang
 
 # Isaac v11~v13 설계 가이드 — 기존 migration 모델과 무엇이 달라졌나
 
-> **목적:** feat/isaac-env-migration의 기존 `DroneBombardEnv`(3-phase 커리큘럼, vision, scripted
+> **목적:** feat/isaac-env-migration의 기존 `DroneAirdropEnv`(3-phase 커리큘럼, vision, scripted
 > drop)와, 이번에 만든 **완화-후-단계확장** 모델(v11→v12→v13, `Issac_JS` 브랜치)의 **차이**를
 > 한눈에 정리. "왜 뺐고, 어떻게 다시 켜는가"가 핵심.
 
@@ -27,7 +27,7 @@ hook으로 보존** → 나중에 플래그 하나로 복원.
 
 ## 1. 핵심 변경 (기존 base vs v11 완화)
 
-| 축 | 기존 base (`DroneBombardEnv`, migration) | v11 완화 (신규) |
+| 축 | 기존 base (`DroneAirdropEnv`, migration) | v11 완화 (신규) |
 |----|------------------------------------------|-----------------|
 | **커리큘럼** | **3-phase** (P1 접근 → P2 CCIP residual+DR → P3 이동타겟), phase에서 플래그 파생 | **단일 통합 phase** (phase=1 고정, 모든 확장 플래그 off) |
 | **드롭 트리거** | **scripted CCIP referee 자동 발사** (`_advance_phase_dynamics`, 예측 착탄이 맞으면 fire) | **정책 drop_signal** — `action[4]>0.5` (C=A). 언제 떨어뜨릴지를 정책이 학습 |
@@ -86,10 +86,10 @@ hook으로 보존** → 나중에 플래그 하나로 복원.
 
 ## 5. 코드 위치 (Issac_JS)
 
-- `isaac_lab/drone_bombard/v11_env.py` — `DroneBombardV11Env/Cfg`(완화), `V12Cfg`(marker_random), `V13Env/Cfg`(부분관측)
-- `isaac_lab/drone_bombard/__init__.py` — 태스크 `Isaac-DroneBombard-V11/V12/V13-Direct-v0`
+- `isaac_lab/drone_airdrop/v11_env.py` — `DroneAirdropV11Env/Cfg`(완화), `V12Cfg`(marker_random), `V13Env/Cfg`(부분관측)
+- `isaac_lab/drone_airdrop/__init__.py` — 태스크 `Isaac-DroneAirdrop-V11/V12/V13-Direct-v0`
 - `isaac_lab/train.py` — `--v11_test` / `--v12` / `--v13`
-- `isaac_lab/drone_bombard/drone_bombard_env.py` — **기존 base**(참조·미수정), vision/CCIP referee/커리큘럼 원본
+- `isaac_lab/drone_airdrop/drone_airdrop_env.py` — **기존 base**(참조·미수정), vision/CCIP referee/커리큘럼 원본
 
 ---
 

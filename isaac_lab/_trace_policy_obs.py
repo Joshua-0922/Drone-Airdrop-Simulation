@@ -17,8 +17,8 @@ app = AppLauncher(a).app
 
 import numpy as np, torch, gymnasium as gym
 from isaaclab_tasks.utils import parse_env_cfg
-import drone_bombard  # noqa: F401
-cfg = parse_env_cfg("Isaac-DroneBombard-Task-v0", num_envs=1)
+import drone_airdrop  # noqa: F401
+cfg = parse_env_cfg("Isaac-DroneAirdrop-Task-v0", num_envs=1)
 cfg.seed = a.seed
 cfg.handoff.randomize = False
 cfg.dyn_dr.enabled = False
@@ -27,7 +27,7 @@ cfg.residual.enabled = False
 cfg.controller.mode = a.controller
 if a.disk is not None:
     cfg.handoff.marker_disk_radius = a.disk
-env = gym.make("Isaac-DroneBombard-Task-v0", cfg=cfg)
+env = gym.make("Isaac-DroneAirdrop-Task-v0", cfg=cfg)
 u = env.unwrapped
 sd = torch.load(a.policy, map_location="cpu", weights_only=False)["model_state_dict"]
 net = torch.nn.Sequential(torch.nn.Linear(26, 256), torch.nn.ELU(), torch.nn.Linear(256, 256), torch.nn.ELU(), torch.nn.Linear(256, 7)).to(u.device)

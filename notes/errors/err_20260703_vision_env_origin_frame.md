@@ -16,7 +16,7 @@ exp013 첫 2048-env PPO 학습에서 `Episode_Reward/rew_vision`이 **80+ iterat
 
 ## 원인
 
-`DroneBombardEnv._update_vision()`이 프레임을 혼용:
+`DroneAirdropEnv._update_vision()`이 프레임을 혼용:
 
 ```python
 pos_w = self._robot.data.root_pos_w          # WORLD 프레임 (env origin 포함)
@@ -47,7 +47,7 @@ world pos + local target) — 동일 수정.
 
 ## 수정
 
-`drone_bombard_env.py::_update_vision`: `pos_local = root_pos_w - self.scene.env_origins`
+`drone_airdrop_env.py::_update_vision`: `pos_local = root_pos_w - self.scene.env_origins`
 를 투영에 전달. `yolo_eval.py::run_calibrate` 동일.
 
 **수치 검증** (pure torch, 4096 스폰 샘플):

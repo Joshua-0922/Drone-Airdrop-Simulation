@@ -12,7 +12,7 @@ import sys, json, glob, importlib.util, os
 import numpy as np, torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("mu", os.path.join(HERE, "drone_bombard", "math_utils.py"))
+spec = importlib.util.spec_from_file_location("mu", os.path.join(HERE, "drone_airdrop", "math_utils.py"))
 mu = importlib.util.module_from_spec(spec); spec.loader.exec_module(mu)
 
 

@@ -5,7 +5,7 @@
 # that loses is not a ceiling. Re-run it with the same EMA the learned arms get,
 # so the comparison isolates information rather than smoothness.
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 cd /tmp/rebuild
 run() { local f=/tmp/ou/$1.json; shift

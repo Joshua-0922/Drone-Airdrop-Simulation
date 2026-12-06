@@ -26,7 +26,7 @@ type: research
 
 | 사실 | 값 | 출처 |
 |---|---|---|
-| 시뮬 바람 분포(DR 1.5) | 축당 σ = 2.25 m/s → 크기 중앙값 약 2.65 m/s, 상위 10% 약 4.8 m/s, 상한 7.5 m/s | `drone_bombard_env.py` 315~320행 (`wind_std` 1.5 × scale), Rayleigh 계산 |
+| 시뮬 바람 분포(DR 1.5) | 축당 σ = 2.25 m/s → 크기 중앙값 약 2.65 m/s, 상위 10% 약 4.8 m/s, 상한 7.5 m/s | `drone_airdrop_env.py` 315~320행 (`wind_std` 1.5 × scale), Rayleigh 계산 |
 | L0의 바람 구간별 CEP50 | 0–1: 0.228 / 1–2: 0.268 / 2–3: 0.273 / 3–4: 0.284 / **4+: 0.547** | `notes/research/error_budget_l0.md` §1.1 |
 | 관측 속 바람의 SNR(프레임당) | 3 m/s에서 0.4, 5 m/s에서 1.7~2.3 | 같은 노트 §4 |
 | 3 m/s에서 시뮬 기체의 기울기 변화 | **0.84°** | 같은 노트 §4 |
@@ -209,11 +209,11 @@ type: research
 - PX4 v1.15.4의 항력 융합 파라미터 이름
 
 참고한 파일:
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/error_budget_l0.md
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/residual_observability.md
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/l1_sl_pipeline.md
-- /opt/drone-bombard/Drone-Bombard-Simulation/isaac_lab/drone_bombard/drone_bombard_env.py (237~258, 310~330, 366~371, 447~470, 1069~1095행)
-- 검정력 계산 스크립트: /tmp/claude-1005/-opt-drone-bombard-Drone-Bombard-Simulation/c9a9bb2a-1b9d-4e06-910a-f61cf5be03e0/scratchpad/pw.py
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/error_budget_l0.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/residual_observability.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/l1_sl_pipeline.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/isaac_lab/drone_airdrop/drone_airdrop_env.py (237~258, 310~330, 366~371, 447~470, 1069~1095행)
+- 검정력 계산 스크립트: /tmp/claude-1005/-opt-drone-airdrop-Drone-Airdrop-Simulation/c9a9bb2a-1b9d-4e06-910a-f61cf5be03e0/scratchpad/pw.py
 
 Sources:
 - [PX4 ECL EKF (drag fusion wind estimation)](https://docs.px4.io/v1.13/en/advanced_config/tuning_the_ecl_ekf)

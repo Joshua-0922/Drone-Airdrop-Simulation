@@ -12,7 +12,7 @@ owner: junsang
 > **목적:** v13(정확한 위치 reveal)을 더 어렵게 — 비전이 **위치를 픽셀 셀 단위로 "대략"** 알려주고,
 > **멀면 애매·가까우면 정밀**하게 만든다. 드론은 애매한 셀 중심으로 대충 접근하다가, 가까워지며
 > 인지가 선명해져 정밀 투하해야 함. (실제 카메라의 "가까워야 잘 보인다"를 셀 양자화로 근사)
-> **출처:** branch `Issac_JS`, `DroneBombardV17Env/Cfg`, [[experiments/legacy/exp_008_v13_partial_obs_junsang]]
+> **출처:** branch `Issac_JS`, `DroneAirdropV17Env/Cfg`, [[experiments/legacy/exp_008_v13_partial_obs_junsang]]
 
 ---
 

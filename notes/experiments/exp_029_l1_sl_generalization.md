@@ -3,7 +3,7 @@ date: 2026-09-02
 tags: [experiment, residual, supervised, l1, generalization, transfer, label-efficiency]
 status: done
 type: experiment
-wandb_run: sl_gen_unseenR / sl_gen_policy_transfer / sl_gen_label_count (project drone-bombard-isaac, job_type=eval)
+wandb_run: sl_gen_unseenR / sl_gen_policy_transfer / sl_gen_label_count (project drone-airdrop-isaac, job_type=eval)
 ---
 
 # exp_029 — L1-SL 일반화 감사: 미지 사거리 · 정책 전이 · 라벨 수

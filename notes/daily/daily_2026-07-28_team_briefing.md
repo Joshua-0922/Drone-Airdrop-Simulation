@@ -20,7 +20,7 @@ type: daily
   - v19 precision push: continuous landing reward (toggle)
   - **v19 warm-start 체크포인트 공유**: `checkpoints/v19/{precise,abd}/model_{best,final}.pt` + `WARMSTART.md`
   - `isaac_lab/select_best_checkpoint.py` 신규, `REVIEW_GUI.md` 신규 (play.py `--show` 검토용 GUI 사용법)
-- 워크트리의 로컬 구버전 파일들(`drone_bombard_env.py`, `play.py`, `v11_env.py`, `train.py`,
+- 워크트리의 로컬 구버전 파일들(`drone_airdrop_env.py`, `play.py`, `v11_env.py`, `train.py`,
   `__init__.py`, `math_utils.py`, `test_math.py`)은 **전부 머지된 HEAD(준상+제균 통합) 버전으로 확정**.
   구버전은 `stash@{0}` "pre-merge-IssacJS backup 2026-07-28"에 보존.
 
@@ -42,9 +42,9 @@ type: daily
 |------|------|
 | 브랜치 | `isaac_jk` = `origin/isaac_jk` (HEAD `7f7217f`), upstream도 `origin/isaac_jk` |
 | 코드베이스 | 준상 Issac_JS 최신 + 제균 exp020 + 이동타겟/KF 기능 통합 |
-| base env | `Isaac-DroneBombard-Direct-v0` — phase 커리큘럼 + 이동타겟/KF (신규) |
+| base env | `Isaac-DroneAirdrop-Direct-v0` — phase 커리큘럼 + 이동타겟/KF (신규) |
 | v-track | v11–v19 등록 복원됨 (`--v11_test` ~ `--v19`) — 이동타겟/KF는 **미적용** |
-| 체크포인트 | `checkpoints/v19/`(준상 warm-start용), `/opt/drone-bombard/checkpoints/exp020/`(제균 물리 페이로드) |
+| 체크포인트 | `checkpoints/v19/`(준상 warm-start용), `/opt/drone-airdrop/checkpoints/exp020/`(제균 물리 페이로드) |
 | 미커밋 | `record_episode.py`·`00_index.md` 수정 + 렌더 작업 파일들(07-24, 제균) — 처리 방침 미정 |
 
 ---
@@ -56,13 +56,13 @@ type: daily
   (upstream은 isaac_jk로 고정해 둠).
 - 학습/평가는 컨테이너(`isaac-verify`)에서:
   ```bash
-  docker exec -u root -e PYTHONUNBUFFERED=1 --env-file /opt/drone-bombard/.wandb.env \
-    isaac-verify bash -c "cd /workspace/drone-bombard/isaac_lab && \
+  docker exec -u root -e PYTHONUNBUFFERED=1 --env-file /opt/drone-airdrop/.wandb.env \
+    isaac-verify bash -c "cd /workspace/drone-airdrop/isaac_lab && \
     /workspace/isaaclab/isaaclab.sh -p train.py <flags>"
   ```
 - 단위테스트:
   ```bash
-  docker exec isaac-verify bash -c "cd /workspace/drone-bombard && \
+  docker exec isaac-verify bash -c "cd /workspace/drone-airdrop && \
     PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /workspace/isaaclab/isaaclab.sh -p -m pytest \
     isaac_lab/tests/test_math.py -q -p no:cacheprovider"
   ```

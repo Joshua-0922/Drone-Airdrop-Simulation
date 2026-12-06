@@ -34,7 +34,7 @@ _get_rewards:1013     d_impact = self._d_impact
 
 ## 이미 같은 결함을 한 번 막았다 — base env에는 가드가 있다
 
-`drone_bombard_env._evaluate_release`에 exp_018의 명시적 가드가 있다:
+`drone_airdrop_env._evaluate_release`에 exp_018의 명시적 가드가 있다:
 
 > *"DELIBERATE (reward-hacking guard, exp_018): the dense aim reward
 > (`_aim_err_last` -> `rew_aim`) is fed the NOMINAL-only error — never the

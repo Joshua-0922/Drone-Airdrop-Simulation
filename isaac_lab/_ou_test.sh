@@ -13,7 +13,7 @@
 #                                     if it held for the whole fall
 #  0.3 s  gusts
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 OUT=/tmp/ou; mkdir -p $OUT
 cd /tmp/rebuild

@@ -7,7 +7,7 @@
 # /tmp/ou/{L0,SLgiE,ORCwindE}_tau*_s*.
 #   ARMS="GRUS:/tmp/sl/res_gru_S.pt GRUM:/tmp/sl/res_gru_M.pt MLPM:/tmp/sl/res_gi_M.pt" bash _gru_eval.sh
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 OUT=/tmp/gru; mkdir -p $OUT
 cd /tmp/rebuild

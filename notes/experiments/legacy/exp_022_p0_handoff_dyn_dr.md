@@ -15,7 +15,7 @@ wandb_run: "none (tensorboard dry-run + deterministic evals)"
 
 ## 1. 무엇을 바꿨나
 
-### 1a. `DroneBombardHandoffCfg` (v11_env.py) — 핸드오프 랜덤화
+### 1a. `DroneAirdropHandoffCfg` (v11_env.py) — 핸드오프 랜덤화
 
 v11~v19는 **매 에피소드 동일한 초기조건**을 준다: env 원점, 정확히 10 m, 정확히 +X로 4 m/s,
 수평 자세, 각속도 0. 움직이는 것은 마커뿐(5 m 디스크).
@@ -32,7 +32,7 @@ v11~v19는 **매 에피소드 동일한 초기조건**을 준다: env 원점, �
 
 마커는 **각 env 자신의 방위**로 `marker_dist` 앞에 놓이므로 공칭 기하는 보존된다.
 
-### 1b. `DroneBombardDynDRCfg` (drone_bombard_env.py) — 동역학/센싱 DR
+### 1b. `DroneAirdropDynDRCfg` (drone_airdrop_env.py) — 동역학/센싱 DR
 
 **설계 원칙: 런타임 PhysX 프로퍼티를 절대 건드리지 않는다**(Rule 19). 두 개의 등가성으로 우회:
 
@@ -62,7 +62,7 @@ v11~v19는 **매 에피소드 동일한 초기조건**을 준다: env 원점, �
   종단 스텝 수로 계산. 호버-드롭 퇴화를 드러내는 유일한 지표.
 - `--v20` / `--no_handoff_dr` / `--no_dyn_dr` (train.py), `--no_handoff_dr` / `--no_dyn_dr` /
   `--handoff_heading_deg` (play.py) — train/test 분포 불일치 프로토콜용.
-- `Isaac-DroneBombard-V20-Direct-v0` 등록. **env 클래스는 `DroneBombardV19Env` 그대로**
+- `Isaac-DroneAirdrop-V20-Direct-v0` 등록. **env 클래스는 `DroneAirdropV19Env` 그대로**
   (obs 28-D / action 7-D 불변 → v19 체크포인트 무손실 warm-start).
 
 ## 2. 사전 검증 (게이트)
@@ -146,11 +146,11 @@ v-track obs는 **월드프레임**이다: `rel_x/rel_y`, 속도, `ccip_err`, win
 
 ## 7. 산출물
 
-- 코드: `isaac_lab/drone_bombard/{mdp/domain_rand.py, drone_bombard_env.py, v11_env.py, __init__.py}`,
+- 코드: `isaac_lab/drone_airdrop/{mdp/domain_rand.py, drone_airdrop_env.py, v11_env.py, __init__.py}`,
   `isaac_lab/{train.py, play.py}`
 - 테스트: `isaac_lab/tests/test_domain_rand.py` (9), 게이트 프로브 `isaac_lab/_probe_p0_dr.py`
-- dry-run ckpt: 컨테이너 `/workspace/logs/p0_dryrun/drone_bombard_ppo/2026-08-03_01-30-54_v20/`
-- eval JSON: 호스트 `/opt/drone-bombard/eval/p0/{T5_policy_v19,T5_policy_v20,condB_dynonly,condC_noheading}.json`
+- dry-run ckpt: 컨테이너 `/workspace/logs/p0_dryrun/drone_airdrop_ppo/2026-08-03_01-30-54_v20/`
+- eval JSON: 호스트 `/opt/drone-airdrop/eval/p0/{T5_policy_v19,T5_policy_v20,condB_dynonly,condC_noheading}.json`
 
 ## 관련
 

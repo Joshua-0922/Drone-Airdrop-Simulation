@@ -570,7 +570,7 @@ gap을 closing하는 데 필요한 결정적 보정 기동에 비용을 물릴 �
 정량화하고, 가능하면 crash-resume 시 replay buffer도 함께 보존하도록 체크포인트 로직을 개선할 것.
 
 **⚠️ 07-05 정정:** v15의 310K 정지는 애초 계획된 eval-stop이 아니라, **호스트 GPU 드라이버가 Isaac Lab
-트랙용으로 580으로 업그레이드되면서 `drone-bombard-harmonic` 컨테이너(NVML/CUDA lib 535 빌드)가 깨져
+트랙용으로 580으로 업그레이드되면서 `drone-airdrop-harmonic` 컨테이너(NVML/CUDA lib 535 빌드)가 깨져
 강제 중단된 것**으로 확인됨. → Rule 26.
 
 ---
@@ -579,12 +579,12 @@ gap을 closing하는 데 필요한 결정적 보정 기동에 비용을 물릴 �
 
 **상세:** [[daily/daily_2026-07-05_gazebo_v15_regression]]
 
-> Gazebo/SAC 트랙 쪽 발견. Isaac Lab 컨테이너(`isaac-verify`)와 Gazebo 컨테이너(`drone-bombard-harmonic`)가
+> Gazebo/SAC 트랙 쪽 발견. Isaac Lab 컨테이너(`isaac-verify`)와 Gazebo 컨테이너(`drone-airdrop-harmonic`)가
 > 같은 호스트 GPU를 공유하던 시절(07-03)의 인시던트 — isaac_jk 워크플로우가 `isaac-verify` 전용으로 굳어진
 > 지금은 재발 가능성이 낮지만, 호스트 드라이버를 바꿀 일이 있으면 여전히 유효한 경고.
 
 Isaac Lab 트랙 작업을 위해 호스트 GPU 드라이버를 535→580으로 업그레이드했는데, 이 호스트는
-Gazebo/SAC 트랙(`drone-bombard-harmonic` 컨테이너, NVML/CUDA userspace lib 535 빌드)과 **GPU를 공유**한다.
+Gazebo/SAC 트랙(`drone-airdrop-harmonic` 컨테이너, NVML/CUDA userspace lib 535 빌드)과 **GPU를 공유**한다.
 드라이버 업그레이드 시점(07-03)에 v15 학습이 마침 진행 중이었고, 이후 조사 결과:
 
 - 컨테이너 내부 `nvidia-smi` → `Failed to initialize NVML: Driver/library version mismatch`.

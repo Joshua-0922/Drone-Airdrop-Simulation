@@ -11,7 +11,7 @@ owner: junsang
 
 > **목적:** v11(고정 marker)에서 학습된 drop 정책이 **다양한 위치의 타겟에 일반화**되는지 확인.
 > v11의 첫 확장 축 = "고정 marker → 랜덤 marker" (한 지오메트리 암기가 아닌지 검증).
-> **출처:** branch `Issac_JS`, `isaac_lab/drone_bombard/v11_env.py` (marker_random 토글), [[experiments/legacy/exp_006_v11_dryrun_junsang]]
+> **출처:** branch `Issac_JS`, `isaac_lab/drone_airdrop/v11_env.py` (marker_random 토글), [[experiments/legacy/exp_006_v11_dryrun_junsang]]
 
 ---
 
@@ -25,8 +25,8 @@ v11 env를 그대로 두고 **`marker_random` cfg 플래그**만 추가:
 | 드론 스폰 | (0,0,10m) 고정, **+X로 순항 시작** (방식 A) → marker가 옆(최대 ±5m≈±14°)이면 **조향**해서 정렬 |
 | 나머지 | drop_signal·release envelope·cruise 핸드오프·nominal 물리 = **v11과 동일** |
 
-- `DroneBombardV12Cfg(DroneBombardV11Cfg)`: `marker_random=True`, `marker_spawn_radius=5.0`
-- 태스크 `Isaac-DroneBombard-V12-Direct-v0` (env 클래스는 v11 재사용), `train.py --v12`
+- `DroneAirdropV12Cfg(DroneAirdropV11Cfg)`: `marker_random=True`, `marker_spawn_radius=5.0`
+- 태스크 `Isaac-DroneAirdrop-V12-Direct-v0` (env 클래스는 v11 재사용), `train.py --v12`
 - 로컬 검증: py_compile OK, pytest 45 passed, disk 샘플링 정확(|offset|≤5, 평균 3.34=2R/3 면적균일).
 
 ---

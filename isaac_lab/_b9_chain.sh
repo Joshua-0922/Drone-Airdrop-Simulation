@@ -5,7 +5,7 @@ set -u
 IL=/workspace/isaaclab/isaaclab.sh; O=/tmp/base9; mkdir -p $O/eval $O/fit; cd /tmp/rebuild
 run() { local f=$O/eval/$1.json; shift; [ -s "$f" ] && return; echo "=== $(date +%T) $f"
   "$@" --headless --episodes 200 --num_envs 200 --out-json "$f" > "${f%.json}.log" 2>&1 || echo "FAIL $f" >> $O/status; }
-declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_bombard_ppo/*_s4)/model_final.pt )
+declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_airdrop_ppo/*_s4)/model_final.pt )
 base() { # tag dr-or-far seed
   local c=$2 M="--marker_dist 18 22" D=$2; [ "$c" = far ] && { M="--marker_dist 26 30"; D=1.0; c=R26-30_dr1.0; } || c=dr$c
   run T0_${c}_s$3 $IL -p baseline_drop.py --arm hover --release_alt 5.3 --dr_scale $D $M --seed $3

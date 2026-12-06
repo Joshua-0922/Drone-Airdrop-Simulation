@@ -7,14 +7,14 @@
 #     --metadata-from-file startup-script=infra/startup.sh
 
 set -euo pipefail
-LOG=/var/log/drone-bombard-startup.log
+LOG=/var/log/drone-airdrop-startup.log
 exec > >(tee -a "$LOG") 2>&1
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
-REGISTRY="us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard"
+REGISTRY="us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop"
 IMAGE="${REGISTRY}/isaac-lab:latest"
-CONTAINER="drone-bombard-isaac"
+CONTAINER="drone-airdrop-isaac"
 
 # Isaac Sim shader/pip 캐시 — 재빌드 방지
 CACHE_ROOT="/opt/isaacsim-cache"
@@ -32,17 +32,17 @@ mkdir -p \
   "${CACHE_ROOT}/glcache" \
   "${CACHE_ROOT}/computecache"
 
-# --- Isaac Lab Phase 2 (drone_bombard): repo mount + log/checkpoint dir ---
+# --- Isaac Lab Phase 2 (drone_airdrop): repo mount + log/checkpoint dir ---
 # Code is mounted, not baked into the image, so isaac_lab/ iterates without
 # a rebuild+push. See isaac_lab/README.md for the full run procedure.
-REPO_ROOT="/opt/drone-bombard/Drone-Bombard-Simulation"
-LOGS_ROOT="/opt/drone-bombard/rl_runs"
+REPO_ROOT="/opt/drone-airdrop/Drone-Airdrop-Simulation"
+LOGS_ROOT="/opt/drone-airdrop/rl_runs"
 mkdir -p "$LOGS_ROOT"
-DRONE_BOMBARD_MOUNT_ARGS=(
-  -v "${REPO_ROOT}:/workspace/drone-bombard"
+DRONE_AIRDROP_MOUNT_ARGS=(
+  -v "${REPO_ROOT}:/workspace/drone-airdrop"
   -v "${LOGS_ROOT}:/workspace/logs"
 )
-WANDB_ENV=/opt/drone-bombard/.wandb.env
+WANDB_ENV=/opt/drone-airdrop/.wandb.env
 WANDB_ENV_ARGS=()
 if [ -f "$WANDB_ENV" ]; then
   WANDB_KEY=$(grep WANDB_API_KEY "$WANDB_ENV" | cut -d= -f2)
@@ -59,7 +59,7 @@ ZONE=$(curl -sf -H "Metadata-Flavor: Google" \
 PROJECT=$(curl -sf -H "Metadata-Flavor: Google" \
   "http://metadata.google.internal/computeMetadata/v1/project/project-id")
 
-log "=== Drone-Bombard Startup (Isaac Sim) ==="
+log "=== Drone-Airdrop Startup (Isaac Sim) ==="
 log "Instance: $INSTANCE  Zone: $ZONE  Project: $PROJECT"
 
 # --- [0] watchdog 재시작 카운터 리셋 ---
@@ -96,10 +96,10 @@ if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER}$"; then
   docker rm "$CONTAINER" 2>/dev/null || true
 fi
 
-# --- [4] 컨테이너 시작 (headless, GPU, Isaac Sim 캐시 + drone_bombard mount) ---
-# 두 단계 게이트: (a) Cartpole 스모크(기존 인프라 검증) 통과 후 (b) drone_bombard
+# --- [4] 컨테이너 시작 (headless, GPU, Isaac Sim 캐시 + drone_airdrop mount) ---
+# 두 단계 게이트: (a) Cartpole 스모크(기존 인프라 검증) 통과 후 (b) drone_airdrop
 # PPO 학습 시작. Cartpole이 non-zero reward로 5 iteration 완료하지 못하면
-# drone_bombard는 시작하지 않음 (인프라 결함을 태스크 결함과 혼동 방지).
+# drone_airdrop는 시작하지 않음 (인프라 결함을 태스크 결함과 혼동 방지).
 log "컨테이너 시작: $CONTAINER"
 docker run -d \
   --name "$CONTAINER" \
@@ -108,7 +108,7 @@ docker run -d \
   -e ACCEPT_EULA=Y \
   -e PRIVACY_CONSENT=Y \
   "${ISAACSIM_CACHE_ARGS[@]}" \
-  "${DRONE_BOMBARD_MOUNT_ARGS[@]}" \
+  "${DRONE_AIRDROP_MOUNT_ARGS[@]}" \
   "${WANDB_ENV_ARGS[@]}" \
   "$IMAGE" \
   bash -c "
@@ -119,14 +119,14 @@ docker run -d \
       --num_envs 64 \
       --max_iterations 5 \
       >> /tmp/smoke_test.log 2>&1 && \
-    echo '[startup] Cartpole smoke PASS — launching drone_bombard PPO training' >> /tmp/smoke_test.log && \
-    exec ./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py \
-      --task Isaac-DroneBombard-Direct-v0 \
+    echo '[startup] Cartpole smoke PASS — launching drone_airdrop PPO training' >> /tmp/smoke_test.log && \
+    exec ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
+      --task Isaac-DroneAirdrop-Direct-v0 \
       --headless \
       --num_envs 2048 \
       --resume latest \
-      --checkpoint_dir /workspace/logs/isaac_lab/drone_bombard \
-      >> /workspace/logs/isaac_lab/drone_bombard_train.log 2>&1
+      --checkpoint_dir /workspace/logs/isaac_lab/drone_airdrop \
+      >> /workspace/logs/isaac_lab/drone_airdrop_train.log 2>&1
   "
 
 # 컨테이너 안정화 대기

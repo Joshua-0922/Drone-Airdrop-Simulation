@@ -11,13 +11,13 @@ owner: junsang
 
 > **목적:** 지금까지 격리 검증한 능력들을 **한 모델로 통합** (단계적 통합 1단계 = 인지+물리).
 > 랜덤타겟·blind탐색·픽셀인지(v17) + DR·CCIP residual·기체바람(v14/v15)을 동시에.
-> **출처:** branch `Issac_JS`, `DroneBombardV18Env/Cfg`, [[experiments/legacy/exp_012_v17_pixel_vision_junsang]] · [[experiments/legacy/exp_010_v15_airframe_wind_junsang]]
+> **출처:** branch `Issac_JS`, `DroneAirdropV18Env/Cfg`, [[experiments/legacy/exp_012_v17_pixel_vision_junsang]] · [[experiments/legacy/exp_010_v15_airframe_wind_junsang]]
 
 ---
 
 ## 설계 (통합 env)
 
-`DroneBombardV18Env(DroneBombardV14Env)` — 물리 파이프라인(v14 reset DR·residual·wind obs, v15 기체바람 base 훅) 상속 + 인지(v13 reveal·페널티·detected 플래그, v17 픽셀 양자화) 추가.
+`DroneAirdropV18Env(DroneAirdropV14Env)` — 물리 파이프라인(v14 reset DR·residual·wind obs, v15 기체바람 base 훅) 상속 + 인지(v13 reveal·페널티·detected 플래그, v17 픽셀 양자화) 추가.
 - `_ccip`: **residual 보정 예측 vs 픽셀 양자화된 인지 타겟** (두 축 조합)
 - obs **28D** (24 + wind/drag 3 + detected 1), action **7D**, drop은 analytic
 

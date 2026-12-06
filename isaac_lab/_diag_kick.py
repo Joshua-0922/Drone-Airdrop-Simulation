@@ -1,7 +1,7 @@
 """_diag_kick.py — LIVE isolation of the reset velocity-kick mechanism.
 
 HISTORICAL (2026-07-04 forensics): this script diagnosed the runtime
-``set_masses()`` override that ``DroneBombardEnv.__init__`` used to call via
+``set_masses()`` override that ``DroneAirdropEnv.__init__`` used to call via
 ``_apply_body_mass_override``. That override was replaced by spawn-time USD
 authoring (``_author_body_mass_props``), so the monkeypatch modes (t3/t4m/t4i)
 now patch a method nobody calls and are inert. Running ``--mode combo``
@@ -32,7 +32,7 @@ what will be applied in THIS substep):
   v=(vx,vy,vz) dvz alt F_thr(applied this substep) |w| m_view
 
 Run (inside isaac-verify container):
-  ./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/_diag_kick.py --headless --mode combo
+  ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/_diag_kick.py --headless --mode combo
 """
 
 import argparse
@@ -60,8 +60,8 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import drone_bombard  # noqa: F401  (registers the task / package import path)
-from drone_bombard.drone_bombard_env import DroneBombardEnv, DroneBombardEnvCfg
+import drone_airdrop  # noqa: F401  (registers the task / package import path)
+from drone_airdrop.drone_airdrop_env import DroneAirdropEnv, DroneAirdropEnvCfg
 
 DT = 0.01  # physics dt
 G = 9.81
@@ -82,7 +82,7 @@ def install_override_patch(mode: str):
             view.set_inertias(inertias, idx)
             print(f"[DIAG t3] wrote back UNCHANGED masses (per-link={masses[0].tolist()}, "
                   f"sum={float(masses[0].sum()):.6f} kg) and unchanged inertias")
-        DroneBombardEnv._apply_body_mass_override = _override_same
+        DroneAirdropEnv._apply_body_mass_override = _override_same
     elif mode == "t4m":
         def _override_mass_only(self):
             asset = self.cfg.asset
@@ -94,7 +94,7 @@ def install_override_patch(mode: str):
             idx = torch.arange(self.num_envs)
             view.set_masses(masses, idx)
             print(f"[DIAG t4m] set_masses ONLY (body -> {asset.loaded_mass} kg); set_inertias SKIPPED")
-        DroneBombardEnv._apply_body_mass_override = _override_mass_only
+        DroneAirdropEnv._apply_body_mass_override = _override_mass_only
     elif mode == "t4i":
         def _override_inertia_only(self):
             asset = self.cfg.asset
@@ -109,7 +109,7 @@ def install_override_patch(mode: str):
             view.set_inertias(inertias, idx)
             print(f"[DIAG t4i] set_inertias ONLY (body -> diag({ixx},{iyy},{izz})); set_masses SKIPPED "
                   f"(masses stay native, sum={float(view.get_masses()[0].sum()):.6f} kg)")
-        DroneBombardEnv._apply_body_mass_override = _override_inertia_only
+        DroneAirdropEnv._apply_body_mass_override = _override_inertia_only
     # "combo" keeps the stock override (full set_masses + set_inertias)
 
 
@@ -121,13 +121,13 @@ def fmt3(t):
 def main():
     install_override_patch(args_cli.mode)
 
-    cfg = DroneBombardEnvCfg()
+    cfg = DroneAirdropEnvCfg()
     cfg.scene.num_envs = 1
     cfg.sim.device = "cuda:0"
     # deterministic spawn velocity: anything nonzero after reset is INJECTED, not sampled
     cfg.reset.init_vel_std = 0.0
 
-    env = DroneBombardEnv(cfg)
+    env = DroneAirdropEnv(cfg)
     robot = env._robot
     view = robot.root_physx_view
     composer = robot.permanent_wrench_composer

@@ -1,10 +1,10 @@
 {
  "meta": {
-  "task": "Isaac-DroneBombard-Task-v0",
+  "task": "Isaac-DroneAirdrop-Task-v0",
   "seed": 5000,
   "learned": true,
   "privileged": false,
-  "policy": "/tmp/l0_s2r7b/logs/drone_bombard_ppo/2026-11-26_13-39-07_l0_s2r7b_s4/model_final.pt",
+  "policy": "/tmp/l0_s2r7b/logs/drone_airdrop_ppo/2026-11-26_13-39-07_l0_s2r7b_s4/model_final.pt",
   "arm": "RMR_Ps4_Rs2",
   "paired": true,
   "episodes_requested": 200,

@@ -221,7 +221,7 @@ $v_z=-3$ m/s(하강), $H=8$ m, 수평 6 m/s → **1.62 m**, 방향은 **overshoo
 
 ### B2. 페이로드 항력 프레임 버그 — ✅ **2026-08-27 수정 완료**
 
-`drone_bombard_env.py:979-981`이 항력을 **월드 프레임**으로 계산하고
+`drone_airdrop_env.py:979-981`이 항력을 **월드 프레임**으로 계산하고
 `set_external_force_and_torque()`를 기본값 `is_global=False`(로컬 프레임)로 호출.
 기체 쪽은 같은 상황에서 `quat_apply_inverse_pure`로 명시 변환(`:1087`) — 규약을
 알면서 페이로드에서만 누락. **`is_global=True`로 수정.**
@@ -430,14 +430,14 @@ GT는 편의가 아니라 **측정 가능성의 전제**다. `reveal_radius = 7.
 
 제안 구조는 **어느 쪽에도 없는 하이브리드**다. 통합 작업을 일정에 반영할 것.
 
-| | `drone_bombard_env.py` (base) | `v11_env.py` v11~v20 (메인라인) |
+| | `drone_airdrop_env.py` (base) | `v11_env.py` v11~v20 (메인라인) |
 |---|---|---|
 | 릴리즈 | CCIP 임계 트리거 | policy `action[4]` + 엔벨로프 게이트 |
 | r_impact | 해석식 | **실측 PhysX 착탄점** |
 | obs / action | 14(21)-D / 6-D | 28-D / 7-D |
 
 - 제안 = base의 **트리거** + v-track의 **물리**
-- `drone_bombard_env.py`에는 `_payload_free`를 True로 만드는 코드가 **없음** →
+- `drone_airdrop_env.py`에는 `_payload_free`를 True로 만드는 코드가 **없음** →
   그 계보에서 물리 페이로드는 사코드 (docstring `:950`은 있다고 서술 — 불일치)
 
 ---
@@ -537,7 +537,7 @@ DR은 강건성 장치가 아니라 **"CCIP를 틀리게 만들어 잔차의 학
 
 - **질량 / $C_d$ / $k/m$은 하나의 축.** 자유낙하는 $\dot v = g + (k/m)|v_{air}|v_{air}$로
   **비율을 통해서만** 들어온다. 코드가 이미 이를 문서화하고 단일 노브로 구현
-  (`drone_bombard_env.py:291-294`). v2처럼 두 축으로 나열하고 각각 `DR_SCALE`을 곱하면
+  (`drone_airdrop_env.py:291-294`). v2처럼 두 축으로 나열하고 각각 `DR_SCALE`을 곱하면
   **같은 물리량을 이중 계상** → DR_SCALE 스윕의 정의가 무너짐.
 - **CoM 오프셋은 메커니즘 자체가 없음.** 페이로드는 kinematic weld로 매달려 있어
   부착 중 드론 solver에 하중을 전달하지 않고(Rule 24b), 드론 질량은 `loaded_mass`로
@@ -588,7 +588,7 @@ B/C그룹은 스윕과 무관하게 고정 → 잔차 효과가 오직 모델 �
 
 | 항목 | 값 | 근거 |
 |---|---|---|
-| 태스크 | `Isaac-DroneBombard-Task-v0` | 재구축 단일 환경 (`f0ef4b8`) |
+| 태스크 | `Isaac-DroneAirdrop-Task-v0` | 재구축 단일 환경 (`f0ef4b8`) |
 | **DR_SCALE** | **1.5** (주 실험) | 귀속 오차 최대: CEP90 0.536 m / 성공률 23.4 pp |
 | 릴리즈 판정 | **100 Hz** (pickle-and-hold) | exp_026. 전 팔 동일 |
 | 인지 | **표적 참값(GT)** | 픽셀 오차 0.28 m > 연구 대상 효과 (정정 C) |
@@ -1108,7 +1108,7 @@ v2 §6.1은 `w_aim` 2.0 활성화를 "반드시"라 했으나:
 
 `v11_env.py:1051`에서 **잔차 보정된** `d_impact`가 릴리즈 게이트(`:1167`)와
 CCIP shaping 보상(`:1242`) 양쪽에 들어간다. base env는 이를 명시적으로 차단하지만
-(`drone_bombard_env.py:1400-1410`) v-track은 열어두었다.
+(`drone_airdrop_env.py:1400-1410`) v-track은 열어두었다.
 
 **규칙**: 보상에 쓰는 조준 오차는 **nominal-only**. 릴리즈 **트리거**는
 residual-inclusive(그게 잔차의 일). 새 env에서 이 분리를 반드시 유지.

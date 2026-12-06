@@ -27,7 +27,7 @@ a = p.parse_args()
 
 _spec = importlib.util.spec_from_file_location(
     "residual_actor", os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                   "drone_bombard", "residual_actor.py"))
+                                   "drone_airdrop", "residual_actor.py"))
 ra = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ra)
 

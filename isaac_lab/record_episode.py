@@ -1,4 +1,4 @@
-"""Record a one-episode video of Isaac-DroneBombard: drone + payload + target.
+"""Record a one-episode video of Isaac-DroneAirdrop: drone + payload + target.
 
 Renders the RTX viewport to an mp4 (needs a working RTX renderer, i.e. driver
 >= 580). Shows a single drone carrying a payload cylinder marker flying toward
@@ -22,8 +22,8 @@ import os
 
 from isaaclab.app import AppLauncher
 
-parser = argparse.ArgumentParser(description="Record a one-episode drone-bombard video.")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Direct-v0")
+parser = argparse.ArgumentParser(description="Record a one-episode drone-airdrop video.")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Direct-v0")
 parser.add_argument("--policy", type=str, default=None, help="Trained checkpoint (.pt). Recommended.")
 parser.add_argument("--scripted", action="store_true", help="Fallback: constant-velocity approach (crude).")
 parser.add_argument("--approach_speed", type=float, default=0.1)
@@ -50,14 +50,14 @@ import gymnasium as gym
 
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 
-import drone_bombard  # noqa: F401
-from drone_bombard.drone_bombard_env import DroneBombardEnvCfg
+import drone_airdrop  # noqa: F401
+from drone_airdrop.drone_airdrop_env import DroneAirdropEnvCfg
 
 
 def main():
     os.makedirs(args_cli.out, exist_ok=True)
 
-    env_cfg = DroneBombardEnvCfg()
+    env_cfg = DroneAirdropEnvCfg()
     env_cfg.scene.num_envs = 1
     env_cfg.sim.device = args_cli.device if args_cli.device is not None else "cuda:0"
     env_cfg.seed = args_cli.seed
@@ -79,8 +79,8 @@ def main():
     env = gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array")
     base = env.unwrapped
 
-    from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg
-    agent_cfg = DroneBombardPPORunnerCfg()
+    from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg
+    agent_cfg = DroneAirdropPPORunnerCfg()
     wrapped = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
     device = base.device
 
@@ -169,7 +169,7 @@ def main():
         if frame is not None:
             frames.append(np.asarray(frame))
 
-    out_path = os.path.join(args_cli.out, "drone_bombard_episode.mp4")
+    out_path = os.path.join(args_cli.out, "drone_airdrop_episode.mp4")
     if frames:
         imageio.mimsave(out_path, frames, fps=args_cli.fps, macro_block_size=None)
         print(f"[record] wrote {len(frames)} frames -> {out_path}", flush=True)

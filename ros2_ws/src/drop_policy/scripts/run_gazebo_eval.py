@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run drop-policy episodes in Gazebo + PX4 SITL, one fresh launch per episode (run INSIDE the
-drone-bombard-harmonic container, after sourcing /root/ros2_ws and /workspace/ros2_ws installs).
+drone-airdrop-harmonic container, after sourcing /root/ros2_ws and /workspace/ros2_ws installs).
 
   python3 run_gazebo_eval.py --out /tmp/gz_eval [--only S1_straight] [--arms T0,T2,L0,RMR] [--reps 5]
 

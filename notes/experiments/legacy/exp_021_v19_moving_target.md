@@ -21,10 +21,10 @@ wandb_run: "a6saa42b / 29jqq1lu / ntumqwoz"
   `--target_kf`+v-track 조합은 명시적 에러(v-track obs builder에 KF 채널 없음 — silent no-op 방지).
 - `play.py`: `parse_env_cfg` 기반이라 변경 불필요(같은 플래그로 평가 가능).
 - **warm-start**: `checkpoints/v19/precise/model_best.pt`의 **사본**
-  (`/opt/drone-bombard/checkpoints/v19_junsang_copy/` + 컨테이너 `/workspace/v19_warmstart/`,
+  (`/opt/drone-airdrop/checkpoints/v19_junsang_copy/` + 컨테이너 `/workspace/v19_warmstart/`,
   md5 검증) — 원본 무접촉. release 100% / drop_err ~0.39 m 시드.
 - **학습**: `--v19 --moving_target --target_motion {cv,ct,ca}`, 2048 envs × 1000 iters,
-  seed 42, wandb project `drone-bombard-isaac`, run `exp021_mt_{cv,ct,ca}`.
+  seed 42, wandb project `drone-airdrop-isaac`, run `exp021_mt_{cv,ct,ca}`.
 - 모션 파라미터(기본값): |v0|~U[0,2] m/s, CA |a|~U[0,0.5] m/s², CT |ω|~U[0.2,0.6] rad/s.
 
 ## 2. 사전 검증 (dry-run 규칙)
@@ -55,7 +55,7 @@ wandb_run: "a6saa42b / 29jqq1lu / ntumqwoz"
 
 ## 3b. Deterministic 200-ep eval (판정)
 
-`play.py --task Isaac-DroneBombard-V19-Direct-v0 --moving_target --target_motion {m}
+`play.py --task Isaac-DroneAirdrop-V19-Direct-v0 --moving_target --target_motion {m}
 --policy /workspace/exp021/exp021_mt_{m}_final.pt --episodes 200 --num_envs 64 --wandb`
 
 | motion | success | release_rate | drop err @release (med/p90/max) | d_xy_min med | 지배 실패 | wandb (job_type=eval) |
@@ -88,7 +88,7 @@ wandb_run: "a6saa42b / 29jqq1lu / ntumqwoz"
 ## 4. 체크포인트
 
 - 컨테이너 `/workspace/exp021/exp021_mt_{cv,ct,ca}_final.pt`
-- 호스트 백업 `/opt/drone-bombard/checkpoints/exp021/`
+- 호스트 백업 `/opt/drone-airdrop/checkpoints/exp021/`
 
 ## 관련
 

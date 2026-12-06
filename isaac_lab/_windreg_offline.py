@@ -27,7 +27,7 @@ p.add_argument("--seed", type=int, default=0)
 a = p.parse_args()
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("math_utils", os.path.join(_HERE, "drone_bombard", "math_utils.py"))
+_spec = importlib.util.spec_from_file_location("math_utils", os.path.join(_HERE, "drone_airdrop", "math_utils.py"))
 mu = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mu)
 # tilt_features is the fit script's own definition (its module scope parses argv, so

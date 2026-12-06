@@ -9,8 +9,8 @@ type: research
 # 보상 함수와 MDP 정의 — 현재 (Isaac Lab task env)
 
 > **2026-09-11 전면 개정.** 이 노트는 **지금 학습·평가에 실제로 쓰이는** 보상과 MDP다.
-> 코드: `isaac_lab/drone_bombard/task_env.py` — `TaskRewardCfg`(L263) ·
-> `DroneBombardTaskEnv._get_rewards`(L1008). 컨테이너 실행 사본(`isaac-verify:/tmp/rebuild`)과
+> 코드: `isaac_lab/drone_airdrop/task_env.py` — `TaskRewardCfg`(L263) ·
+> `DroneAirdropTaskEnv._get_rewards`(L1008). 컨테이너 실행 사본(`isaac-verify:/tmp/rebuild`)과
 > **md5 일치 확인**(2026-09-11) — 문서의 값이 실제로 돈 값이다.
 > 마지막 보상 변경은 **2026-08-30**(`ad3ab52`, `d8191ab`)이며, 이후의 L0 학습 · L1-SL ·
 > OU 실험은 전부 이 보상 위에서 이루어졌다.

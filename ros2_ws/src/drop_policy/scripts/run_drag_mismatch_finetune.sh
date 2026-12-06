@@ -1,8 +1,8 @@
 #!/bin/bash
 # exp_064: fine-tune RMR on a MISMATCHED plant (Gazebo rotor drag restored). Restores model.sdf on exit.
-SDF=/opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models/x500_drop/model.sdf
-H=drone-bombard-harmonic; I=isaac-verify; O=/opt/drone-bombard
-L0=/tmp/l0_s2r7/logs/drone_bombard_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt
+SDF=/opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models/x500_drop/model.sdf
+H=drone-airdrop-harmonic; I=isaac-verify; O=/opt/drone-airdrop
+L0=/tmp/l0_s2r7/logs/drone_airdrop_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt
 trap "sed -i 's#<rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>#<rotorDragCoefficient>0</rotorDragCoefficient>#g' $SDF; echo SDF_RESTORED" EXIT
 sed -i 's#<rotorDragCoefficient>0</rotorDragCoefficient>#<rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>#g' $SDF
 grep -c "<rotorDragCoefficient>8.06428e-05<" $SDF

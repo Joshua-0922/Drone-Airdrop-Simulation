@@ -12,13 +12,13 @@ owner: junsang
 > **목적:** 단계적 통합 3단계 — v18(인지+물리) 위에 **v16의 실제 물리 payload 낙하**를 합쳐
 > "모든 능력 + 실제로 떨어지는 payload"를 한 모델로. (v18 라이브에서 payload가 안 날아간 이유 =
 > analytic drop이었기 때문 → v19에서 진짜 낙하)
-> **출처:** branch `Issac_JS`, `DroneBombardV19Env/Cfg`, [[experiments/legacy/exp_013_v18_integration_curriculum_junsang]] · [[experiments/legacy/exp_011_v16_physical_drop_junsang]]
+> **출처:** branch `Issac_JS`, `DroneAirdropV19Env/Cfg`, [[experiments/legacy/exp_013_v18_integration_curriculum_junsang]] · [[experiments/legacy/exp_011_v16_physical_drop_junsang]]
 
 ---
 
 ## 설계
 
-`DroneBombardV19Env(DroneBombardV18Env)`:
+`DroneAirdropV19Env(DroneAirdropV18Env)`:
 - **유지 (v18)**: `_ccip`(픽셀 양자화 인지 + residual 보정), obs 28D, action 7D
 - **교체 (v16)**: analytic release-terminal → **물리 land-terminal**
   - drop 발화 → RigidObject payload 분리 → **바람 속 자유낙하**(궤적 휨) → 지면 착지

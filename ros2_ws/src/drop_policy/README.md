@@ -45,11 +45,11 @@ T/W 2.09(최대 로터 1066 rad/s), 로터 시정수 상승 0.08 s·하강 0.12 
 ## 실행
 호스트에서(무거운 실행이므로 Isaac 작업이 없을 때):
 ```bash
-cd /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws/src/drop_policy/scripts
+cd /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws/src/drop_policy/scripts
 REPS=1 ARMS=L0 bash run_sitl_matrix.sh --only S1_straight   # 1 에피소드 연기 시험 (먼저 실행)
 bash run_sitl_matrix.sh                                     # 6 환경 × 5회 × {T0, T2, L0, RMR} = 120 에피소드
 ```
-컨테이너 안에서 직접 실행할 때(`docker start drone-bombard-harmonic && docker exec -it drone-bombard-harmonic bash`):
+컨테이너 안에서 직접 실행할 때(`docker start drone-airdrop-harmonic && docker exec -it drone-airdrop-harmonic bash`):
 ```bash
 cp /workspace/gazebo_models/px4_airframes/4020_gz_x500_drop /opt/PX4-Autopilot/build/px4_sitl_default/etc/init.d-posix/airframes/
 source /opt/ros/humble/setup.bash && source /root/ros2_ws/install/setup.bash
@@ -63,7 +63,7 @@ python3 src/drop_policy/scripts/agg_gazebo_eval.py /tmp/gz_eval_exp062 --json /t
 ```bash
 docker cp isaac_lab/_export_deploy.py isaac-verify:/tmp/rebuild/_export_deploy.py
 docker exec isaac-verify bash -c "cd /tmp/rebuild && /workspace/isaaclab/isaaclab.sh -p _export_deploy.py \
-  --ckpt /tmp/l0_s2r7/logs/drone_bombard_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt \
+  --ckpt /tmp/l0_s2r7/logs/drone_airdrop_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt \
   --rmr /tmp/abl9/fit/s1/mlp_gi.pt --gru /tmp/grus8/s1/res_gru_S.pt --dump /tmp/grus8/s1/v2_s1a.npz \
   --out /tmp/dp_export/drop_policy_models.npz"
 docker cp isaac-verify:/tmp/dp_export/drop_policy_models.npz ros2_ws/src/drop_policy/models/drop_policy_models.npz

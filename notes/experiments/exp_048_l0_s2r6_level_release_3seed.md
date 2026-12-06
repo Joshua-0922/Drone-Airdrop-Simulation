@@ -13,7 +13,7 @@ wandb_run: "63jm76hd (seed 1), aqo4c6i3 (seed 2), yxunqpdb (seed 3)"
 ## 설정
 - 커밋 589766e: handoff 고도 6–8 m, `release.max_vz` 0.5, `vz_down_max` 1.5. 하한 5 m·추락 3 m·3.8 rad/s는 [[experiments/exp_047_l0_s2r5_5m_floor_3seed]]와 같다.
 - `_l0_s2r_run.sh l0_s2r6 2000 1 2 3`, iteration당 약 41 s. 학습 종료 11-16 00:57 UTC, 평가 종료 01:25 UTC.
-- 체크포인트 `/tmp/l0_s2r6/logs/drone_bombard_ppo/*_l0_s2r6_s{1,2,3}/model_{N}.pt`(25 간격). 평가 JSON: 최종 `/tmp/l0_s2r6/eval/`, 초기 체크포인트 `/tmp/l0_s2r6/eval_early/`(태그 `s{N}i{500,750}`).
+- 체크포인트 `/tmp/l0_s2r6/logs/drone_airdrop_ppo/*_l0_s2r6_s{1,2,3}/model_{N}.pt`(25 간격). 평가 JSON: 최종 `/tmp/l0_s2r6/eval/`, 초기 체크포인트 `/tmp/l0_s2r6/eval_early/`(태그 `s{N}i{500,750}`).
 
 ## 결정론적 평가 (시드 3000/4000/5000 × 200, 3 seed 합산 1800 ep)
 | 조건 | ckpt | 배달률 | succ@0.5 | CEP50 / CEP90 m | 배달 시간 s | 투하 고도 m |

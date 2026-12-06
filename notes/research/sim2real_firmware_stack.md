@@ -28,7 +28,7 @@ type: research
 | 5 | **PX4 + 컴패니언 + 속도 정책 조합의 선례를 보강함** | (2): Neural-Fly(2.6 kg, T/W 2.2, Pixhawk 4/PX4 + RPi 4), Ishihara(PX4 캐스케이드 PID 유지 + 10 Hz 잔차), RESC와 Narrow Gaps(Gazebo + PX4 SITL sim-to-sim) | 컴패니언 컴퓨터를 **Raspberry Pi 5**로 확정했다((1)과 일치). Gazebo + PX4 SITL 단계의 목적을 선행연구 근거에 맞춰 "인터페이스·지연·좌표계 검증"으로 한정했다. |
 | 6 | **측위와 고도 기준** | (1): 실외 RTK F9P, 실내 모캡 | 관측 5·16·18번(고도, 낙하시간)의 출처를 **RTK 높이(EKF2 GPS 높이 기준)**로 정했다. 실내에서는 모캡을 외부 비전으로 융합한다. baro 드리프트 문제는 이 결정으로 해소된다. |
 | 7 | **운용 풍속 상한을 안전 감시에 반영함** | (1): 바람 상한 7.5 m/s에서는 기울기 35°가 거의 포화되므로 평균풍 ≤ 5 m/s 운용 상한을 권고(근거 실험 없음) | 이륙 전 풍속계 값으로 비행 여부를 판정하는 Go/No-go 규칙을 추가했다. 정책 입력에는 넣지 않는다. |
-| 8 | **Gazebo 기체 모델 갱신** | (1)의 기체 변경 | 기존 `x500_bombard/model.sdf`의 본체 2.0 kg을 **실측 X500 질량·관성으로 갱신**해야 한다. 1차본은 기존 모델을 그대로 재사용한다고 가정했다. |
+| 8 | **Gazebo 기체 모델 갱신** | (1)의 기체 변경 | 기존 `x500_airdrop/model.sdf`의 본체 2.0 kg을 **실측 X500 질량·관성으로 갱신**해야 한다. 1차본은 기존 모델을 그대로 재사용한다고 가정했다. |
 | 9 | **odometry 발행률은 실측 대상으로 남김** | 배포 스택 자체 점검 | v1.15.4 `dds_topics.yaml`에서 `/fmu/out/vehicle_odometry`와 `vehicle_status`에는 `rate_limit` 항목이 없다. 실제 수신 Hz는 이 파일만으로 판단할 수 없어 **미확인**이다. 100 Hz 투하 게이트를 쓰려면 이 값을 `ros2 topic hz`로 재야 한다(§2.2). |
 
 ---
@@ -53,7 +53,7 @@ type: research
 
 ### 1.1 우리 시뮬 제어기 (코드로 확인)
 
-`isaac_lab/drone_bombard/drone_bombard_env.py`
+`isaac_lab/drone_airdrop/drone_airdrop_env.py`
 
 | 단계 | 위치 | 내용 |
 |---|---|---|
@@ -66,7 +66,7 @@ type: research
 
 ### 1.2 PX4 v1.15.4 실제 구조
 
-로컬 이미지 `drone-bombard-px4built:latest`의 `/opt/PX4-Autopilot` 소스(태그 v1.15.4)를 직접 읽었다.
+로컬 이미지 `drone-airdrop-px4built:latest`의 `/opt/PX4-Autopilot` 소스(태그 v1.15.4)를 직접 읽었다.
 
 | 항목 | PX4 v1.15.4 기본값 | 우리 시뮬 | 조치 |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Pixhawk 6C (PX4 v1.15)
   /fmu/out/vehicle_odometry ─┐            │
   /fmu/out/vehicle_status ───┤            │
                              ▼            │
-  bombard_node (rclpy) ──────────────────┘
+  airdrop_node (rclpy) ──────────────────┘
    ├ state_cb : 최신 odometry 저장 (NED/FRD → 과제 프레임 ENU/FLU)
    ├ 10 Hz    : obs26 조립 → L0 MLP → [v4, drop, (res 무시)]
    │            GRU(obs26, h) → EMA α=0.3 → residual(m)
@@ -248,9 +248,9 @@ PX4 `vehicle_odometry`(v1.15.4 msg): position·velocity는 NED, `q`는 FRD body 
 
 | 자산 | 상태 | 조치 |
 |---|---|---|
-| Docker `drone-bombard-px4built:latest` | PX4 **v1.15.4**(태그 확인), ROS 2 Humble, gz-sim 8.11 | 그대로 쓴다 |
-| airframe `4015_gz_x500_bombard` | `MPC_THR_HOVER 0.60`, `COM_ARM_WO_GPS 1` | §1.2 파라미터(`TILTMAX 35`, `Z_VEL_MAX_DN 3`)를 추가한다 |
-| `gazebo_models/x500_bombard/model.sdf` | 본체 2.0 kg, ixx 0.02167, DetachableJoint | **실측 X500 V2 질량·관성·모터 상수로 갱신** |
+| Docker `drone-airdrop-px4built:latest` | PX4 **v1.15.4**(태그 확인), ROS 2 Humble, gz-sim 8.11 | 그대로 쓴다 |
+| airframe `4015_gz_x500_airdrop` | `MPC_THR_HOVER 0.60`, `COM_ARM_WO_GPS 1` | §1.2 파라미터(`TILTMAX 35`, `Z_VEL_MAX_DN 3`)를 추가한다 |
+| `gazebo_models/x500_airdrop/model.sdf` | 본체 2.0 kg, ixx 0.02167, DetachableJoint | **실측 X500 V2 질량·관성·모터 상수로 갱신** |
 | `payload_cylinder` | 0.1 kg | 실측 페이로드로 맞춘다 |
 | `worlds/x_marker_world.sdf` | 바람 없음 | `WindEffects` 추가 ([API](https://gazebosim.org/api/sim/8/classgz_1_1sim_1_1systems_1_1WindEffects.html)) |
 | `ros2_ws/src/drone_controller` | offboard 하트비트, TrajectorySetpoint, PX4 QoS | 새 노드의 뼈대로 쓴다 |
@@ -318,14 +318,14 @@ PX4는 투하 기구 하드웨어 상태를 알지 못한다. 따라서 지연�
 
 ## 관련 파일
 
-- /opt/drone-bombard/Drone-Bombard-Simulation/isaac_lab/drone_bombard/drone_bombard_env.py (1115, 1147, 1193, 1440행~)
-- /opt/drone-bombard/Drone-Bombard-Simulation/isaac_lab/drone_bombard/task_env.py (740, 794, 832, 899, 975~987행)
-- /opt/drone-bombard/Drone-Bombard-Simulation/isaac_lab/drone_bombard/math_utils.py (`release_gate`, `tilt_channels`)
-- /opt/drone-bombard/Drone-Bombard-Simulation/isaac_lab/play.py (431행 `_SLResidual`, 578행 잔차 주입)
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/legacy/isaac_velocity_controller.md, notes/research/sim2real_gap.md, notes/research/residual_observability.md
-- /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws/src/drone_controller/drone_controller/drone_controller_node.py
-- /opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models/x500_bombard/model.sdf, gazebo_models/worlds/x_marker_world.sdf
-- PX4 v1.15.4 소스: 이미지 `drone-bombard-px4built:latest:/opt/PX4-Autopilot` (`boards/px4/{sitl,fmu-v6c,fmu-v6x}/*.px4board`, `src/modules/uxrce_dds_client/dds_topics.yaml`, `src/modules/mc_pos_control/*params*.c`)
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/isaac_lab/drone_airdrop/drone_airdrop_env.py (1115, 1147, 1193, 1440행~)
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/isaac_lab/drone_airdrop/task_env.py (740, 794, 832, 899, 975~987행)
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/isaac_lab/drone_airdrop/math_utils.py (`release_gate`, `tilt_channels`)
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/isaac_lab/play.py (431행 `_SLResidual`, 578행 잔차 주입)
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/legacy/isaac_velocity_controller.md, notes/research/sim2real_gap.md, notes/research/residual_observability.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws/src/drone_controller/drone_controller/drone_controller_node.py
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models/x500_airdrop/model.sdf, gazebo_models/worlds/x_marker_world.sdf
+- PX4 v1.15.4 소스: 이미지 `drone-airdrop-px4built:latest:/opt/PX4-Autopilot` (`boards/px4/{sitl,fmu-v6c,fmu-v6x}/*.px4board`, `src/modules/uxrce_dds_client/dds_topics.yaml`, `src/modules/mc_pos_control/*params*.c`)
 
 ## 출처
 

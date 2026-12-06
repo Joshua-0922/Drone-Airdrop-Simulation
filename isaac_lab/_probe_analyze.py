@@ -2,8 +2,8 @@
 
 Pure numpy, no isaaclab imports — run with any python that has numpy, e.g.
   docker exec isaac-verify /isaac-sim/python.sh \
-      /workspace/drone-bombard/isaac_lab/_probe_analyze.py \
-      /workspace/drone-bombard/isaac_lab/_probe_out/probeA_traj.npz
+      /workspace/drone-airdrop/isaac_lab/_probe_analyze.py \
+      /workspace/drone-airdrop/isaac_lab/_probe_out/probeA_traj.npz
 
 Probe A — termination census (re-derived from the npz cause codes).
 Probe B — max_altitude episode shape classification:

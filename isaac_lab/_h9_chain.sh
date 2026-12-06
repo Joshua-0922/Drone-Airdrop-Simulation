@@ -15,7 +15,7 @@ declare -A W=(
   [tau1]="--dr_scale 1.0 --wind_tau 1 --model_err_set wind_speed_dist=gaussian $OU"
   [tau0.3]="--dr_scale 1.0 --wind_tau 0.3 --model_err_set wind_speed_dist=gaussian $OU"
 )
-declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_bombard_ppo/*_s4)/model_final.pt )
+declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_airdrop_ppo/*_s4)/model_final.pt )
 for C in dr1.0 dr0 dr0.5 dr1.5 dr2.0 dr2.5 R26-30_dr1.0 steady realA realB tau10 tau3 tau1 tau0.3; do
   M="--marker_dist 18 22"; [[ "${W[$C]}" == *marker_dist* ]] && M=""
   for T in s1 s2 s4; do for S in 3000 4000 5000; do

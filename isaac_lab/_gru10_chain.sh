@@ -17,7 +17,7 @@ declare -A W=(
   [tau1]="--dr_scale 1.0 --wind_tau 1 --model_err_set wind_speed_dist=gaussian $OU"
   [tau0.3]="--dr_scale 1.0 --wind_tau 0.3 --model_err_set wind_speed_dist=gaussian $OU"
 )
-declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_bombard_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_bombard_ppo/*_s4)/model_final.pt )
+declare -A CK=( [s1]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s1)/model_1000.pt [s2]=$(ls -d /tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s2)/model_1000.pt [s4]=$(ls -d /tmp/l0_s2r7b/logs/drone_airdrop_ppo/*_s4)/model_final.pt )
 
 one() {  # NAME POLICY_SEED MODEL CONDITION SEED ; one retry after 2 min (play.py belongs to another agent and may be mid-edit)
   local f=$O/eval/$1_s$5.json M="--marker_dist 18 22"; [[ "${W[$4]}" == *marker_dist* ]] && M=""

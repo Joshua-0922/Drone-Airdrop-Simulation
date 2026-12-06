@@ -1,4 +1,4 @@
-# Design Review — Drone-Bombard-Simulation (2026-05-25)
+# Design Review — Drone-Airdrop-Simulation (2026-05-25)
 
 > **배경**: junsang_v4 200k + 150k 학습 결과 분석 → 구조적 문제 10건 식별 → Round 1 결정
 >

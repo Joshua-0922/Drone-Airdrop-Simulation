@@ -14,7 +14,7 @@ wandb_run: "ptecrdq3 (seed 1), pf7mowka (seed 2)"
 - `train.py --task_env --no_residual --dr_scale 1.0 --num_envs 2048 --max_iterations 1000 --seed {1,2}` (커밋 c9d42cf), 두 run 동시 실행: iteration당 약 30 s, 각 약 8 h (단독 18 s)
 - handoff: 고도 8–12 m, 속도 2–6 m/s, 거리 18–22 m, 방위 ±30°
 - `release.alt_min` 3.0, `termination.min_altitude` 1.5, `termination.limit_ang_vel` 2.0 (누락 항목, 아래)
-- 체크포인트: 컨테이너 `/tmp/l0_s2r/logs/drone_bombard_ppo/2026-11-11_03-09-11_l0_s2r_s1/model_final.pt`, `.../2026-11-11_04-27-46_l0_s2r_s2/model_final.pt`
+- 체크포인트: 컨테이너 `/tmp/l0_s2r/logs/drone_airdrop_ppo/2026-11-11_03-09-11_l0_s2r_s1/model_final.pt`, `.../2026-11-11_04-27-46_l0_s2r_s2/model_final.pt`
 - 평가: `isaac_lab/_l0_s2r_eval.sh`, 결과 JSON `/tmp/l0_s2r/eval/L0_s{1,2}_*.json`, 집계 `_agg_table1.py`(시드셋 3000/4000/5000 assert 통과)
 
 ## 학습 곡선

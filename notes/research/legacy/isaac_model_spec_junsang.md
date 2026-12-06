@@ -9,7 +9,7 @@ owner: junsang
 # Isaac 드론 모델 스펙 — 전체 파라미터 한눈에
 
 > **목적:** "현재 모델이 뭐고 파라미터가 어떻게 설정돼 있나"를 **한 노트로**. 모든 cfg 값 + 버전별
-> 차이. 코드: `Issac_JS/isaac_lab/drone_bombard/v11_env.py` (cfg 상속 체인).
+> 차이. 코드: `Issac_JS/isaac_lab/drone_airdrop/v11_env.py` (cfg 상속 체인).
 > 관련: [[research/legacy/isaac_v11_v13_design_guide_junsang]] · [[research/legacy/isaac_expansion_roadmap_junsang]]
 
 ---
@@ -18,7 +18,7 @@ owner: junsang
 랜덤타겟 + blind 탐색 + 픽셀 양자화 인지 + DR(바람/드래그) + 기체바람 + CCIP residual + **실제 물리 payload 낙하**. obs **28D**, action **7D**, PPO(rsl_rl).
 
 **현재 best (2026-07-23): `v19_precise` iter875 — success 100% · release 100% · 실제 착탄 0.356m.**
-백업: 노트북 `~/v19_backup/v19_precise_run/model_best.pt`, VM `~/v19_precise_backup/run/` + `/workspace/drone-bombard/v19_precise_best.pt`.
+백업: 노트북 `~/v19_backup/v19_precise_run/model_best.pt`, VM `~/v19_precise_backup/run/` + `/workspace/drone-airdrop/v19_precise_best.pt`.
 
 > **⚠️ 보상 2건 수정 이력 (반드시 인지):**
 > 1. **no-drop 붕괴 수정 (A+B)** — 옛 v19(iter499)가 **상주 CCIP shaping 수확**으로 투하를 아예 안 하게 붕괴(release 0). → CCIP shaping을 **포텐셜(차분)형**으로(A) + **인엔벨로프 누진 페널티**(B). ([[experiments/legacy/exp_015_v19_abd_retrain_junsang]], Rule 13)
@@ -179,7 +179,7 @@ obs **28D** (24 + wind_xy 2 + drag 1 + detected 1), action **7D**.
 
 ## 7.5 메커니즘 상세 — 바람 · 비전 · payload · marker (수식+수치)
 
-> 아래는 코드 실값(`v11_env.py` / `drone_bombard_env.py`) 기준. §8·§9는 개념 설명, 여기는 **정확한 수식·수치**.
+> 아래는 코드 실값(`v11_env.py` / `drone_airdrop_env.py`) 기준. §8·§9는 개념 설명, 여기는 **정확한 수식·수치**.
 
 ### 🌬 바람(wind) 메커니즘
 - **샘플링**: 에피소드 리셋마다 각 수평축 독립 정규분포 — $w_{x},w_{y}\sim \mathcal{N}(0,\ \sigma_w^2)$, 이후 크기 $\lVert w\rVert$를 $w_{max}$로 클램프. (`v11_env.py:_reset_idx` L590)
@@ -211,7 +211,7 @@ $$
 | `payload_phys_drag_k` | **0.005** N/(m/s)² | 낙하 항력계수 ($=\tfrac12\rho C_d A$, 전면적 ~0.008 m²) |
 | `payload_mount_z` | **−0.14 m** | 드론 아래 매달림 오프셋 |
 | `payload_ground_z` | **0.0 m** | 착지 판정 평면(local) |
-- **낙하 물리** (`drone_bombard_env.py:_step_payload_physics`, 100Hz): 부착 중엔 드론에 kinematic으로 매달려 이동 → 투하 시 분리 → 자유낙하 항력 $F=k_{pl}\,\lVert v_{air}\rVert\,v_{air}$ ($v_{air}=[w_x-v_x,\ w_y-v_y,\ -v_z]$) → $z\le$ ground_z에서 착지, `_payload_impact_xy` 기록.
+- **낙하 물리** (`drone_airdrop_env.py:_step_payload_physics`, 100Hz): 부착 중엔 드론에 kinematic으로 매달려 이동 → 투하 시 분리 → 자유낙하 항력 $F=k_{pl}\,\lVert v_{air}\rVert\,v_{air}$ ($v_{air}=[w_x-v_x,\ w_y-v_y,\ -v_z]$) → $z\le$ ground_z에서 착지, `_payload_impact_xy` 기록.
 - (탄도 계산용 `payload_mass`=0.1, `drag_coef`=위 DR값도 별도로 예측에 사용.)
 
 ### 🎯 marker(표적) 랜덤 생성
@@ -267,7 +267,7 @@ $$
 ---
 
 ## 코드 위치
-- cfg 상속: `DroneBombardV11Cfg` → V12 → V13/V14 → V15/V17 → V18 → V19 (`v11_env.py`)
+- cfg 상속: `DroneAirdropV11Cfg` → V12 → V13/V14 → V15/V17 → V18 → V19 (`v11_env.py`)
 - 태그: `week1-v15-analytic`, `v18-integration-phase2`
 
 ## 관련 노트

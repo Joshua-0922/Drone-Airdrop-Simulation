@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drone-Bombard-Simulation Round 1 발표 PPT 생성 스크립트"""
+"""Drone-Airdrop-Simulation Round 1 발표 PPT 생성 스크립트"""
 
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
@@ -142,7 +142,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])  # blank
 set_bg(slide, BG_DARK)
 
 add_text(slide, Inches(1), Inches(1.8), Inches(11), Inches(1),
-         "Drone-Bombard-Simulation", 44, ACCENT, True, PP_ALIGN.CENTER)
+         "Drone-Airdrop-Simulation", 44, ACCENT, True, PP_ALIGN.CENTER)
 add_text(slide, Inches(1), Inches(3.0), Inches(11), Inches(0.8),
          "강화학습 기반 드론 정밀투하 — 현황 보고", 28, WHITE, False, PP_ALIGN.CENTER)
 add_text(slide, Inches(1), Inches(4.0), Inches(11), Inches(0.6),
@@ -766,7 +766,7 @@ add_text(slide, Inches(1), Inches(6.5), Inches(11), Inches(0.5),
 
 
 # ── 저장 ──
-out_path = "/home/juns/Drone-Bombard-Simulation/local/presentation/round1_presentation.pptx"
+out_path = "/home/juns/Drone-Airdrop-Simulation/local/presentation/round1_presentation.pptx"
 prs.save(out_path)
 print(f"저장 완료: {out_path}")
 print(f"슬라이드 수: {len(prs.slides)}")

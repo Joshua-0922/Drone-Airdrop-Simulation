@@ -17,7 +17,7 @@ wait
 echo "TRAIN DONE $(date +%F_%T)" >> $ROOT/status
 mkdir -p $ROOT/val
 for S in "$@"; do
-  D=$(ls -d $ROOT/logs/drone_bombard_ppo/*_${TAG}_s$S/ | tail -1)
+  D=$(ls -d $ROOT/logs/drone_airdrop_ppo/*_${TAG}_s$S/ | tail -1)
   for C in $(seq 250 250 $IT); do
     CK=${D}model_$C.pt; [ $C -eq $IT ] && CK=${D}model_final.pt
     F=$ROOT/val/L0_s${S}_i${C}_dr1.0_s1000.json
@@ -29,7 +29,7 @@ done
 echo "VAL DONE $(date +%F_%T)" >> $ROOT/status
 ARGS=""
 for S in "$@"; do
-  CK=$(ls -d $ROOT/logs/drone_bombard_ppo/*_${TAG}_s$S/ | tail -1)model_final.pt
+  CK=$(ls -d $ROOT/logs/drone_airdrop_ppo/*_${TAG}_s$S/ | tail -1)model_final.pt
   [ -f "$CK" ] && ARGS="$ARGS s$S=$CK" || echo "NO CKPT seed $S" >> $ROOT/status
 done
 OUT=$ROOT/eval bash /tmp/rebuild/_l0_s2r_eval.sh $ARGS > $ROOT/eval.log 2>&1

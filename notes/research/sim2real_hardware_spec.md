@@ -62,7 +62,7 @@ type: research
 
 ## 2. 필요한 추력 계산
 
-시뮬레이션 값은 `drone_bombard_env.py`에서 가져왔습니다.
+시뮬레이션 값은 `drone_airdrop_env.py`에서 가져왔습니다.
 - `drone_mass` 2.07, `payload_mass` 0.1
 - `thrust_to_weight_unloaded` 2.0, `tilt_clamp_deg` 35
 - `wind_drag_k` 0.06 N/(m/s)²
@@ -104,7 +104,7 @@ $k_d$=0.06은 시뮬레이션 기체 값입니다. 1.4 kg 열은 같은 $k_d$를
 
 | 기체 | 무게 | 추력 / T/W | 페이로드 여유 | FC / 스택 | 가격 | 판정 |
 |---|---|---|---|---|---|---|
-| **Holybro X500 V2 PX4 Dev Kit** | 프레임 610 g, 휠베이스 500 mm ([Holybro docs](https://docs.holybro.com/drone-development-kit/px4-development-kit-x500v2)) | 2216 KV920 + 1045 프롭. Holybro 공식 추력표는 **미확인**. 동급 T-Motor AIR2216II-KV920+T1045@4S는 모터당 1332 g ([T-Motor](https://store.tmotor.com/goods.php?id=1220)) → 총 약 5.3 kgf, 1.4 kg 기준 T/W 약 3.8(추정) | ~1 kg(5000 mAh, 70%) | **Pixhawk 6C, PM02 V3, M8N GPS, SiK 텔레메트리, 20A ESC 포함**(같은 출처). PX4·Gazebo `x500` 모델과 같은 계열이고, 예전 SITL airframe `4015_gz_x500_bombard`를 재사용할 수 있습니다 | $507.99 ([Holybro Store](https://shop.holybro.com/x500-kit_p1180.html)) | **1안** |
+| **Holybro X500 V2 PX4 Dev Kit** | 프레임 610 g, 휠베이스 500 mm ([Holybro docs](https://docs.holybro.com/drone-development-kit/px4-development-kit-x500v2)) | 2216 KV920 + 1045 프롭. Holybro 공식 추력표는 **미확인**. 동급 T-Motor AIR2216II-KV920+T1045@4S는 모터당 1332 g ([T-Motor](https://store.tmotor.com/goods.php?id=1220)) → 총 약 5.3 kgf, 1.4 kg 기준 T/W 약 3.8(추정) | ~1 kg(5000 mAh, 70%) | **Pixhawk 6C, PM02 V3, M8N GPS, SiK 텔레메트리, 20A ESC 포함**(같은 출처). PX4·Gazebo `x500` 모델과 같은 계열이고, 예전 SITL airframe `4015_gz_x500_airdrop`를 재사용할 수 있습니다 | $507.99 ([Holybro Store](https://shop.holybro.com/x500-kit_p1180.html)) | **1안** |
 | Holybro S500 V2 | 프레임 782 g ([mybotshop](https://www.mybotshop.de/Holybro-S500-V2-Kit-ARF_3)) | X500과 같은 모터·프롭 | 1.5 kg(배터리 제외) | Pixhawk 계열 | 미확인 | X500보다 170 g 무거워 비권장 |
 | ModalAI Starling 2 Max | 566 g ([ModalAI](https://docs.modalai.com/starling-2-max-datasheet/)) | 미확인 | 500 g | VOXL 2(PX4 + ROS 2 내장) ([PX4](https://docs.px4.io/main/en/flight_controller/modalai_voxl_2.html)) | 미확인 | 대안 A2: 4종 적합성이 확실하고 실내 VIO가 장점. 질량이 시뮬레이션의 약 1/4이라 재학습 부담이 큽니다 |
 | Holybro QAV250 | 456 g ([Holybro](https://holybro.com/products/qav250-kit)) | 미확인 | 미확인 | Pixhawk 6C mini | 미확인 | 탑재 공간 부족, 비권장 |
@@ -237,9 +237,9 @@ $k_d$=0.06은 시뮬레이션 기체 값입니다. 1.4 kg 열은 같은 $k_d$를
 - 배터리당 투하 횟수, RPi 5에서의 100 Hz 타이머 지터
 
 **참고한 내부 파일:**
-- /opt/drone-bombard/Drone-Bombard-Simulation/isaac_lab/drone_bombard/drone_bombard_env.py
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/sim2real_gap.md
-- /opt/drone-bombard/Drone-Bombard-Simulation/notes/research/residual_observability.md((4) 인용)
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/isaac_lab/drone_airdrop/drone_airdrop_env.py
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/sim2real_gap.md
+- /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/research/residual_observability.md((4) 인용)
 
 **추가 출처(교차 검토 단계):**
 - [Holybro X500 V2 docs](https://docs.holybro.com/drone-development-kit/px4-development-kit-x500v2)
@@ -259,7 +259,7 @@ $k_d$=0.06은 시뮬레이션 기체 값입니다. 1.4 kg 열은 같은 $k_d$를
 
 - 투하 판단은 기체가 믿는 **표적 상대 위치**로 합니다(관측 `rel = 표적 − 기체`, 공칭 예측기의 `pos_xy`). 측위 오차는 착탄 오차에 1:1로 더해집니다.
 - 단독 GNSS 오차는 수 분 단위로 천천히 변하므로, 에피소드(HANDOFF~착탄 약 5~10 s) 안에서는 **사실상 상수 편향**입니다. 시간 평균으로 지워지지 않고, 정책도 GRU도 보정할 수 없습니다(바람 잔차와 무관한 오차).
-- 시뮬레이션이 가정한 값과 비교하면 다음과 같습니다(`drone_bombard_env.py` 센서 DR, 정규화 스케일 20 m):
+- 시뮬레이션이 가정한 값과 비교하면 다음과 같습니다(`drone_airdrop_env.py` 센서 DR, 정규화 스케일 20 m):
 
 | 항목 | 시뮬레이션 가정 | RTK fix(F9P) | 단독 GPS(u-blox M10) |
 |---|---|---|---|

@@ -116,11 +116,11 @@ gcloud compute ssh $VM --zone=$ZONE --command="\
 gcloud compute ssh $VM --zone=$ZONE --command="sudo docker start js-v11-gui"
 
 # 컨테이너 안에서 명령 실행 (예: 코드 위치 확인)
-gcloud compute ssh $VM --zone=$ZONE --command="sudo docker exec js-v11-gui bash -c 'ls /workspace/drone-bombard/isaac_lab'"
+gcloud compute ssh $VM --zone=$ZONE --command="sudo docker exec js-v11-gui bash -c 'ls /workspace/drone-airdrop/isaac_lab'"
 ```
 
 - Isaac 파이썬은 `python`이 아니라 **`/isaac-sim/python.sh`** 로 실행.
-- 코드는 호스트 `~/wt-js` → 컨테이너 `/workspace/drone-bombard` 로 마운트됨. **`~/wt-js`는 git이 아니라 복사 디렉토리** → 코드 바꾸면 `gcloud compute scp`로 파일을 넣어야 반영됨.
+- 코드는 호스트 `~/wt-js` → 컨테이너 `/workspace/drone-airdrop` 로 마운트됨. **`~/wt-js`는 git이 아니라 복사 디렉토리** → 코드 바꾸면 `gcloud compute scp`로 파일을 넣어야 반영됨.
 
 ---
 
@@ -129,8 +129,8 @@ gcloud compute ssh $VM --zone=$ZONE --command="sudo docker exec js-v11-gui bash 
 ```bash
 # 컨테이너 안에서 play.py를 --livestream 1로 실행
 gcloud compute ssh $VM --zone=$ZONE --command="sudo docker exec -d js-v11-gui bash -c \
-  'cd /workspace/drone-bombard/isaac_lab && PUBLIC_IP=136.113.193.83 /isaac-sim/python.sh play.py \
-   --task Isaac-DroneBombard-V19-Direct-v0 --policy <ckpt.pt> --num_envs 1 --episodes 100000 \
+  'cd /workspace/drone-airdrop/isaac_lab && PUBLIC_IP=136.113.193.83 /isaac-sim/python.sh play.py \
+   --task Isaac-DroneAirdrop-V19-Direct-v0 --policy <ckpt.pt> --num_envs 1 --episodes 100000 \
    --show --livestream 1 > /tmp/stream.log 2>&1'"
 ```
 

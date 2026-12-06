@@ -35,7 +35,7 @@ status: complete
 
 | 파일 | 변경 |
 |------|------|
-| `drone_bombard_env.py` | `wind_force_enabled` 훅(v15 기체 바람), `payload_physics_enabled` 훅(v16 RigidObject·carry·drag·착지) |
+| `drone_airdrop_env.py` | `wind_force_enabled` 훅(v15 기체 바람), `payload_physics_enabled` 훅(v16 RigidObject·carry·drag·착지) |
 | `v11_env.py` | V14Cfg/Env(DR+residual), V15Cfg(기체 바람+wind 2.0 튜닝), V16Cfg/Env(land-terminal·실제착탄 보상) |
 | `__init__.py`, `train.py` | V14/V15/V16 등록·`--v14/--v15/--v16`·`--v14_no_residual` |
 | `play.py` | `--wind-test`(기체 바람 실측), `--drop-test`(물리 payload 검증) |

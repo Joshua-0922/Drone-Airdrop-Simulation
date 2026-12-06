@@ -14,7 +14,7 @@ def test_actor_matches_torch():
 
 
 def test_constants_match_isaac_cfg():
-    """policy_core constants == the cfg defaults _export_deploy.py parsed from isaac_lab/drone_bombard."""
+    """policy_core constants == the cfg defaults _export_deploy.py parsed from isaac_lab/drone_airdrop."""
     c = lambda k: M["cfg_" + k]  # noqa: E731
     assert np.allclose(pc.ACT_SCALE, [c("vx_scale")[0], c("vy_scale")[0], c("vz_scale")[0], c("yaw_scale")[0]])
     for name, key in [("VZ_DOWN_MAX", "vz_down_max"), ("RATE_LIMIT", "rate_limit"), ("G", "gravity"),

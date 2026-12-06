@@ -7,12 +7,12 @@ type: research
 
 # 이동 타겟 모션 모델(CV/CA/CT) + Singer-KF 타겟 트래커
 
-> 2026-07-28 구현. base env(`drone_bombard_env.py`) + **v-track(v11~v19, 2026-07-30 포팅 —
+> 2026-07-28 구현. base env(`drone_airdrop_env.py`) + **v-track(v11~v19, 2026-07-30 포팅 —
 > 모션만, KF obs 제외)**. 단위테스트 57/57 PASS + isaac-verify 스모크 4종(2-iter) PASS.
 
 ## 1. 타겟(X marker) 모션 모델 — `--target_motion {gm,cv,ca,ct}`
 
-`DroneBombardPhaseCfg.target_motion_model`, 디스패처 `math_utils.step_target_motion` (policy dt=0.1s):
+`DroneAirdropPhaseCfg.target_motion_model`, 디스패처 `math_utils.step_target_motion` (policy dt=0.1s):
 
 | 모델 | 동역학 | 에피소드 파라미터 |
 |------|--------|------------------|
@@ -74,4 +74,4 @@ type: research
 
 ## 관련
 - [[experiments/training_history]] / [[research/rl_rules]] / [[research/legacy/phased_curriculum]]
-- 코드: `math_utils.py`(step_target_ca/ct/motion, pixel_to_ground_xy, singer_*, kf_*), `mdp/domain_rand.py`, `drone_bombard_env.py`(`DroneBombardTrackerCfg`, `_update_target_tracker`), `v11_env.py`(`_step_moving_target`), `train.py`/`play.py` CLI
+- 코드: `math_utils.py`(step_target_ca/ct/motion, pixel_to_ground_xy, singer_*, kf_*), `mdp/domain_rand.py`, `drone_airdrop_env.py`(`DroneAirdropTrackerCfg`, `_update_target_tracker`), `v11_env.py`(`_step_moving_target`), `train.py`/`play.py` CLI

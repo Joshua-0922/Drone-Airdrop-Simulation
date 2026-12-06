@@ -14,7 +14,7 @@ wandb_run: "없음 (지도 적합·평가만; L0 = e7fh5rti, waiv9j33, p798jslt)
 - 기준 방법: L0 + RMR = 관측 26 + 에피소드 누적 평균 12 → MLP 128 × 2 → 2 (m). 정답 = L0 단독 비행의 실제 착지점 − 목표(에피소드 상수). 적합 `_fit_sl_residual.py A.npz B.npz --label miss --gi --export_arm tilt`(300 에폭, 배치 4096, 에피소드 단위 2:1 분할). 기준 모델 `/tmp/abl9/fit/s{1,2,4}/mlp_gi.pt`([[experiments/exp_056_s2r_hand_features_grid]]).
 - 평가: DR 1.0, 18–22 m, L0 3개(s1, s2, s4) × 평가 seed 3000/4000/5000 × 200 ep 쌍 평가 = 팔당 1,800 ep. **EMA 없음**(`--sl_ema` 미지정). 덤프 `/tmp/grus8/{s1,s2,s4}/v2_s1{a,b}.npz`.
 - 실행: `isaac_lab/_abl10_chain.sh`(적합 45개 → 평가 171회, 동시 Isaac 2개), 집계 `isaac_lab/_abl10_agg.py`. 실패 0건(`/tmp/abl10/status`).
-- 코드 변경(평가 전용 스위치): `drone_bombard/task_env.py` `ResidualCfg.path = "both" | "gate" | "obs"`, `_ccip(..., for_obs)`; `play.py --residual_path`. 기본값(`both`)에서 기존 결과와 비트 단위 동일함을 확인했다(s1·seed 3000 재실행, JSON의 에피소드 배열 16개 전부 일치, `/tmp/abl10/eval/VERIFY_both_s1_s3000.json`).
+- 코드 변경(평가 전용 스위치): `drone_airdrop/task_env.py` `ResidualCfg.path = "both" | "gate" | "obs"`, `_ccip(..., for_obs)`; `play.py --residual_path`. 기본값(`both`)에서 기존 결과와 비트 단위 동일함을 확인했다(s1·seed 3000 재실행, JSON의 에피소드 배열 16개 전부 일치, `/tmp/abl10/eval/VERIFY_both_s1_s3000.json`).
 - 오차 통계는 착지한 에피소드 기준, 성공률·배달률은 전체 에피소드 기준(`_agg_table1.py`와 같은 정의).
 
 ## 결과 1 — 주입 경로 (A8)

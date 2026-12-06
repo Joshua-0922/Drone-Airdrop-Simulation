@@ -1,4 +1,4 @@
-"""Play / sanity-check Isaac-DroneBombard-Direct-v0.
+"""Play / sanity-check Isaac-DroneAirdrop-Direct-v0.
 
 Modes:
   --policy CKPT     roll out a trained checkpoint, print per-episode
@@ -18,8 +18,8 @@ import argparse
 
 from isaaclab.app import AppLauncher
 
-parser = argparse.ArgumentParser(description="Play / sanity-check Isaac-DroneBombard-Direct-v0.")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Task-v0")
+parser = argparse.ArgumentParser(description="Play / sanity-check Isaac-DroneAirdrop-Direct-v0.")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Task-v0")
 parser.add_argument("--num_envs", type=int, default=4)
 parser.add_argument("--seed", type=int, default=42,
                     help="Env seed (same default as train.py) — without it eval resets are random "
@@ -217,7 +217,7 @@ parser.add_argument("--out-csv", type=str, default="/workspace/logs/isaac_lab/st
 parser.add_argument("--wandb", action="store_true",
                     help="Log the --policy eval summary + distribution figures (histograms, "
                          "termination-cause bar) to wandb as a job_type='eval' run.")
-parser.add_argument("--wandb_project", type=str, default="drone-bombard-isaac")
+parser.add_argument("--wandb_project", type=str, default="drone-airdrop-isaac")
 parser.add_argument("--wandb_run_name", type=str, default=None,
                     help="wandb run name; default eval_<checkpoint-stem>.")
 AppLauncher.add_app_launcher_args(parser)
@@ -235,7 +235,7 @@ import gymnasium as gym
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 from isaaclab_tasks.utils import parse_env_cfg
 
-import drone_bombard  # noqa: F401
+import drone_airdrop  # noqa: F401
 
 
 # Operating-point matrix — see the migration plan §7b. Each entry is a
@@ -428,22 +428,22 @@ def run_step_response(env, out_csv):
 
 def _load_policy(env, policy_path):
     from rsl_rl.runners import OnPolicyRunner
-    from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg
+    from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg
 
-    agent_cfg = DroneBombardPPORunnerCfg()
+    agent_cfg = DroneAirdropPPORunnerCfg()
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     sd = torch.load(policy_path, map_location=env.unwrapped.device,
                     weights_only=False)["model_state_dict"]
     n_env = int(env.unwrapped.cfg.observation_space)
     if any(k.startswith("actor.nominal.") for k in sd):
         # L1-RL checkpoint (train.py --residual_net): frozen nominal + residual trunk.
-        from drone_bombard.residual_actor import attach_from_checkpoint
+        from drone_airdrop.residual_actor import attach_from_checkpoint
         attach_from_checkpoint(runner.alg.policy, sd)
     elif sd["actor.0.weight"].shape[1] != n_env:
         # A 26-obs checkpoint (L0) in a wider env (--accum_obs, residual injected
         # from outside): fly it on its own channels. Inference reads the actor
         # only, so nothing else is loaded.
-        from drone_bombard.residual_actor import NarrowObs, mlp_from_state_dict
+        from drone_airdrop.residual_actor import NarrowObs, mlp_from_state_dict
         n_ck = sd["actor.0.weight"].shape[1]
         runner.alg.policy.actor = NarrowObs(mlp_from_state_dict(sd, "actor."), n_ck).to(
             env.unwrapped.device)
@@ -462,8 +462,8 @@ def _load_policy(env, policy_path):
 # _fit_sl_residual.tilt_features fits on). The instantaneous tilt is ambiguous
 # -- a drone pitches to accelerate as well as to hold against wind -- but the
 # manoeuvre part averages out over an episode and the wind part does not.
-from drone_bombard.math_utils import TILT_ACCUM_N as _TILT_N  # noqa: E402
-from drone_bombard.math_utils import tilt_channels as _tilt_channels  # noqa: E402
+from drone_airdrop.math_utils import TILT_ACCUM_N as _TILT_N  # noqa: E402
+from drone_airdrop.math_utils import tilt_channels as _tilt_channels  # noqa: E402
 
 
 class _SLResidual:

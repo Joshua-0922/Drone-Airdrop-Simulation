@@ -1,4 +1,4 @@
-"""Train Isaac-DroneBombard-Direct-v0 with rsl_rl PPO — phased curriculum.
+"""Train Isaac-DroneAirdrop-Direct-v0 with rsl_rl PPO — phased curriculum.
 
 Mirrors Isaac Lab v2.3.2's stock rsl_rl train script API
 (RslRlVecEnvWrapper(clip_actions=...), OnPolicyRunner, single learn call)
@@ -38,21 +38,21 @@ from datetime import datetime
 
 from isaaclab.app import AppLauncher
 
-parser = argparse.ArgumentParser(description="Train Isaac-DroneBombard-Direct-v0 with rsl_rl PPO (phased).")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Direct-v0")
+parser = argparse.ArgumentParser(description="Train Isaac-DroneAirdrop-Direct-v0 with rsl_rl PPO (phased).")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Direct-v0")
 parser.add_argument("--num_envs", type=int, default=2048)
 parser.add_argument("--max_iterations", type=int, default=None)
 parser.add_argument("--seed", type=int, default=42)
 parser.add_argument("--resume", type=str, default=None, help="Path to a checkpoint (.pt) to warm-start/resume from.")
-parser.add_argument("--log_root", type=str, default="/workspace/logs/isaac_lab/drone_bombard")
+parser.add_argument("--log_root", type=str, default="/workspace/logs/isaac_lab/drone_airdrop")
 parser.add_argument("--run_name", type=str, default="")
-parser.add_argument("--wandb_project", type=str, default="drone-bombard-isaac")
+parser.add_argument("--wandb_project", type=str, default="drone-airdrop-isaac")
 parser.add_argument("--logger", type=str, default="wandb", choices=["wandb", "tensorboard"])
 parser.add_argument("--wandb_key_file", type=str, default=None,
                     help="Path (INSIDE the container) to a file holding WANDB_API_KEY=... . Only "
                          "consulted when --logger wandb and the key is not already in the "
                          "environment. Default search: $WANDB_ENV_FILE, /workspace/.wandb.env, "
-                         "~/.wandb.env, /opt/drone-bombard/.wandb.env.")
+                         "~/.wandb.env, /opt/drone-airdrop/.wandb.env.")
 # --- phased curriculum ---
 parser.add_argument("--phase", type=int, default=None, choices=[1, 2, 3],
                     help="Single curriculum phase to train in-process (1/2/3).")
@@ -174,7 +174,7 @@ parser.add_argument("--kf_tau", type=float, default=None,
 parser.add_argument("--kf_sigma_a", type=float, default=None,
                     help="Tracker: steady-state maneuver-acceleration std (m/s^2). Default 1.0.")
 parser.add_argument("--task_env", action="store_true",
-                    help="THE delivery task (Isaac-DroneBombard-Task-v0). Cruise handoff -> acquire the "
+                    help="THE delivery task (Isaac-DroneAirdrop-Task-v0). Cruise handoff -> acquire the "
                          "marker -> aim with CCIP + learned impact residual -> release inside the envelope "
                          "-> scored on the payload's REAL landing point. Replaces the retired v11..v20 "
                          "chain; ignores --phase.")
@@ -332,7 +332,7 @@ def _ensure_wandb_key(args) -> None:
 
     candidates = [args.wandb_key_file, os.environ.get("WANDB_ENV_FILE"),
                   "/workspace/.wandb.env", os.path.expanduser("~/.wandb.env"),
-                  "/opt/drone-bombard/.wandb.env"]
+                  "/opt/drone-airdrop/.wandb.env"]
     for path in candidates:
         if not path or not os.path.isfile(path):
             continue
@@ -347,7 +347,7 @@ def _ensure_wandb_key(args) -> None:
         "[train] --logger wandb requires WANDB_API_KEY, and it is neither in the environment\n"
         "        nor in any of: " + ", ".join(p for p in candidates if p) + "\n\n"
         "        The key file is NOT mounted into the container by default. Either:\n"
-        "          docker exec --env-file /opt/drone-bombard/.wandb.env ... train.py ...\n"
+        "          docker exec --env-file /opt/drone-airdrop/.wandb.env ... train.py ...\n"
         "        or pass --logger tensorboard deliberately and sync afterwards:\n"
         "          wandb sync --sync-tensorboard <log_dir>\n")
 
@@ -373,10 +373,10 @@ from rsl_rl.runners import OnPolicyRunner  # noqa: E402
 
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
 
-import drone_bombard  # noqa: F401,E402 - registers the task
-from drone_bombard.drone_bombard_env import DroneBombardEnvCfg  # noqa: E402
-from drone_bombard.task_env import DroneBombardTaskCfg  # noqa: E402
-from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg  # noqa: E402
+import drone_airdrop  # noqa: F401,E402 - registers the task
+from drone_airdrop.drone_airdrop_env import DroneAirdropEnvCfg  # noqa: E402
+from drone_airdrop.task_env import DroneAirdropTaskCfg  # noqa: E402
+from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg  # noqa: E402
 
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
@@ -476,8 +476,8 @@ def main():
     # --- env cfg (built directly — the path proven by verify_one_episode.py) ---
     task = args_cli.task
     if args_cli.task_env:
-        task = "Isaac-DroneBombard-Task-v0"
-        env_cfg = DroneBombardTaskCfg()
+        task = "Isaac-DroneAirdrop-Task-v0"
+        env_cfg = DroneAirdropTaskCfg()
 
         # A group -- the model error the residual exists to remove. This is the
         # ONLY group --dr_scale touches, which is what makes the sweep readable.
@@ -526,7 +526,7 @@ def main():
         # observation width depends on observe_wind/accum_obs -- re-derive after the edits.
         env_cfg.__post_init__()
     else:
-        env_cfg = DroneBombardEnvCfg()
+        env_cfg = DroneAirdropEnvCfg()
         env_cfg.phase = phase  # env __init__ re-derives residual/DR/moving flags from this
         if args_cli.w_aim is not None:
             env_cfg.reward.w_aim = args_cli.w_aim
@@ -536,7 +536,7 @@ def main():
             env_cfg.release_terminal = True
 
     # --- moving target (X marker): base env AND v-track ---
-    # Every env cfg inherits DroneBombardEnvCfg's moving_target_force/phase_cfg;
+    # Every env cfg inherits DroneAirdropEnvCfg's moving_target_force/phase_cfg;
     # the v-track steps the target via V11Env._step_moving_target with the obs
     # layout unchanged (the marker channels just move), so stationary-target
     # checkpoints (e.g. the shared v19 ones) warm-start losslessly.
@@ -575,7 +575,7 @@ def main():
         env_cfg.task_reward.w_residual = args_cli.w_residual
 
     # --- agent cfg ---
-    agent_cfg: DroneBombardPPORunnerCfg = DroneBombardPPORunnerCfg()
+    agent_cfg: DroneAirdropPPORunnerCfg = DroneAirdropPPORunnerCfg()
     agent_cfg.seed = args_cli.seed
     if args_cli.max_iterations is not None:
         agent_cfg.max_iterations = args_cli.max_iterations
@@ -612,7 +612,7 @@ def main():
         if not args_cli.resume:
             raise SystemExit("[train] --residual_net needs --resume <L0 checkpoint>: the nominal "
                              "is frozen, so it has to come from somewhere.")
-        from drone_bombard.residual_actor import attach_frozen_nominal
+        from drone_airdrop.residual_actor import attach_frozen_nominal
         attach_frozen_nominal(runner, args_cli.resume, init_std=args_cli.residual_init_std,
                               init_from=args_cli.residual_init_from,
                               scale=float(env_cfg.residual.scale),
@@ -634,7 +634,7 @@ def main():
     if args_cli.l0_std_fix:
         if args_cli.residual_net or not args_cli.no_residual:
             raise SystemExit("[train] --l0_std_fix is for L0 (--no_residual) training only.")
-        from drone_bombard.residual_actor import pin_l0_noise
+        from drone_airdrop.residual_actor import pin_l0_noise
         pin_l0_noise(runner.alg.policy, runner.alg.optimizer, std_cap=args_cli.l0_std_cap)
         print(f"[INFO] L0 std fix: rows 5:7 pinned, rows 3:5 capped at {args_cli.l0_std_cap}")
 

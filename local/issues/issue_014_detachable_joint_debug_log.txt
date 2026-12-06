@@ -115,12 +115,12 @@ git diff로 확인:
 결론: SDF 태그 변경이 원인이 아님
 
 
---- 2-8. 원본 x500_bombard 모델 사용 시도 ---
+--- 2-8. 원본 x500_airdrop 모델 사용 시도 ---
 
 drone_drop_env.py 수정:
-  self._px4_sim_model = 'gz_x500_bombard' (r0 제거)
-  self._model_name = f'x500_bombard_{instance_id}'
-  self._drop_topic = 'x500_bombard'
+  self._px4_sim_model = 'gz_x500_airdrop' (r0 제거)
+  self._model_name = f'x500_airdrop_{instance_id}'
+  self._drop_topic = 'x500_airdrop'
 
 결과: 동일 — payload 바닥
 
@@ -142,27 +142,27 @@ RUN_SIMULATION.md 방식:
   원인: 이전 프로세스 잔존
 
 컨테이너 재시작 후 재시도:
-  PX4 로그: "INFO [gz_bridge] world: x_marker_world, model name: x500_bombard_0"
+  PX4 로그: "INFO [gz_bridge] world: x_marker_world, model name: x500_airdrop_0"
   PX4 로그: "INFO [commander] Ready for takeoff!"
-  모델 목록: x500_bombard_0 + payload_0~3 확인
+  모델 목록: x500_airdrop_0 + payload_0~3 확인
 
   payload 위치: (0, 0, 0) — 여전히 바닥
 
 gz topic으로 직접 drop:
-  gz topic -t /x500_bombard/drop -m gz.msgs.Empty -p "unused: true"
+  gz topic -t /x500_airdrop/drop -m gz.msgs.Empty -p "unused: true"
   결과: payload 위치 변화 없음
 
 
---- 2-11. 원본 x500_bombard 모델 detach_topic 수정 ---
+--- 2-11. 원본 x500_airdrop 모델 detach_topic 수정 ---
 
-원본 /workspace/gazebo_models/x500_bombard/model.sdf도 <topic> 사용 중이었음
+원본 /workspace/gazebo_models/x500_airdrop/model.sdf도 <topic> 사용 중이었음
 <detach_topic>으로 수정
 
 컨테이너 재시작 후 infra.launch.py로 시작:
   토픽 확인:
-    /x500_bombard/drop ← 존재
+    /x500_airdrop/drop ← 존재
     /model/payload_0/detachable_joint/state ← 존재
-    /model/x500_bombard/detachable_joint/attach ← 존재
+    /model/x500_airdrop/detachable_joint/attach ← 존재
 
   attach 명령 전송: 변화 없음
   state 토픽 읽기: publish 안 됨 (timeout)
@@ -172,16 +172,16 @@ gz topic으로 직접 drop:
 
 world SDF에 추가:
   <include>
-    <uri>model://x500_bombard</uri>
-    <name>x500_bombard</name>
+    <uri>model://x500_airdrop</uri>
+    <name>x500_airdrop</name>
     <pose>0 0 0.24 0 0 0</pose>
   </include>
 
-PX4를 PX4_GZ_MODEL_NAME=x500_bombard로 시작 (spawn 대신 기존 모델 연결)
+PX4를 PX4_GZ_MODEL_NAME=x500_airdrop로 시작 (spawn 대신 기존 모델 연결)
 
 결과:
-  모델 목록: x500_bombard (suffix 없이) + payload_0~3
-  토픽: /x500_bombard/drop, /model/payload_0/detachable_joint/state 존재
+  모델 목록: x500_airdrop (suffix 없이) + payload_0~3
+  토픽: /x500_airdrop/drop, /model/payload_0/detachable_joint/state 존재
   payload 위치: (0, 0, 0) — 여전히 바닥
   attach 명령: 변화 없음
 
@@ -189,9 +189,9 @@ PX4를 PX4_GZ_MODEL_NAME=x500_bombard로 시작 (spawn 대신 기존 모델 연�
 --- 2-13. Gazebo verbose 로그 분석 (-v 4) ---
 
 DetachableJoint 관련 로그:
-  [DetachableJoint.cc:137] Detach topic is: /x500_bombard/drop
-  [DetachableJoint.cc:143] DetachableJoint subscribing to messages on [/x500_bombard/drop]
-  [DetachableJoint.cc:160] Attach topic is: /model/x500_bombard/detachable_joint/attach
+  [DetachableJoint.cc:137] Detach topic is: /x500_airdrop/drop
+  [DetachableJoint.cc:143] DetachableJoint subscribing to messages on [/x500_airdrop/drop]
+  [DetachableJoint.cc:160] Attach topic is: /model/x500_airdrop/detachable_joint/attach
   [DetachableJoint.cc:195] Output topic is: /model/payload_0/detachable_joint/state
   [SystemManager.cc:80] Loaded system [gz::sim::systems::DetachableJoint] for entity [40]
 
@@ -219,7 +219,7 @@ Configure 단계는 성공. 토픽 구독도 성공.
   - vehicle_blue와 B1이 같은 world SDF에서 동시 로드
 
 우리 모델:
-  - x500_bombard: <include merge="true"><uri>model://x500</uri></include> 사용
+  - x500_airdrop: <include merge="true"><uri>model://x500</uri></include> 사용
   - payload_0: world 레벨 별도 모델
   - drone은 world SDF에 pre-spawn 또는 PX4가 나중에 spawn
 
@@ -229,8 +229,8 @@ Configure 단계는 성공. 토픽 구독도 성공.
 
 Entity 매핑 확인:
   Entity 24: payload_0
-  Entity 40: x500_bombard
-  Entity 79: payload_mount (Link, x500_bombard 내)
+  Entity 40: x500_airdrop
+  Entity 79: payload_mount (Link, x500_airdrop 내)
   Entity 25: payload_link (Link, payload_0 내)
 
   payload_mount z = 0.14m (절대 좌표)
@@ -306,7 +306,7 @@ Entity 매핑 확인:
   parent_link를 찾지 못해 joint가 형성되지 않음.
 
   이것이 프로젝트 시작부터 payload가 드론에 안 붙었던 근본 원인.
-  x500_bombard가 <include merge="true"><uri>model://x500</uri></include>
+  x500_airdrop가 <include merge="true"><uri>model://x500</uri></include>
   사용 → DetachableJoint 무력화.
 
 
@@ -328,12 +328,12 @@ PreUpdate에서 GetChildModelAndLinkEntities()가 parent_link를
  5. 해결
 ================================================================================
 
-  x500_bombard/model.sdf에서:
+  x500_airdrop/model.sdf에서:
     변경 전: <include merge="true"><uri>model://x500</uri></include>
              (x500도 <include merge="true"><uri>model://x500_base</uri></include>)
     변경 후: x500_base + x500의 모든 내용을 inline으로 직접 포함
 
-  영향 파일: x500_bombard/model.sdf (원본)
+  영향 파일: x500_airdrop/model.sdf (원본)
   r0~r3 변형은 이후 동일 패턴 적용.
 
 
@@ -352,22 +352,22 @@ PreUpdate에서 GetChildModelAndLinkEntities()가 parent_link를
 결론: <include merge="true">가 DetachableJoint를 깨뜨림 확정.
 
 
---- 6-2. x500_bombard inline 변환 + pre-spawn 테스트 ---
+--- 6-2. x500_airdrop inline 변환 + pre-spawn 테스트 ---
 
-x500_bombard/model.sdf를 inline으로 재작성:
+x500_airdrop/model.sdf를 inline으로 재작성:
   x500_base (links, joints, sensors) + x500 (motor plugins) +
   magnetometer + camera + payload_mount + DetachableJoint
   → merge include 완전 제거
 
 world SDF에 drone pre-spawn 추가:
   <include>
-    <uri>model://x500_bombard</uri>
-    <name>x500_bombard</name>
+    <uri>model://x500_airdrop</uri>
+    <name>x500_airdrop</name>
     <pose>0 0 0.24 0 0 0</pose>
   </include>
 
 infra.launch.py로 테스트:
-  모델 목록: x500_bombard + x500_bombard_0 (2개 — pre-spawn + PX4 spawn)
+  모델 목록: x500_airdrop + x500_airdrop_0 (2개 — pre-spawn + PX4 spawn)
   payload BEFORE: z = 0.347 (공중! 드론에 붙어있음!)
   payload AFTER:  z = 0.261 (떨어지기 시작!)
   → DetachableJoint 정상 작동 ✓
@@ -393,7 +393,7 @@ PX4는 PX4_GZ_MODEL_NAME으로 기존 모델에 연결 (spawn 안 함).
 drone_drop_env.py를 이 방식으로 수정 필요.
 
 변경 사항:
-  1. x500_bombard/model.sdf: merge include → inline (완료)
+  1. x500_airdrop/model.sdf: merge include → inline (완료)
   2. world SDF: drone pre-spawn 추가
   3. drone_drop_env.py: PX4_SIM_MODEL → PX4_GZ_MODEL_NAME
   4. drone_drop_env.py: world SDF에 드론 include 추가하는 로직
@@ -410,7 +410,7 @@ injected SDF (/tmp/x_marker_world_rl_0.sdf)를 Gazebo만으로 로드:
   gz sim -r -s /tmp/x_marker_world_rl_0.sdf
 
 결과:
-  drone x500_bombard_0: z = 0.227 (정상)
+  drone x500_airdrop_0: z = 0.227 (정상)
   payload_0: z = 0.347 (공중! joint 작동!)
 
 PX4 없이 Gazebo만 띄우면 DetachableJoint 정상 작동 확인.
@@ -419,7 +419,7 @@ PX4 없이 Gazebo만 띄우면 DetachableJoint 정상 작동 확인.
 --- 7-2. PX4_GZ_MODEL_NAME으로 연결 시 → joint 파괴 ---
 
 drone_drop_env.py 수정:
-  PX4_SIM_MODEL 제거 → PX4_GZ_MODEL_NAME=x500_bombard_0
+  PX4_SIM_MODEL 제거 → PX4_GZ_MODEL_NAME=x500_airdrop_0
   world SDF에 drone inject (pre-spawn)
   Gazebo -r (즉시 실행)
 

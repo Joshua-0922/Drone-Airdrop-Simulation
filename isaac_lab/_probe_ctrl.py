@@ -9,9 +9,9 @@ AppLauncher.add_app_launcher_args(ap)
 args = ap.parse_args()
 app = AppLauncher(args).app
 import math, torch, gymnasium as gym
-import drone_bombard  # noqa
-from drone_bombard.task_env import DroneBombardTaskCfg
-cfg = DroneBombardTaskCfg()
+import drone_airdrop  # noqa
+from drone_airdrop.task_env import DroneAirdropTaskCfg
+cfg = DroneAirdropTaskCfg()
 cfg.scene.num_envs = args.num_envs
 cfg.residual.enabled = False
 cfg.controller.mode = args.mode
@@ -34,7 +34,7 @@ if args.att:
     cfg.controller.k_att_rp = args.att
 if args.ang_lim:
     cfg.termination.limit_ang_vel = args.ang_lim
-env = gym.make("Isaac-DroneBombard-Task-v0", cfg=cfg).unwrapped
+env = gym.make("Isaac-DroneAirdrop-Task-v0", cfg=cfg).unwrapped
 env.reset()
 N = env.num_envs
 a = torch.zeros(N, env.cfg.action_space, device=env.device)

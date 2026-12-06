@@ -1,5 +1,5 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 — 2026-05-25
+ Drone-Airdrop-Simulation 작업 정리 — 2026-05-25
  세션 기간 : 2026-05-24 ~ 2026-05-25
  직전 노트 : meeting_notes_2026-05-23.txt
  핵심 변화 : junsang_v4 200k 결과 분석 → 문제점 브레인스토밍 → Issue 10건 정리
@@ -212,7 +212,7 @@ issues/ 폴더 신규 생성. master.txt로 전체 관리.
 
   근본 원인 2가지:
     1. <include merge="true">가 DetachableJoint를 깨뜨림 (gz-sim8 버그)
-       → x500_bombard/model.sdf를 inline으로 완전 변환
+       → x500_airdrop/model.sdf를 inline으로 완전 변환
     2. Gazebo 즉시 실행(-r) 시 PX4 연결 전 드론이 중력으로 추락 → joint 파괴
        → paused 시작 → PX4 연결 → unpause
 
@@ -280,8 +280,8 @@ issues/ 폴더 신규 생성. master.txt로 전체 관리.
 ################################################################################
 
   폴더 통합:
-    local_dronebombard_simulation/ 삭제 (옛 branch의 repo clone + local/ 문서)
-    local/ → Drone-Bombard-Simulation/local/ 이동
+    local_droneairdrop_simulation/ 삭제 (옛 branch의 repo clone + local/ 문서)
+    local/ → Drone-Airdrop-Simulation/local/ 이동
     문서 경로 참조 업데이트 (4개 파일)
     .gitignore에 local/ 추가
 
@@ -296,7 +296,7 @@ issues/ 폴더 신규 생성. master.txt로 전체 관리.
 
 
 ################################################################################
-#  관련 문서 (경로: /home/juns/Drone-Bombard-Simulation/local/)
+#  관련 문서 (경로: /home/juns/Drone-Airdrop-Simulation/local/)
 ################################################################################
 
   - issues/master.txt                    — 안건 전체 관리

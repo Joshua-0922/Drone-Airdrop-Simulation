@@ -19,29 +19,29 @@ wandb_run: none
 ## 1. 사용한 모델과 값의 출처
 | 항목 | 값 |
 |---|---|
-| L0 | `isaac-verify:/tmp/l0_s2r7/logs/drone_bombard_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt` (seed 1, 결과로 고른 것이 아니라 첫 seed). actor 26 → 256 → 256 → 7, ELU, 관측 정규화 없음(체크포인트 키로 확인) |
+| L0 | `isaac-verify:/tmp/l0_s2r7/logs/drone_airdrop_ppo/2026-11-23_12-11-18_l0_s2r7_s1/model_1000.pt` (seed 1, 결과로 고른 것이 아니라 첫 seed). actor 26 → 256 → 256 → 7, ELU, 관측 정규화 없음(체크포인트 키로 확인) |
 | RMR | `isaac-verify:/tmp/abl9/fit/s1/mlp_gi.pt` — 입력 38(관측 26 + 누적 평균 10 + 속도 변화 평균 2) → 128 → 128 → 2, ELU, `mu`·`sd` 버퍼 |
 | GRU(ablation, 선택) | `isaac-verify:/tmp/grus8/s1/res_gru_S.pt` |
 | 학습 명령 | `train.py --task_env --no_residual --dr_scale 1.0 --num_envs 2048 --max_iterations 2000 --seed 1 --l0_std_fix` (`_l0_s2r_run.sh`). **실행 폴더에 `params/env.yaml`이 없다**(`git/` 폴더도 비어 있음). 따라서 값은 cfg 기본값 + 위 플래그로 판단했고, 학습 로그(`control mass=1.899kg max_thrust=38.93N`, actor 구조)와 11-28 덤프의 `consts`(지연 0.0813, 장착 −0.14, 착지면 0.10, g 9.81)로 교차 확인했다 |
-| 코드 동일성 | repo `isaac_lab/`의 `task_env.py`·`drone_bombard_env.py`·`math_utils.py`·`play.py`·`baseline_drop.py`는 컨테이너 `/tmp/rebuild`와 md5가 같다 |
+| 코드 동일성 | repo `isaac_lab/`의 `task_env.py`·`drone_airdrop_env.py`·`math_utils.py`·`play.py`·`baseline_drop.py`는 컨테이너 `/tmp/rebuild`와 md5가 같다 |
 
 ## 2. 대조표 (코어·노드 대 현재 Isaac)
 | # | 상수·수식 | 이전 값(패키지) | 현재 Isaac 값 | 출처 | 수정 |
 |---|---|---|---|---|---|
-| 1 | 투하 지연 공칭(예측기 전파 + 노드 대기) | 0.22 s | 0.0813 s | `drone_bombard_env.py:385`, `:1421` | ✅ |
+| 1 | 투하 지연 공칭(예측기 전파 + 노드 대기) | 0.22 s | 0.0813 s | `drone_airdrop_env.py:385`, `:1421` | ✅ |
 | 2 | 게이트 고도 하한 | 3.0 m | 5.0 m | `task_env.py:132` | ✅ |
 | 3 | 게이트 수직 속도 | \|vz\| ≤ 3.0 | \|vz\| ≤ 0.5 m/s | `task_env.py:135` | ✅ |
-| 4 | 하강 명령 하한 | 없음(−3 m/s까지) | `vz_cmd ≥ −1.5 m/s` (정규화 행동과 `prev_action`은 그대로) | `drone_bombard_env.py:120`, `task_env.py:798` | ✅ |
+| 4 | 하강 명령 하한 | 없음(−3 m/s까지) | `vz_cmd ≥ −1.5 m/s` (정규화 행동과 `prev_action`은 그대로) | `drone_airdrop_env.py:120`, `task_env.py:798` | ✅ |
 | 5 | 관측의 남은 시간 채널 분모 | 300 스텝 | 200 스텝(20 s) | `task_env.py:581`, `:892`; 덤프 확인(채널 20 − (1 − k/200) 평균 −1e-5, /300이면 −0.052) | ✅ |
-| 6 | 표적 인식 시점 | 반경 7 m 진입 즉시 | 진입 후 검출 지연 U[0.076, 0.110] s 경과 뒤(10 Hz에서 71%는 1스텝, 29%는 2스텝 뒤) | `drone_bombard_env.py:585`, `task_env.py:859–861` | ✅ 공칭 0.093 s(1스텝)로 재현 |
+| 6 | 표적 인식 시점 | 반경 7 m 진입 즉시 | 진입 후 검출 지연 U[0.076, 0.110] s 경과 뒤(10 Hz에서 71%는 1스텝, 29%는 2스텝 뒤) | `drone_airdrop_env.py:585`, `task_env.py:859–861` | ✅ 공칭 0.093 s(1스텝)로 재현 |
 | 7 | 잔차 모델 | GRU 26 → 64 → 2 | RMR(누적 평균 10 + 속도 변화 2 → MLP). 누적은 handoff에서 초기화 | `play.py:453–505`, `math_utils.py:356–380`, `_fit_sl_residual.py:208` | ✅ `RMRResidual` 추가, GRU는 선택 |
 | 8 | 미션 노드 에피소드 제한 시간 | 30 s | 20 s | `task_env.py:581` | ✅ |
-| 9 | 정책 구간의 yaw | PX4에 yaw = NaN, yaw 속도만 | handoff 방위 유지(P 2.8) + yaw 속도 앞먹임 | `drone_bombard_env.py:1743–1750`, `task_env.py:980` | ✅ `drone_controller`가 `/drone/cmd/yaw`를 받은 뒤에는 속도 모드에서도 yaw 설정값 유지. **비행 미확인** |
+| 9 | 정책 구간의 yaw | PX4에 yaw = NaN, yaw 속도만 | handoff 방위 유지(P 2.8) + yaw 속도 앞먹임 | `drone_airdrop_env.py:1743–1750`, `task_env.py:980` | ✅ `drone_controller`가 `/drone/cmd/yaw`를 받은 뒤에는 속도 모드에서도 yaw 설정값 유지. **비행 미확인** |
 | 10 | handoff 고도·속도·거리(시험 환경, 노드 기본값) | 고도 9–11 m | 고도 6–8 m, 속도 2–6 m/s, 거리 18–22 m, 방위 ±30°, 측방 ±3 m | `task_env.py:77–101` | ✅ 시험 환경 6.5–7.5 m, 노드 기본 7 m |
-| — | 행동 스케일 4/3/3/1, rate limit 0.2, LPF α 0.4(20 Hz) | 같음 | 같음 | `drone_bombard_env.py:117–124` | 변경 없음 |
+| — | 행동 스케일 4/3/3/1, rate limit 0.2, LPF α 0.4(20 Hz) | 같음 | 같음 | `drone_airdrop_env.py:117–124` | 변경 없음 |
 | — | 게이트 반경 1.5, 고도 상한 8, 속도 5, 기울기 0.35, 각속도 4.0 | 같음 | 같음 | `task_env.py:124–137` | 변경 없음 |
 | — | 인식 반경 7 m | 같음 | 같음 | `task_env.py:264` | 변경 없음 |
-| — | 장착 −0.14, 착지면 0 + 0.10, 예측기 항력 0.07, g 9.81 | 같음 | 같음 | `drone_bombard_env.py:748–760`, `:463`, `:449` | 변경 없음 |
+| — | 장착 −0.14, 착지면 0 + 0.10, 예측기 항력 0.07, g 9.81 | 같음 | 같음 | `drone_airdrop_env.py:748–760`, `:463`, `:449` | 변경 없음 |
 | — | 잔차 주입: `clip(d / 2.0, ±1) × 2.0`, 계수 1, 평활 없음 | 같음(±2 m) | 같음(`--sl_residual`만 사용, `--sl_ema` 1.0·`--sl_gain` 1.0) | `play.py:604`, `:867`; `_a9_cross.sh:12` | 변경 없음 |
 | — | 관측 26채널의 배치·스케일, 최초 교차 규칙(`d ≥ d_prev`, 초기 ∞), handoff 시 `prev_action = clip(순항 속도/스케일)` | 같음 | 같음 | `task_env.py:851–915`, `:840`, `:1006–1013` | 변경 없음 |
 | — | 드롭 의도 임계 `action[4] > 0.5` | 같음 | 같음 | `task_env.py:779` | 변경 없음 |
@@ -78,7 +78,7 @@ T0 고도 5.3 m·속도 0.57 m/s, T2 고도 5.3 m·속도 1.0 m/s, L0·RMR·GRU 
 ## 4. Gazebo 측 대조 (`gazebo_models/x500_drop`, `px4_airframes/4020_gz_x500_drop`)
 | 항목 | Gazebo 이전 값 | Isaac 현재 값 | 출처 | 조치 |
 |---|---|---|---|---|
-| 기체 질량(화물 제외) | 2.066 kg (`model.sdf` base 2.0 + 로터 4 × 0.016 + 2 g) | 1.7955 kg | `drone_bombard_env.py:261` | ✅ base 1.7292 kg → 합 1.7955 kg |
+| 기체 질량(화물 제외) | 2.066 kg (`model.sdf` base 2.0 + 로터 4 × 0.016 + 2 g) | 1.7955 kg | `drone_airdrop_env.py:261` | ✅ base 1.7292 kg → 합 1.7955 kg |
 | 관성 | base (0.0217, 0.0217, 0.040) + 로터 | (0.020, 0.020, 0.025) (추정값) | `:263` | ✅ base (0.0181, 0.0181, 0.0217) → 로터 포함 합이 Isaac 값 |
 | 로터 팔 | ±0.174 m (대각 0.246 m), PX4 `CA_ROTOR*` 0.13/0.22·0.13/0.20 | 0.225 m | `:278` | ✅ 모델·`CA_ROTOR*` 모두 ±0.159 m |
 | 최대 추력 | 1116 rad/s → 42.6 N (T/W 2.0 @ 2.17 kg) | 38.9 N (T/W 2.09 @ 1.8955 kg) | `:273`, 학습 로그 | ✅ 1066 rad/s, `SIM_GZ_EC_MAX` 1066 |
@@ -86,7 +86,7 @@ T0 고도 5.3 m·속도 0.57 m/s, T2 고도 5.3 m·속도 1.0 m/s, L0·RMR·GRU 
 | 하강 속도 한계 | `MPC_Z_VEL_MAX_DN` 3.0 | 1.5 m/s | `:120` | ✅ 1.5 |
 | 요 모멘트 계수, 기체 항력, 기울기 한계, 화물(0.1 kg, Ø10 × 6 cm, 항력 0.005, 장착 −0.14 m) | 0.016, 0.06, 35°, 같음 | 같음 | `:279`, `:734`, `:277`, `:744–748` | 변경 없음 |
 | 속도 PID, `MPC_THR_MIN` 0.12, `MPC_THR_XY_MARG` 0.3, `MC_YAW_P` 2.8, 각속도 한계 220°/s | PX4 기본값 | 같은 값 | `:528–533`, `:514`, `:188` | 변경 없음(기본값 유지) |
-| **추력 곡선** | 추력 ∝ (ESC 명령)², `THR_MDL_FAC` 0, `MPC_THR_HOVER` 0.50, `SIM_GZ_EC_MIN` 150 | 추력이 명령에 선형, 호버 0.478 | `math_utils.py:890–933`, `drone_bombard_env.py:1667` | ❓ **결정 필요** (아래 §6-1) |
+| **추력 곡선** | 추력 ∝ (ESC 명령)², `THR_MDL_FAC` 0, `MPC_THR_HOVER` 0.50, `SIM_GZ_EC_MIN` 150 | 추력이 명령에 선형, 호버 0.478 | `math_utils.py:890–933`, `drone_airdrop_env.py:1667` | ❓ **결정 필요** (아래 §6-1) |
 | **자세·각속도 이득** | PX4 기본(`MC_ROLL_P` 6.5, `MC_ROLLRATE_P` 0.15) | 자세 P 4.5, 각속도 P는 보정값의 12/18 | `:515–516` | ❓ **결정 필요** (§6-2) |
 | 투하 기구 지연 | DetachableJoint 즉시 분리 | 공칭 0.0813 s(실측 분포 재표집) | `:385`, `:411` | 노드가 0.0813 s 뒤 분리(고정값, 분포 없음) |
 | 바람 | `/ocean_current` 한 번 발행하는 **일정풍** | 평균풍 0–6 m/s + Dryden 돌풍 | `:423–433` | ❓ 돌풍 미재현 (§6-3) |
@@ -117,10 +117,10 @@ docker cp ros2_ws/src/drop_policy isaac-verify:/tmp/dp_test
 docker exec isaac-verify bash -c 'cd /tmp/dp_test && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /workspace/isaaclab/_isaac_sim/python.sh -m pytest test/test_policy_core.py -q -p no:cacheprovider'
 
 # 1) 연기 시험: 1 에피소드 (컨테이너 시작 → airframe 복사 → 빌드 → 테스트 → 실행 → 집계)
-cd /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws/src/drop_policy/scripts
+cd /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws/src/drop_policy/scripts
 REPS=1 ARMS=L0 bash run_sitl_matrix.sh --only S1_straight
 
-# 2) 전체 행렬: 6 환경 × 5회 × {T0, T2, L0, RMR} = 120 에피소드, 결과는 /opt/drone-bombard/gz_eval_exp062
+# 2) 전체 행렬: 6 환경 × 5회 × {T0, T2, L0, RMR} = 120 에피소드, 결과는 /opt/drone-airdrop/gz_eval_exp062
 bash run_sitl_matrix.sh
 ```
 컨테이너 안에서 직접 실행하는 명령은 패키지 README에 있다. 결과 JSON(에피소드당 하나)에는 착지 오차(`impact_err`), 투하 판정 시점의 속도·고도·수직 속도

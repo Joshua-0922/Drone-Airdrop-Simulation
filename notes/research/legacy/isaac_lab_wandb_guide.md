@@ -12,11 +12,11 @@ type: research
 > 와는 **완전히 다른 메트릭 네임스페이스**다 — 두 브랜치 대시보드를 섞어 보지 말 것.
 >
 > ✅ **부분 검증됨 (2026-07-03, 커밋 `5a6a71b`):** 256-env·20-iteration dry-run이 이
-> 박스에서 실제로 돌아 **WandB 프로젝트 `drone-bombard-isaac`에 로깅 확인**됐다 — reward
+> 박스에서 실제로 돌아 **WandB 프로젝트 `drone-airdrop-isaac`에 로깅 확인**됐다 — reward
 > −74.98→+28.65, ep_len 2.2→~100, `Episode_Metric/d_xy_min` 0.747(성공 반경 도달)까지
 > 관찰됨. 아래 §2-4(`Episode_*`)는 이 dry-run으로 **키 이름·동작 모두 실증**됐다. §5(rsl_rl
 > 표준 `Train/*`·`Loss/*`)는 여전히 관례 기준 추정 — 그 dry-run의 실제 wandb run(프로젝트
-> `drone-bombard-isaac`, 커밋 시점 기준 가장 이른 run)을 열어 정확한 스펠링을 대조하고 이
+> `drone-airdrop-isaac`, 커밋 시점 기준 가장 이른 run)을 열어 정확한 스펠링을 대조하고 이
 > 문서를 갱신할 것. **2048-env 본 학습(3000 iteration) 규모의 곡선은 아직 없다** — 위 숫자는
 > 20 iteration짜리 dry-run 기준이니 절대값을 본 학습 기준치로 쓰지 말 것(경향 확인용).
 
@@ -26,7 +26,7 @@ type: research
 
 | 그룹 | 소스 | 확실성 |
 |---|---|---|
-| `Episode_Termination/*`, `Episode_Reward/*`, `Episode_Metric/*`, `Episode_Diag/*` | `drone_bombard_env.py`의 `self.extras["log"][...]` (§§2-4) | ✅ 코드 리터럴 + 2026-07-03 256-env dry-run으로 실증 |
+| `Episode_Termination/*`, `Episode_Reward/*`, `Episode_Metric/*`, `Episode_Diag/*` | `drone_airdrop_env.py`의 `self.extras["log"][...]` (§§2-4) | ✅ 코드 리터럴 + 2026-07-03 256-env dry-run으로 실증 |
 | `Train/*`, `Loss/*`, `Policy/*`, `Perf/*` | rsl_rl `OnPolicyRunner` 표준 로깅(§5) | ⚠️ rsl_rl 버전 관례 — 위 dry-run의 실제 wandb run에서 정확한 키 이름 대조 필요(아직 미대조) |
 
 ---

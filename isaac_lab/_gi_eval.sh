@@ -6,8 +6,8 @@
 #   sl_P  : seed-2 policy, regressor fitted on the seed-1 policy  <- THE test
 #   sl_GI : seed-1 policy, same regressor                         <- in-policy control
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
-CK2=/tmp/l0_s2/logs/drone_bombard_ppo/2026-08-30_09-57-12_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK2=/tmp/l0_s2/logs/drone_airdrop_ppo/2026-08-30_09-57-12_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 cd /tmp/rebuild
 SEEDS="3000 4000 5000"

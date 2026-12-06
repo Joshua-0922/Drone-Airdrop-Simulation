@@ -298,7 +298,7 @@ type: index
 
 | 파일 | 내용 | 날짜 | 상태 |
 |---|---|---|---|
-| [[Environment/README]] | GCP VM 완전 복구 가이드 — Drone Bombard 환경 |  |  |
+| [[Environment/README]] | GCP VM 완전 복구 가이드 — Drone Airdrop 환경 |  |  |
 | [[Environment/vm_access_guide_junsang]] | L4 VM 접속 가이드 (Isaac 학습용) — 팀원용 | 2026-07-23 | active |
 
 ---

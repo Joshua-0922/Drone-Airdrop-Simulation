@@ -17,7 +17,7 @@ wandb_run: none
 - 체인: `ros2_ws/src/drop_policy/scripts/run_drag_mismatch_finetune.sh`(호스트에서 실행; 데이터 수집 → Isaac 컨테이너에서 `_gz_finetune.py` → `_export_deploy.py` → 평가).
 - 미세조정 데이터: 무작위 시나리오 100개(seed 7) L0 단독, 100 / 100 착지. 앞 20 / 50 / 100회 사용, Adam 1e-4·전체 배치 100 스텝, 출발 = Isaac RMR(`/tmp/abl9/fit/s1/mlp_gi.pt`).
 - 평가: 무작위 시나리오 50개(seed 8) × {L0, Isaac RMR, 미세조정 20 / 50 / 100회}, 각 1회, 250 / 250 착지. 부트스트랩은 시나리오 단위 짝 재표집 5000회.
-- 결과: 호스트 `/opt/drone-bombard/gzd_data`, `gzd_ft`, `gzd_rand_{L0,RMR,ft20,ft50,ft100}`, 로그 `gz_drag_chain.log`.
+- 결과: 호스트 `/opt/drone-airdrop/gzd_data`, `gzd_ft`, `gzd_rand_{L0,RMR,ft20,ft50,ft100}`, 로그 `gz_drag_chain.log`.
 
 ## 결과 1 — 미세조정 데이터에서의 오프라인 예측
 | 항목 | 항력 불일치 | 항력 정합(exp_063) |

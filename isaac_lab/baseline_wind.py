@@ -51,14 +51,14 @@ import os
 import torch
 
 try:
-    from drone_bombard.math_utils import integrate_payload_impact
+    from drone_airdrop.math_utils import integrate_payload_impact
 except ImportError:
     # Outside a running Isaac app (the offline ``--fit`` entry point) the package
     # __init__ cannot import isaaclab; math_utils itself is pure torch.
     import importlib.util as _ilu
     _spec = _ilu.spec_from_file_location(
         "_bw_math_utils", os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       "drone_bombard", "math_utils.py"))
+                                       "drone_airdrop", "math_utils.py"))
     _mu = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_mu)
     integrate_payload_impact = _mu.integrate_payload_impact
@@ -203,7 +203,7 @@ class WindEstimator:
 def wind_ccip_impact(cfg, pos_xy, vel_xy, alt, vz, wind_xy) -> torch.Tensor:
     """Impact point under the payload ODE with a GIVEN wind, nominal ballistic
     coefficient and nominal release latency. Term for term the computation in
-    ``DroneBombardEnv.oracle_impact_residual(wind_only=True)``, with the wind as
+    ``DroneAirdropEnv.oracle_impact_residual(wind_only=True)``, with the wind as
     an argument instead of the env's true one."""
     tau = float(cfg.model_err.release_delay_mean)
     bc = torch.full_like(alt, cfg.payload_phys_drag_k / cfg.payload_phys_mass)

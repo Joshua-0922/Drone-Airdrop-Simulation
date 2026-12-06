@@ -11,7 +11,7 @@ wandb_run: "없음 (평가·오프라인 분석; L0 = exp_049 seed 1 model_1000,
 > **한 줄.** exp_049 L0(seed 1, `model_1000`)에 기존 방식 그대로 잔차를 넣으면 나빠진다 — 참 바람 오라클(전량 보정)조차 DR 1.0 CEP50 0.320 → 0.416 m. 원인은 **L0가 투하 순간 조준을 표류의 약 45%만큼 이미 옮겨 놓기 때문**(예전 P 제어 L0는 0%)이고, 전량 라벨은 과보정이다. 오라클을 25–50%만 넣으면 CEP50 −12%, CEP90 −23%, succ@0.5 +9 pp. 잔차 방식은 유효하지만 라벨을 "L0가 남긴 오차"로 바꿔야 한다.
 
 ## 설정
-- L0: `/tmp/l0_s2r7/logs/drone_bombard_ppo/*_s1/model_1000.pt` ([[experiments/exp_049_l0_s2r7_std_fix_3seed]]). L0 단독 기준 `/tmp/l0_s2r7/eval_i1000/`.
+- L0: `/tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s1/model_1000.pt` ([[experiments/exp_049_l0_s2r7_std_fix_3seed]]). L0 단독 기준 `/tmp/l0_s2r7/eval_i1000/`.
 - 파이프라인 `isaac_lab/_grus_s2r.sh`(덤프 DR 1.0 → `_fit_sl_seq.py` → 주입 평가, [[research/l1_sl_pipeline]]), 축소판 150 에피소드 × 2 덤프. 산출물 `/tmp/grus_dry/s1/`.
 - 오라클 `--oracle_residual_wind_only --oracle_ema 0.3`, 신규 `--oracle_gain G`(보정 비율). 결과 `/tmp/grus_dry/gain/`.
 - 평가: DR 1.0, 18–22 m, 시드 3000/4000/5000 × 200 (600 ep, L0와 쌍).

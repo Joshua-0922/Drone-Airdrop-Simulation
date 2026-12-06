@@ -43,7 +43,7 @@ status: active
 
 - 두 원인 중 무엇이 지배적인지, 혹은 둘 다인지는 **evaluate.py 재실행(outcome breakdown) 없이는 확정 불가**. 실패가 대부분 `stagnation`이면 원인 1이 지배적, `timeout`/불규칙 패턴이 섞여 있으면 원인 2(학습 불연속)도 유의미하게 기여했을 가능성.
 
-### ⚠️ 새로 발견 — `drone-bombard-harmonic` 컨테이너 GPU 드라이버 불일치로 인프라 자체가 죽어 있음
+### ⚠️ 새로 발견 — `drone-airdrop-harmonic` 컨테이너 GPU 드라이버 불일치로 인프라 자체가 죽어 있음
 
 **진단 확정 위해 `evaluate.py --model rl_checkpoints/sac_drop_310000_steps.zip --episodes 20 --config hyperparams_v13.yaml`를 실행했으나, 인프라가 PX4 position data를 못 받아 CRUISE timeout → full restart ×3 → forced reset을 반복(v15 학습 때와 동일한 reset-recursion 패턴).** 원인 규명:
 
@@ -68,13 +68,13 @@ status: active
 | v15(310K) 훈련된 에이전트가 X마커에 도달 못 함 | ❌ 미해결(원인 후보 2건 규명, 확정 전) | 원인 1: `w_vel`(근접 속도 댐핑)이 v14 stagnation 구간(0.5–1.2m)을 재타격. 원인 2: 반복 crash-resume에서 replay buffer 초기화로 학습 불연속. 확정 필요 |
 | v15 310K 체크포인트 정식 eval 누락 | ⚠️ open | exp_011의 "다음 확인" 항목이 preempt 후 한 번도 실행 안 됨 |
 | supervisor resume가 replay buffer 안 지킴 | ⚠️ open (설계상 한계) | `run_train_supervised.sh`가 `--resume`으로 가중치만 복원 — 향후 crash-resume 안정성 위해 buffer도 저장/복원 고려 |
-| **`drone-bombard-harmonic` 컨테이너 GPU 드라이버 불일치로 gz sim 기동 불가** | ❌ 미해결 (사용자가 직접 처리 예정) | 호스트 드라이버 580 vs 컨테이너 NVML/CUDA lib 535(Isaac Lab 업그레이드 여파). `evaluate.py` 실행 시도가 v15 학습과 동일한 reset-recursion 패턴으로 실패 → **v15의 310K 정지는 계획된 eval-stop이 아니라 이 드라이버 업그레이드에 의한 강제 중단이었음**(정정). 이게 풀리기 전엔 원인 1/2 확정도, 어떤 Gazebo 기반 학습/eval도 불가 |
+| **`drone-airdrop-harmonic` 컨테이너 GPU 드라이버 불일치로 gz sim 기동 불가** | ❌ 미해결 (사용자가 직접 처리 예정) | 호스트 드라이버 580 vs 컨테이너 NVML/CUDA lib 535(Isaac Lab 업그레이드 여파). `evaluate.py` 실행 시도가 v15 학습과 동일한 reset-recursion 패턴으로 실패 → **v15의 310K 정지는 계획된 eval-stop이 아니라 이 드라이버 업그레이드에 의한 강제 중단이었음**(정정). 이게 풀리기 전엔 원인 1/2 확정도, 어떤 Gazebo 기반 학습/eval도 불가 |
 
 ---
 
 ## 내일 할 일 — 다음 학습 개선을 위한 변경 제안 (우선순위 순)
 
-0. **[ ] (차단 이슈, 최우선) `drone-bombard-harmonic` 컨테이너 GPU 드라이버/CUDA 정합** — 사용자가 직접 처리. 호스트 드라이버 580에 맞게 컨테이너 NVML/CUDA userspace lib 갱신하거나 Isaac 트랙과 GPU/드라이버 사용 조율. 이게 끝나야 아래 1번(eval)이 실행 가능.
+0. **[ ] (차단 이슈, 최우선) `drone-airdrop-harmonic` 컨테이너 GPU 드라이버/CUDA 정합** — 사용자가 직접 처리. 호스트 드라이버 580에 맞게 컨테이너 NVML/CUDA userspace lib 갱신하거나 Isaac 트랙과 GPU/드라이버 사용 조율. 이게 끝나야 아래 1번(eval)이 실행 가능.
 
 1. **[ ] 진단 확정: v15 310K(또는 preempt) 체크포인트로 `evaluate.py` 20+ep 재실행**
    - outcome breakdown(success/stagnation/timeout) + closest d_xy 분포 확인.

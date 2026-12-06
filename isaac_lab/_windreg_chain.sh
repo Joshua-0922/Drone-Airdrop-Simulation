@@ -9,9 +9,9 @@ R=${R:-~/yoonho_ws/isaac_verify_restore}; WFIT=${WFIT:-$R/out/windreg/fit}
 O=$1; SEEDS=$2; ARMS=$3; mkdir -p $O
 cd "$(dirname "$0")"
 ck() { case $1 in
-  s1) echo $(ls -d $R/tmp/l0_s2r7/logs/drone_bombard_ppo/*_s1)/model_1000.pt;;
-  s2) echo $(ls -d $R/tmp/l0_s2r7/logs/drone_bombard_ppo/*_s2)/model_1000.pt;;
-  s4) echo $(ls -d $R/tmp/l0_s2r7b/logs/drone_bombard_ppo/*_s4)/model_final.pt;; esac; }
+  s1) echo $(ls -d $R/tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s1)/model_1000.pt;;
+  s2) echo $(ls -d $R/tmp/l0_s2r7/logs/drone_airdrop_ppo/*_s2)/model_1000.pt;;
+  s4) echo $(ls -d $R/tmp/l0_s2r7b/logs/drone_airdrop_ppo/*_s4)/model_final.pt;; esac; }
 for S in $SEEDS; do for T in s1 s2 s4; do for A in $ARMS; do
   f=$O/${A}_${T}_s$S.json; [ -s $f ] && continue
   case $A in

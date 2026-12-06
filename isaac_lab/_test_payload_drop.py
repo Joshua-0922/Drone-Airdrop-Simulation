@@ -11,7 +11,7 @@ Checks, in order:
               drag/wind-free, so they must agree to ~cm for a hover drop).
 
 Run inside the isaac-lab container:
-  ./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/_test_payload_drop.py --headless
+  ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/_test_payload_drop.py --headless
 """
 
 import argparse
@@ -27,16 +27,16 @@ simulation_app = app_launcher.app
 import torch  # noqa: E402
 import gymnasium as gym  # noqa: E402
 
-import drone_bombard  # noqa: F401,E402
-from drone_bombard.drone_bombard_env import DroneBombardEnvCfg  # noqa: E402
-from drone_bombard.math_utils import predict_impact_nominal  # noqa: E402
+import drone_airdrop  # noqa: F401,E402
+from drone_airdrop.drone_airdrop_env import DroneAirdropEnvCfg  # noqa: E402
+from drone_airdrop.math_utils import predict_impact_nominal  # noqa: E402
 
 
 def main():
-    cfg = DroneBombardEnvCfg()
+    cfg = DroneAirdropEnvCfg()
     cfg.scene.num_envs = 8
     cfg.sim.device = "cuda:0"
-    env = gym.make("Isaac-DroneBombard-Direct-v0", cfg=cfg).unwrapped
+    env = gym.make("Isaac-DroneAirdrop-Direct-v0", cfg=cfg).unwrapped
     env.reset()
     N = env.num_envs
     zero = torch.zeros(N, 6, device=env.device)

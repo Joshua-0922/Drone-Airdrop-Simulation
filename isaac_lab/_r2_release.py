@@ -1,6 +1,6 @@
 # release-time R2 of GRU vs hand-feature MLP on the same dumps, and how well each prediction tracks the true wind
 import sys, numpy as np, torch, importlib.util
-spec = importlib.util.spec_from_file_location("mu", "/tmp/rebuild/drone_bombard/math_utils.py"); mu = importlib.util.module_from_spec(spec); spec.loader.exec_module(mu)
+spec = importlib.util.spec_from_file_location("mu", "/tmp/rebuild/drone_airdrop/math_utils.py"); mu = importlib.util.module_from_spec(spec); spec.loader.exec_module(mu)
 def r2(p, y): return 1 - ((p - y) ** 2).sum() / ((y - y.mean(0)) ** 2).sum()
 for t in ("s1", "s2", "s4"):
     g = torch.jit.load(f"/tmp/grus8/{t}/res_gru_S.pt").eval(); m = torch.jit.load(f"/tmp/abl9/fit/{t}/mlp_gi.pt").eval()

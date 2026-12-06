@@ -76,4 +76,4 @@ status: complete
 ## 관련 노트
 
 - `junsang` 브랜치 작업
-- 프로젝트: `/opt/drone-bombard/Drone-Bombard-Simulation`
+- 프로젝트: `/opt/drone-airdrop/Drone-Airdrop-Simulation`

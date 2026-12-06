@@ -1,7 +1,7 @@
-"""Unit tests for drone_bombard/residual_actor.py (L1-RL: frozen nominal + residual trunk).
+"""Unit tests for drone_airdrop/residual_actor.py (L1-RL: frozen nominal + residual trunk).
 
 Runs WITHOUT isaaclab / rsl_rl: the module is pure torch and is loaded by file
-path so ``drone_bombard/__init__.py`` (which imports isaaclab) is never touched.
+path so ``drone_airdrop/__init__.py`` (which imports isaaclab) is never touched.
 
 What is checked, and why it matters for the L1-RL vs L1-SL comparison:
   * zero-init -> iteration 0 IS the nominal policy (delta = 0)
@@ -23,7 +23,7 @@ import torch.nn as nn
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
-    "residual_actor", os.path.join(_HERE, "..", "drone_bombard", "residual_actor.py"))
+    "residual_actor", os.path.join(_HERE, "..", "drone_airdrop", "residual_actor.py"))
 ra = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ra)
 

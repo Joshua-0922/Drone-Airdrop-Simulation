@@ -1,5 +1,5 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 — 2026-05-23
+ Drone-Airdrop-Simulation 작업 정리 — 2026-05-23
  세션 기간 : 2026-05-22 후반 ~ 2026-05-23
  직전 노트 : meeting_notes_2026-05-22.txt
  핵심 변화 : 200k v2/v3 연속 실패 → 근본 설계 점검 → Tier 1 (P1~P11) 16 항목
@@ -293,7 +293,7 @@ train_sac.py callback 변경 :
 
 시작 명령 (사용자 직접 실행) :
   tmux new -s train
-  docker exec -it drone-bombard-harmonic bash
+  docker exec -it drone-airdrop-harmonic bash
   # 안에서:
   source /opt/ros/humble/setup.bash
   source /workspace/ros2_ws/install/setup.bash
@@ -447,10 +447,10 @@ Branch :  jekyun_v2 (local) = origin/jekyun_v2 (commit 46bdb17) + Tier 1 변경
 
 ─── 4-1. 호스트 측 문서 (5/23 후반 폴더 정리 후 위치) ─────────────────────────
 
-[NOTE] 본 노트 작성 후 (5/23 후반) /home/juns/Drone-Bombard-Simulation/local/
+[NOTE] 본 노트 작성 후 (5/23 후반) /home/juns/Drone-Airdrop-Simulation/local/
 폴더 신설 + 모든 문서 이동. 아래는 현재 위치 (이전 모두 /home/juns/ 직속이었음).
 
-루트 (`/home/juns/Drone-Bombard-Simulation/local/`) :
+루트 (`/home/juns/Drone-Airdrop-Simulation/local/`) :
   README.md                       (전체 가이드 + 빠른 시작)
   design_review_2026-05-23.md     (753 줄, 9 회차 검토)
   parameter_log.md                (parameter history, entry #12)
@@ -473,10 +473,10 @@ evals/ (evaluate 결과 누적) :
   n1b_v2_200k_2026-05-22/  (junsang N1=B v2 evaluate — 학습 실패 증거물)
 
 backups/ (큰 snapshot) :
-  backup_2026-05-20_drone-bombard/    (27MB)
+  backup_2026-05-20_drone-airdrop/    (27MB)
   backup_pre_pull_2026-05-22/         (4.7GB, 8 카테고리 — repo/wandb/
     rl_checkpoints/install/docs/eval_results/memory/scripts +
-    local_dronebombard_simulation_2026-05-23/ + memory_2026-05-23/)
+    local_droneairdrop_simulation_2026-05-23/ + memory_2026-05-23/)
 
 archive/ (완료된 plan + 옛 가이드) :
   branch_pull_plan_2026-05-22.txt
@@ -489,7 +489,7 @@ archive/ (완료된 plan + 옛 가이드) :
 
 외부 (이동 안 한 것) :
   /home/juns/Downloads/N1_drop_sparse_AB방안.md  (원본 그대로)
-  /home/juns/Drone-Bombard-Simulation/           (코드 git repo)
+  /home/juns/Drone-Airdrop-Simulation/           (코드 git repo)
 
 
 ─── 4-2. 컨테이너 측 archive ──────────────────────────────────────────────────
@@ -507,7 +507,7 @@ archive/ (완료된 plan + 옛 가이드) :
 ─── 4-3. WandB run history ────────────────────────────────────────────────────
 
 team : nayoonho0922-seoul-national-university
-project : drone-bombard-sac
+project : drone-airdrop-sac
 
 진행 history :
   pwkujvev (2026-05-20)  — 10k smoke (H1+H2+H3+M1+M2)
@@ -635,8 +635,8 @@ x축 자동 매핑 (wandb.define_metric — main 함수의 wandb.init() 직후) 
   src 18 새 키 / install 0 매치 → Phase 1 학습 영향 0 ✓
 
 Phase 2 진입 시 적용 명령 :
-  docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
-    drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
+  docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
+    drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
 
 관련 문서 :
   parameter_log.md entry #13

@@ -20,7 +20,7 @@ type: research
 
 ## 1. 무엇이 틀렸나
 
-`isaac_lab/drone_bombard/math_utils.py`
+`isaac_lab/drone_airdrop/math_utils.py`
 
 ```python
 # BEFORE (2026-08-23 이전)
@@ -39,7 +39,7 @@ $v_z\approx0$이 참이었다.
 
 | 시점 | 사건 | 결과 |
 |---|---|---|
-| v16 (exp_019) | 물리 페이로드(RigidObject) 도입 | 페이로드가 `write_root_pose_to_sim`으로 드론의 **실제 선속도를 상속**받아 분리됨 (`drone_bombard_env.py:962`) |
+| v16 (exp_019) | 물리 페이로드(RigidObject) 도입 | 페이로드가 `write_root_pose_to_sim`으로 드론의 **실제 선속도를 상속**받아 분리됨 (`drone_airdrop_env.py:962`) |
 | v19 | 릴리즈 엔벨로프가 `release_max_vz = 3.0` 허용 | $v_z\neq0$ 릴리즈가 정상 경로가 됨 |
 | — | 예측기는 그대로 $v_z=0$ 가정 | **체계적 오차 발생** |
 

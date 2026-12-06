@@ -16,7 +16,7 @@ type: reference
 τ = ∞(코드에서는 `wind_tau_s = 0`)이면 에피소드 내내 한 값(학습 조건), τ = 3 s면 약 3초 뒤 상관이 37%로 떨어진다.
 낙하 시간(약 0.85 s)보다 짧으면 놓는 순간의 바람으로 착지를 맞힐 수 없다(오라클도 짐). 저고도 10 m·풍속 5 m/s의 실제 수평 돌풍은 τ ≈ 13 s.
 
-## 1. 바람 모델 — `isaac_lab/drone_bombard/drone_bombard_env.py`
+## 1. 바람 모델 — `isaac_lab/drone_airdrop/drone_airdrop_env.py`
 
 | 무엇 | 위치 | 모델 |
 |---|---|---|
@@ -32,18 +32,18 @@ type: reference
 | 무엇 | 위치 |
 |---|---|
 | 학습 스크립트 | `isaac_lab/train.py` (`main` L457, rsl_rl `OnPolicyRunner` L583). 명령: `train.py --task_env --no_residual --dr_scale 1.5 --num_envs 2048 --max_iterations 1000` |
-| PPO 하이퍼파라미터 | `isaac_lab/drone_bombard/agents/rsl_rl_ppo_cfg.py` L18 (`num_steps_per_env` 96, actor/critic [256,256] ELU, lr 3e-4 adaptive, entropy 0.005) |
-| 환경(MDP) | `isaac_lab/drone_bombard/task_env.py`: 관측 `_get_observations` L832, 보상 `_get_rewards` L1089, 릴리즈 게이트 `_resolve_release` L794, 착탄점 예측 `_ccip` L695 |
+| PPO 하이퍼파라미터 | `isaac_lab/drone_airdrop/agents/rsl_rl_ppo_cfg.py` L18 (`num_steps_per_env` 96, actor/critic [256,256] ELU, lr 3e-4 adaptive, entropy 0.005) |
+| 환경(MDP) | `isaac_lab/drone_airdrop/task_env.py`: 관측 `_get_observations` L832, 보상 `_get_rewards` L1089, 릴리즈 게이트 `_resolve_release` L794, 착탄점 예측 `_ccip` L695 |
 | 보상 상수 | `task_env.py` `TaskRewardCfg` (L263~) — 설명은 [[research/reward_design]] |
-| 잔차 RL(불채택, ablation 기록용) | `train.py --residual_net`, `drone_bombard/residual_actor.py`, `_l1rl_pilot.sh` — [[experiments/exp_032_icpj8p4r_l1rl_zero_pilot]] |
-| 체크포인트 | 컨테이너 `/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt` (seed 1) |
+| 잔차 RL(불채택, ablation 기록용) | `train.py --residual_net`, `drone_airdrop/residual_actor.py`, `_l1rl_pilot.sh` — [[experiments/exp_032_icpj8p4r_l1rl_zero_pilot]] |
+| 체크포인트 | 컨테이너 `/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt` (seed 1) |
 
 ## 3. 지도학습 — 잔차 GRU (본 방법 GRU-S)
 
 | 단계 | 위치 |
 |---|---|
 | ① 데이터 수집 | `play.py --dump_sl` (`_sl_row`/`_sl_save`, L510 부근): 동결 L0 비행, 스텝마다 관측 26 + 정답 드리프트 2 + 원 상태 |
-| ① 정답 정의 | `drone_bombard_env.py` `oracle_impact_residual(wind_only=True)` L1242 → `math_utils.integrate_payload_impact` L167 (낙하 ODE 적분) |
+| ① 정답 정의 | `drone_airdrop_env.py` `oracle_impact_residual(wind_only=True)` L1242 → `math_utils.integrate_payload_impact` L167 (낙하 ODE 적분) |
 | ③ 학습 | `isaac_lab/_fit_sl_seq.py`: `Filter`(GRU 26→64→2), `loss_fn`(MSE), `Exported`(GRUCell 한 스텝). **본 방법 명령:** `_fit_sl_seq.py v2_s1a.npz v2_s1b.npz --export res_gru_S.pt` (정상 데이터, MSE, 150 epoch). 같은 파일의 `--label realised`·`--nll --shrink`는 논문 미포함 변형(exp_035·036) |
 | ③ (구 방법, ablation) | `_fit_sl_residual.py`: 수제 누적 특징 + MLP 38→128→128→2 |
 | ⑤ 주입 | `play.py` `_SLResidual` L431 (recurrent 모듈이면 env별 hidden 유지) → `_ResidualEMA` L485 (`--sl_ema 0.3`, α 근거 exp_041) → 행동 채널 5:7 → `task_env._ccip` L695 (예측 착탄점 = 공식 + 2 m × 채널) |

@@ -21,15 +21,15 @@ def _load(name, path):
     return mod
 
 
-# ``baseline_wind`` does ``from drone_bombard.math_utils import ...``; importing
+# ``baseline_wind`` does ``from drone_airdrop.math_utils import ...``; importing
 # the real package pulls in isaaclab (see test_math.py's header). Load
 # math_utils by path, expose it under a stub package for the duration of the
 # import, then restore sys.modules so no other test sees the stub.
-mu = _load("math_utils", os.path.join(_HERE, "..", "drone_bombard", "math_utils.py"))
-_saved = {k: sys.modules.get(k) for k in ("drone_bombard", "drone_bombard.math_utils")}
-_pkg = types.ModuleType("drone_bombard")
+mu = _load("math_utils", os.path.join(_HERE, "..", "drone_airdrop", "math_utils.py"))
+_saved = {k: sys.modules.get(k) for k in ("drone_airdrop", "drone_airdrop.math_utils")}
+_pkg = types.ModuleType("drone_airdrop")
 _pkg.math_utils = mu
-sys.modules["drone_bombard"], sys.modules["drone_bombard.math_utils"] = _pkg, mu
+sys.modules["drone_airdrop"], sys.modules["drone_airdrop.math_utils"] = _pkg, mu
 try:
     bw = _load("baseline_wind", os.path.join(_HERE, "..", "baseline_wind.py"))
 finally:

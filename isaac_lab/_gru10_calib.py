@@ -13,7 +13,7 @@ Offline score = R2 / RMSE at the release frame on P's OTHER dump (v2_s1b.npz), w
 """
 import sys, numpy as np, torch, importlib.util
 
-spec = importlib.util.spec_from_file_location("mu", "/tmp/rebuild/drone_bombard/math_utils.py")
+spec = importlib.util.spec_from_file_location("mu", "/tmp/rebuild/drone_airdrop/math_utils.py")
 mu = importlib.util.module_from_spec(spec); spec.loader.exec_module(mu)
 OUT = sys.argv[1]
 SEEDS, NS = ("s1", "s2", "s4"), (10, 20, 40, 100)

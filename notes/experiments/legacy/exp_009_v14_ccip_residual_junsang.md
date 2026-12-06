@@ -11,7 +11,7 @@ owner: junsang
 
 > **목적:** DR(바람/드래그)로 nominal 탄도 예측과 실제 착탄이 어긋날 때, 정책이 **CCIP residual**로
 > 그 gap을 보정 학습하는지 검증. wind trap을 **바람을 obs로 제공(Stage A)** 해서 격리.
-> **출처:** branch `Issac_JS`, `DroneBombardV14Env/Cfg`, [[research/legacy/isaac_expansion_roadmap_junsang]]
+> **출처:** branch `Issac_JS`, `DroneAirdropV14Env/Cfg`, [[research/legacy/isaac_expansion_roadmap_junsang]]
 
 ---
 

@@ -4,7 +4,7 @@
 # (CEP90 0.464 -> 0.411, succ@0.5 86.50 -> 89.67%), so the paper's method and
 # its numbers disagree. DR 1.5 already exists in /tmp/sl_GI; this fills the rest.
 set -u
-CK1=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
+CK1=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt
 IL=/workspace/isaaclab/isaaclab.sh
 cd /tmp/rebuild
 SEEDS="3000 4000 5000"

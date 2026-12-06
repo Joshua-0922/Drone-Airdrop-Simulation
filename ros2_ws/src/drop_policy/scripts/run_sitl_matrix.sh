@@ -9,9 +9,9 @@
 #
 # Results stay in the container ($OUT) and are copied to $HOST_OUT; existing results are skipped (resume).
 set -eu
-C=drone-bombard-harmonic
+C=drone-airdrop-harmonic
 OUT=${OUT:-/tmp/gz_eval_exp062}; REPS=${REPS:-5}; ARMS=${ARMS:-T0,T2,L0,RMR}
-HOST_OUT=${HOST_OUT:-/opt/drone-bombard/gz_eval_exp062}
+HOST_OUT=${HOST_OUT:-/opt/drone-airdrop/gz_eval_exp062}
 docker start $C > /dev/null
 docker exec $C bash -c "
   set -e

@@ -43,9 +43,9 @@
 
 ```
 isaac_lab/                     현행 코드 전부
-├── drone_bombard/
+├── drone_airdrop/
 │   ├── task_env.py            현행 과제 환경 (관측 26, 행동 7, CCIP 예측, 릴리즈 게이트, 보상)
-│   ├── drone_bombard_env.py   기저 환경 (기체 물리, 속도 제어기, 바람·모델 오차 랜덤화, 화물 낙하)
+│   ├── drone_airdrop_env.py   기저 환경 (기체 물리, 속도 제어기, 바람·모델 오차 랜덤화, 화물 낙하)
 │   ├── math_utils.py          순수 torch 수식 (탄도 적분, CCIP, 보상, 게이트) — 단위테스트 대상
 │   └── agents/rsl_rl_ppo_cfg.py
 ├── train.py                   L0 PPO 학습
@@ -73,7 +73,7 @@ docker start isaac-verify
 docker cp isaac_lab/. isaac-verify:/tmp/rebuild/          # 편집 후 매번
 docker exec -it isaac-verify bash
 IL=/workspace/isaaclab/isaaclab.sh; cd /tmp/rebuild
-CK=/tmp/l0b/logs/drone_bombard_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt   # 본 L0 체크포인트
+CK=/tmp/l0b/logs/drone_airdrop_ppo/2026-08-30_03-50-27_task_dr1.5_nores/model_final.pt   # 본 L0 체크포인트
 
 # 단위테스트
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $IL -p -m pytest tests -p no:cacheprovider -q
@@ -96,7 +96,7 @@ $IL -p play.py --policy $CK --paired_eval --headless --episodes 200 --num_envs 2
 - GPU 드라이버 ≥ 580 (Isaac Sim 5.1 RTX 렌더러). 헤드리스 학습·평가는 GUI 없이 동작한다.
 - 이미지 빌드: `drone_drop_system/docker/Dockerfile`. 로컬에서는 기존 컨테이너 `isaac-verify`(이미지 `isaac-lab-local:580`)를 재사용한다.
 - 컨테이너 안 파이썬은 `isaaclab.sh -p`. 호스트 python3에는 torch가 없다.
-- 학습·평가 산출물은 컨테이너 `/tmp`에 있다. wandb 키는 호스트 `/opt/drone-bombard/.wandb.env`를 `--env-file`로 넘긴다.
+- 학습·평가 산출물은 컨테이너 `/tmp`에 있다. wandb 키는 호스트 `/opt/drone-airdrop/.wandb.env`를 `--env-file`로 넘긴다.
 
 ## 6. 문서 안내
 

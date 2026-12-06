@@ -58,7 +58,7 @@ T3는 "학습 잔차가 발견하려는 바로 그 보정"을 해석적으로 �
 
 ## 3. Table 1 (1차 실측)
 
-**프로토콜:** `Isaac-DroneBombard-V19-Direct-v0`(= 정책이 학습된 분포), **paired 200 ep**,
+**프로토콜:** `Isaac-DroneAirdrop-V19-Direct-v0`(= 정책이 학습된 분포), **paired 200 ep**,
 seed **1000**(학습 시드 42/43/44와 분리), num_envs 200, deterministic.
 성공 반경 1.0 m, 착탄은 **실제 물리 낙하**로 채점.
 
@@ -98,15 +98,15 @@ seed **1000**(학습 시드 42/43/44와 분리), num_envs 200, deterministic.
 
 ```bash
 # 학습 arm
-play.py --task Isaac-DroneBombard-V19-Direct-v0 --policy <ckpt> \
+play.py --task Isaac-DroneAirdrop-V19-Direct-v0 --policy <ckpt> \
         --episodes 200 --num_envs 200 --seed 1000 --paired_eval \
         --arm_name T5_ours_v19 --out-json /workspace/eval/T5_policy_v19.json
 # 규칙 arm (arm ∈ hover|ccip|argmin|oracle)
-baseline_drop.py --arm argmin --task Isaac-DroneBombard-V19-Direct-v0 \
+baseline_drop.py --arm argmin --task Isaac-DroneAirdrop-V19-Direct-v0 \
         --episodes 200 --num_envs 200 --seed 1000 --out-json /workspace/eval/argmin_v19.json
 ```
 
-산출물: 호스트 `/opt/drone-bombard/eval/p0/*.json` (arm별 meta + summary + **에피소드별 원자료**,
+산출물: 호스트 `/opt/drone-airdrop/eval/p0/*.json` (arm별 meta + summary + **에피소드별 원자료**,
 오프라인 paired 검정용).
 
 ## 5. 다음

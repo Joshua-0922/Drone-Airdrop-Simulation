@@ -158,7 +158,7 @@ DR 2.5(회귀기가 본 적 없는 조건)에서도 −32.9%.
 
 ### ⚠️ 바람은 에피소드당 상수다
 
-`drone_bombard_env.py:315` `wind_std` docstring:
+`drone_airdrop_env.py:315` `wind_std` docstring:
 > *"Sampled once per episode as N(0, wind_std*scale) and held constant for the whole episode"*
 
 **이것이 tilt 누적의 전제다** — 기동 성분은 에피소드에 걸쳐 상쇄되고 바람 성분은

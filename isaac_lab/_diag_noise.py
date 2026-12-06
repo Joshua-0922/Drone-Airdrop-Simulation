@@ -21,7 +21,7 @@ Masking: samples are dropped for envs with episode_length_buf < WARMUP (15)
 that terminated on that step (their deltas span the teleport).
 
 Run (inside isaac-verify container):
-  ./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/_diag_noise.py --headless
+  ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/_diag_noise.py --headless
 """
 
 import argparse
@@ -30,7 +30,7 @@ from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="Action-pipeline noise attenuation diagnostic.")
 parser.add_argument("--policy", type=str,
-                    default="/workspace/logs/isaac_lab/drone_bombard/drone_bombard_ppo/2026-07-03_15-15-30_exp013_v2_visionfix/model_final.pt")
+                    default="/workspace/logs/isaac_lab/drone_airdrop/drone_airdrop_ppo/2026-07-03_15-15-30_exp013_v2_visionfix/model_final.pt")
 parser.add_argument("--num_envs", type=int, default=8)
 parser.add_argument("--steps", type=int, default=300, help="policy steps per sigma condition")
 parser.add_argument("--sigmas", type=str, default="0.0,0.8,2.0,3.9")
@@ -49,8 +49,8 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import drone_bombard  # noqa: F401
-from drone_bombard.drone_bombard_env import DroneBombardEnv, DroneBombardEnvCfg
+import drone_airdrop  # noqa: F401
+from drone_airdrop.drone_airdrop_env import DroneAirdropEnv, DroneAirdropEnvCfg
 
 WARMUP = 15  # policy steps after reset to discard
 CAUSES = ("success", "crash", "overspeed", "bad_attitude", "out_of_range",
@@ -60,16 +60,16 @@ CAUSES = ("success", "crash", "overspeed", "bad_attitude", "out_of_range",
 def main():
     from rsl_rl.runners import OnPolicyRunner
     from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
-    from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg
+    from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg
 
-    cfg = DroneBombardEnvCfg()
+    cfg = DroneAirdropEnvCfg()
     cfg.scene.num_envs = args_cli.num_envs
     cfg.sim.device = "cuda:0"
-    env = DroneBombardEnv(cfg)
+    env = DroneAirdropEnv(cfg)
     wrapped = RslRlVecEnvWrapper(env)
     device = env.device
 
-    agent_cfg = DroneBombardPPORunnerCfg()
+    agent_cfg = DroneAirdropPPORunnerCfg()
     runner = OnPolicyRunner(wrapped, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(args_cli.policy)
     policy = runner.get_inference_policy(device=device)

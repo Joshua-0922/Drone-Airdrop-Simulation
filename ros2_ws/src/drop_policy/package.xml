@@ -3,7 +3,7 @@
   <name>drop_policy</name>
   <version>0.1.0</version>
   <description>Deployment of the Isaac Lab drop policy (L0 flight + GRU impact residual) on PX4 via ROS 2.</description>
-  <maintainer email="team@dronebombard.com">drone-bombard</maintainer>
+  <maintainer email="team@droneairdrop.com">drone-airdrop</maintainer>
   <license>MIT</license>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>

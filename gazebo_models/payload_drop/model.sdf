@@ -1,6 +1,6 @@
 <?xml version="1.0" ?>
 <!--
-  payload_drop - the Isaac Lab payload (isaac_lab drone_bombard_env payload_phys_*):
+  payload_drop - the Isaac Lab payload (isaac_lab drone_airdrop_env payload_phys_*):
   cylinder radius 0.05 m, height 0.06 m, 0.1 kg; air drag k = 0.005 N/(m/s)^2 (k/m = 0.05 /m, the
   same ballistic coefficient the Isaac plant uses). Drag is Hydrodynamics quadratic damping relative to
   the "current" topic = wind. 3D-print target for the real payload.

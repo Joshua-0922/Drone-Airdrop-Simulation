@@ -20,7 +20,7 @@ owner: junsang
 > 탄도를 바람에 맞춰 보정한 뒤, 고도를 낮춰 실제 payload를 투하해 명중시킨다.**
 > 학습: PPO(rsl_rl), 관측 **28D** → 행동 **7D**. 현재 best `v19_precise`(iter875): **명중률 100%, 실제 착탄 0.356m**.
 
-코드: `Issac_JS/isaac_lab/drone_bombard/` (`v11_env.py` = 버전별 로직, `drone_bombard_env.py` = 물리/컨트롤러, `math_utils.py` = 게이트·탄도).
+코드: `Issac_JS/isaac_lab/drone_airdrop/` (`v11_env.py` = 버전별 로직, `drone_airdrop_env.py` = 물리/컨트롤러, `math_utils.py` = 게이트·탄도).
 
 ---
 
@@ -34,7 +34,7 @@ owner: junsang
 ### 2. 표적이 랜덤으로 생기고, 바람이 분다
 - **무슨 일:** 표적(marker)이 정면 (20 m, 0) 중심 **반경 5 m 원 안 랜덤 위치**에 생성. 동시에 이번 에피소드용 **바람(wind_xy)과 항력(drag)이 랜덤 샘플**됨 → 매판 환경이 다름.
 - **어떻게:** 표적은 면적 균일 랜덤 스폰(방식 A). 바람/항력은 **에피소드마다 뽑는 도메인 randomization(DR)** — 정책이 특정 바람에 과적합하지 않고 일반화하도록. 바람은 나중에 payload와 **기체에도 실제 힘**으로 작용.
-- 📁 `v11_env.py:_reset_idx`(marker random) · `drone_bombard_env.py:_run_velocity_controller`(기체 바람) · [[experiments/legacy/exp_007_v12_random_marker_junsang]] · [[experiments/legacy/exp_010_v15_airframe_wind_junsang]]
+- 📁 `v11_env.py:_reset_idx`(marker random) · `drone_airdrop_env.py:_run_velocity_controller`(기체 바람) · [[experiments/legacy/exp_007_v12_random_marker_junsang]] · [[experiments/legacy/exp_010_v15_airframe_wind_junsang]]
 
 ### 3. 드론이 순항한다 — 아직 표적은 "안 보임"
 - **무슨 일:** 표적이 어디 있는지 **모른 채** +X로 계속 순항. 관측(obs)에서 표적 위치 채널이 **가려져(0으로 마스킹)** 있음.
@@ -59,7 +59,7 @@ owner: junsang
 ### 7. payload가 실제로 분리·낙하해 명중한다
 - **무슨 일:** 투하 순간 payload가 **드론에서 분리** → **바람 속을 자유낙하**(궤적이 휨) → 지면 착지. 드론은 그 자리 호버. **payload가 착지하면 에피소드 종료**, 명중 여부는 **실제 착지점**으로 판정.
 - **어떻게:** payload는 시각효과가 아니라 **진짜 RigidObject**. 부착 중엔 드론에 매달려 이동, 투하되면 중력+바람 항력으로 100 Hz 물리 낙하 → 착지 좌표 기록. (analytic 수식이 아니라 실제 물리라 "진짜로 떨어짐".)
-- 📁 `drone_bombard_env.py:_step_payload_physics` · [[experiments/legacy/exp_011_v16_physical_drop_junsang]] · [[experiments/legacy/exp_014_v19_full_integration_junsang]]
+- 📁 `drone_airdrop_env.py:_step_payload_physics` · [[experiments/legacy/exp_011_v16_physical_drop_junsang]] · [[experiments/legacy/exp_014_v19_full_integration_junsang]]
 
 ---
 

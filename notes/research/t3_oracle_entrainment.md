@@ -51,7 +51,7 @@ impact = pos_xy + (vel_xy + wind_xy) * (t_fall + release_delay)
 
 ## 3. 실제 물리
 
-`drone_bombard_env._step_payload_physics`에서 페이로드는 **드론의 속도로 출발**하고
+`drone_airdrop_env._step_payload_physics`에서 페이로드는 **드론의 속도로 출발**하고
 항력이 바람 쪽으로 서서히 끌어당긴다.
 
 $$m\dot{v} = k\,\lVert v_{air}\rVert\,(w - v), \qquad \tau = \frac{m}{k\lVert v_{air}\rVert}$$
@@ -159,7 +159,7 @@ def integrate_payload_impact(pos_xy, vel_xy, vel_z, altitude, wind_xy,
 **닫힌 형태를 일부러 쓰지 않았다.** 여기서 닫힌 형태를 쓰면 지금 고치고 있는 실패
 양식이 그대로 재발한다 — 근사식은 자기 전제가 깨져도 조용하다.
 
-부수적으로 `DroneBombardEnv.payload_bc_over_m` 프로퍼티를 만들어 $k/m$의 정의를 한 곳에
+부수적으로 `DroneAirdropEnv.payload_bc_over_m` 프로퍼티를 만들어 $k/m$의 정의를 한 곳에
 묶었다. 예측기가 `cfg`에서 재조립하면 다시 갈라질 수 있기 때문이다
 ([[research/rl_rules]] Rule 30).
 

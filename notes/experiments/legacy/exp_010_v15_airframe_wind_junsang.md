@@ -11,7 +11,7 @@ owner: junsang
 
 > **목적:** v14의 한계(바람이 payload 탄도에만 작용, 드론은 무풍 비행) 해소. 바람이 **기체에 2차
 > 항력**으로 작용해 정지유지에 tilt가 들고, "비행 보정만으로 바람을 이기는" 경로를 차단.
-> **출처:** branch `Issac_JS`, `DroneBombardV15Cfg` + base `wind_force_enabled` 훅, [[experiments/legacy/exp_009_v14_ccip_residual_junsang]]
+> **출처:** branch `Issac_JS`, `DroneAirdropV15Cfg` + base `wind_force_enabled` 훅, [[experiments/legacy/exp_009_v14_ccip_residual_junsang]]
 
 ---
 

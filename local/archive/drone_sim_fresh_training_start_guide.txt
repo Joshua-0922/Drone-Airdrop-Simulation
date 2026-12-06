@@ -1,11 +1,11 @@
 ================================================================================
- Drone-Bombard-Simulation — 본 학습 새로 시작 가이드 (v2)
+ Drone-Airdrop-Simulation — 본 학습 새로 시작 가이드 (v2)
 ================================================================================
 작성일 : 2026-05-20  (v2 — 모호한 부분 12개 + 중단·재개 추가)
 상황   : 10k smoke 검증 완료. 회의에서 M3 / L7 / N1 결정 받은 후 본 학습 시작.
 관련   : drone_sim_tmux_training_guide.txt    (tmux 사용법 자세히)
          meeting_notes_2026-05-20.txt          (회의 결정 사항)
-         backup_2026-05-20_drone-bombard/      (이전 상태 백업)
+         backup_2026-05-20_drone-airdrop/      (이전 상태 백업)
 
 이 가이드는 "결정 받았다 → 본 학습 시작 → 결과 보존 → 다음 사이클" 한 사이클
 walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctrl+C 로 멈추는
@@ -57,36 +57,36 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]  컨테이너 살아있는지
 
-    docker ps --filter name=drone-bombard-harmonic --format '{{.Names}} {{.Status}}'
+    docker ps --filter name=drone-airdrop-harmonic --format '{{.Names}} {{.Status}}'
 
   멈춰있으면:
 
-    docker start drone-bombard-harmonic
+    docker start drone-airdrop-harmonic
 
 [host]  백업 폴더 확인
 
-    ls -d /home/juns/backup_2026-05-20_drone-bombard/ 2>/dev/null \
+    ls -d /home/juns/backup_2026-05-20_drone-airdrop/ 2>/dev/null \
       && echo "백업 존재" || echo "백업 없음 → 아래 명령으로 새로 떠두기"
 
   백업 없으면 (또는 현재 상태를 한 번 더 백업하고 싶으면):
 
     BACKUP=/home/juns/backup_$(date +%Y-%m-%d_%H%M)_pre_main
     mkdir -p $BACKUP/{config,code,checkpoints,wandb}
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
       $BACKUP/config/hyperparams.src.yaml
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml \
       $BACKUP/config/hyperparams.install.yaml
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
       $BACKUP/code/
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
       $BACKUP/code/
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints $BACKUP/checkpoints/
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/wandb           $BACKUP/wandb/
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints $BACKUP/checkpoints/
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/wandb           $BACKUP/wandb/
     du -sh $BACKUP
 
 [host]  잔존 학습 프로세스 검사 (이전 학습이 죽다 말았을 때 대비)
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'ps -ef | grep -E "(train_sac|px4|gz sim|MicroXRCEAgent)" | grep -v grep \
        || echo "(clean)"'
 
@@ -94,13 +94,13 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
     [A] "(clean)" 만 떴음        →  잔존 없음.  그대로 1-2 로.
     [B] 프로세스 목록이 떴음      →  아래 4 줄 모두 실행 (어느 하나만 남아있어도 충돌)
 
-    docker exec drone-bombard-harmonic pkill -f train_sac
-    docker exec drone-bombard-harmonic pkill -f px4
-    docker exec drone-bombard-harmonic pkill -f "gz sim"
-    docker exec drone-bombard-harmonic pkill -f MicroXRCEAgent
+    docker exec drone-airdrop-harmonic pkill -f train_sac
+    docker exec drone-airdrop-harmonic pkill -f px4
+    docker exec drone-airdrop-harmonic pkill -f "gz sim"
+    docker exec drone-airdrop-harmonic pkill -f MicroXRCEAgent
 
     # 정리 후 다시 확인 — "(clean)" 떠야 함
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'ps -ef | grep -E "(train_sac|px4|gz sim|MicroXRCEAgent)" | grep -v grep \
        || echo "(clean)"'
 
@@ -111,7 +111,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ \
        | grep -E "401[6-9]_gz_x500"'
 
@@ -122,17 +122,17 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
   [B-1]  L7 = A (지금 영구화)
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'cd /opt/PX4-Autopilot && make px4_sitl_default'
     # 15~20분 소요.  끝난 후 위 ls 명령 다시 쳐서 4016~4019 다 보이는지 확인.
 
   [B-2]  L7 = B 또는 C (영구화 안 함 / 나중에)
 
-    docker exec drone-bombard-harmonic bash -c '
+    docker exec drone-airdrop-harmonic bash -c '
     SRC=/opt/PX4-Autopilot/ROMFS/px4fmu_common/init.d-posix/airframes
     DST=/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes
-    for f in 4016_gz_x500_bombard_r0 4017_gz_x500_bombard_r1 \
-             4018_gz_x500_bombard_r2 4019_gz_x500_bombard_r3; do
+    for f in 4016_gz_x500_airdrop_r0 4017_gz_x500_airdrop_r1 \
+             4018_gz_x500_airdrop_r2 4019_gz_x500_airdrop_r3; do
       cp -v "$SRC/$f" "$DST/$f"
     done'
     # 즉시 끝남.  컨테이너 라이프타임 동안 유효.
@@ -148,9 +148,9 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]  편집기로 열기 (nano 가 가장 단순):
 
-    nano /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
+    nano /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
 
-  vim 선호 시:  vim /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
+  vim 선호 시:  vim /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
   GUI 편집기 (VSCode 등) 있으면 그것도 OK.
 
   바꿀 곳 — training 섹션:
@@ -188,23 +188,23 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]  yaml 동기화 (모든 N1 옵션에서 필수)
 
-    docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
-      drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml
+    docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
+      drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml
 
 [host]  drone_drop_env.py 동기화 (N1=A 또는 C 의 코드 패치 했을 때만)
 
-    docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
-      drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py
+    docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
+      drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py
 
 [host]  검증 — 둘 다 결과가 비어야 OK (diff 결과 없음 = 동일)
 
-    docker exec drone-bombard-harmonic diff \
+    docker exec drone-airdrop-harmonic diff \
       /workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
       /workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml \
       && echo "yaml synced"
 
     # N1=A/C 시
-    docker exec drone-bombard-harmonic diff \
+    docker exec drone-airdrop-harmonic diff \
       /workspace/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
       /workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/drone_drop_env.py \
       && echo "env synced"
@@ -272,7 +272,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [tmux 왼쪽 페인]  컨테이너 안으로 진입 + 환경 source + 학습 시작
 
-    docker exec -it drone-bombard-harmonic bash
+    docker exec -it drone-airdrop-harmonic bash
     # 이제 컨테이너 셸 안 (프롬프트가 root@... 로 바뀜)
 
     source /opt/ros/humble/setup.bash
@@ -295,7 +295,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [tmux 우상 페인]
 
-    docker exec drone-bombard-harmonic tail -F /tmp/train.log
+    docker exec drone-airdrop-harmonic tail -F /tmp/train.log
 
   tee 로 떨어뜨렸으니 왼쪽과 같은 내용이 보임.
   여기서 Ctrl+C 누르면 tail 만 멈춤 — 학습은 계속.
@@ -310,7 +310,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [tmux 우하 페인]
 
-    docker exec drone-bombard-harmonic bash -c 'nvidia-smi -l 5'
+    docker exec drone-airdrop-harmonic bash -c 'nvidia-smi -l 5'
 
   5초마다 GPU 상태 갱신. fps 떨어지거나 멈춤 의심 시 GPU 사용률 확인용.
 
@@ -332,9 +332,9 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
   PX4 ready 가 90초 안에 안 뜨면 트러블슈팅:
     1) STEP 1-2 다시 — airframe rootfs 누락 가능성
     2) train.log 마지막에 Traceback / ERROR 있나 확인 :
-         docker exec drone-bombard-harmonic tail -40 /tmp/train.log
+         docker exec drone-airdrop-harmonic tail -40 /tmp/train.log
     3) 컨테이너 안 ROS workspace source 누락 (4-2 순서 다시 확인)
-    4) docker exec drone-bombard-harmonic free -h  로 메모리 부족 여부 확인
+    4) docker exec drone-airdrop-harmonic free -h  로 메모리 부족 여부 확인
 
 ────────────────────────────────────────────────────────────────────────────────
  4-6. Detach — 노트북 닫아도 안전한 상태
@@ -363,7 +363,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       "grep total_timesteps /tmp/train.log | tail -1"
 
 ────────────────────────────────────────────────────────────────────────────────
@@ -372,7 +372,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       "grep -E 'total_timesteps|episodes|ep_rew_mean|fps|actor_loss|critic_loss|ent_coef' \
        /tmp/train.log | tail -15"
 
@@ -380,7 +380,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
  WandB 클라우드 모니터링 (~10분 지연)
 ────────────────────────────────────────────────────────────────────────────────
 
-    https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+    https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 
 [host]  마지막 sync 시각 확인
 
@@ -394,7 +394,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
   1) CPU 사용률 — 정상 학습이면 50% 이상.
      [host]
-     docker exec drone-bombard-harmonic top -bn 1 -p $(docker exec drone-bombard-harmonic pgrep -f "rl_navigation/lib/rl_navigation/train_sac" | head -1) 2>/dev/null | tail -3
+     docker exec drone-airdrop-harmonic top -bn 1 -p $(docker exec drone-airdrop-harmonic pgrep -f "rl_navigation/lib/rl_navigation/train_sac" | head -1) 2>/dev/null | tail -3
 
 
      CPU < 5% 이면 멈춤 강한 신호.
@@ -402,7 +402,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
   2) train.log 마지막 수정 시각 — fps≈25 면 4초마다 갱신.
      1분 이상 안 갱신되면 의심.  2분 이상이면 멈춤 확정.
      [host]
-     docker exec drone-bombard-harmonic stat -c '%y' /tmp/train.log
+     docker exec drone-airdrop-harmonic stat -c '%y' /tmp/train.log
      # 호스트 시각과 비교
 
   3) GPU 사용률 — nvidia-smi 페인에서 0% 가 계속.
@@ -425,7 +425,7 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]  잔존 프로세스 검사
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'ps -ef | grep -E "(train_sac|px4|gz sim|MicroXRCEAgent)" | grep -v grep \
        || echo "(clean)"'
 
@@ -442,18 +442,18 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
                 후의 옛 run 은 옛 entity (예: 만료된 junsanglee64) 로 가서 혼란.
                 따라서 오늘 시작된 run 으로 한정하는 게 안전.
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'cd /workspace/ros2_ws && wandb sync wandb/offline-run-'$(date -u +%Y%m%d)'_*'
 
     # 자정 넘어서 학습이 시작되거나 끝났으면 어제 날짜도 같이:
-    # docker exec drone-bombard-harmonic bash -c \
+    # docker exec drone-airdrop-harmonic bash -c \
     #   'cd /workspace/ros2_ws && wandb sync wandb/offline-run-'$(date -u -d "yesterday" +%Y%m%d)'_* wandb/offline-run-'$(date -u +%Y%m%d)'_*'
 
 [host]  sync 결과의 URL 에 entity 가 맞는지 확인 (예: nayoonho0922-seoul-national-university)
 
 [host]  WandB 대시보드 열어서 그래프 확인
 
-    https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+    https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 
 ────────────────────────────────────────────────────────────────────────────────
  6-3. 결과 산출물 확인
@@ -461,9 +461,9 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
 
 [host]
 
-    docker exec drone-bombard-harmonic ls -lh /workspace/ros2_ws/rl_checkpoints/
-    docker exec drone-bombard-harmonic ls -lh /workspace/ros2_ws/wandb/
-    docker exec drone-bombard-harmonic ls -lh /tmp/train.log
+    docker exec drone-airdrop-harmonic ls -lh /workspace/ros2_ws/rl_checkpoints/
+    docker exec drone-airdrop-harmonic ls -lh /workspace/ros2_ws/wandb/
+    docker exec drone-airdrop-harmonic ls -lh /tmp/train.log
 
 
 ################################################################################
@@ -480,18 +480,18 @@ walkthrough.  순서대로 따라 가면 됨.  중간에 학습이 죽거나 Ctr
     mkdir -p $BACKUP/{checkpoints,wandb,config,logs}
 
   ⚠ wandb/ 가 거대해질 수 있음.  먼저 크기 확인:
-    docker exec drone-bombard-harmonic du -sh /workspace/ros2_ws/wandb/
+    docker exec drone-airdrop-harmonic du -sh /workspace/ros2_ws/wandb/
   → 호스트 디스크 충분한지 df -h /home 으로 확인 후 진행.
 
   백업 진행:
 
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints \
       $BACKUP/checkpoints/
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/wandb \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/wandb \
       $BACKUP/wandb/
-    docker cp drone-bombard-harmonic:/workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
+    docker cp drone-airdrop-harmonic:/workspace/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
       $BACKUP/config/
-    docker cp drone-bombard-harmonic:/tmp/train.log \
+    docker cp drone-airdrop-harmonic:/tmp/train.log \
       $BACKUP/logs/
     du -sh $BACKUP
 
@@ -504,7 +504,7 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  단계 1: 모든 offline-run 을 다시 한 번 sync (안전 차원)
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'cd /workspace/ros2_ws && wandb sync wandb/offline-run-*'
 
   명령이 끝나고 출력에 "Syncing run ..." → "Synced" 가 모든 run 에 대해 떠야 함.
@@ -512,7 +512,7 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  단계 2: WandB 대시보드에서 시각 확인
 
-    https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+    https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
     → 이번 학습 run 의 그래프가 끝까지 들어와 있는지 눈으로 확인.
 
 [host]  단계 3: 단계 1+2 확인됐을 때만 — 컨테이너 안 wandb 폴더 정리
@@ -523,14 +523,14 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
   단계 1+2+백업 확인 모두 통과했으면:
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'rm -rf /workspace/ros2_ws/wandb/offline-run-* \
               /workspace/ros2_ws/wandb/debug.log \
               /workspace/ros2_ws/wandb/debug-internal.log \
               /workspace/ros2_ws/wandb/latest-run'
 
   확인:
-    docker exec drone-bombard-harmonic ls /workspace/ros2_ws/wandb/ \
+    docker exec drone-airdrop-harmonic ls /workspace/ros2_ws/wandb/ \
       || echo "(폴더 자체가 비었거나 없음)"
 
 ────────────────────────────────────────────────────────────────────────────────
@@ -573,18 +573,18 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 [host]
 
     # 학습 살아있나
-    docker exec drone-bombard-harmonic pgrep -af train_sac
+    docker exec drone-airdrop-harmonic pgrep -af train_sac
 
     # 진행 step 한 줄
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       "grep total_timesteps /tmp/train.log | tail -1"
 
     # 마지막 SAC 테이블
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       "grep -E 'total_timesteps|ep_rew_mean|actor_loss|critic_loss' /tmp/train.log | tail -10"
 
     # GPU 사용률
-    docker exec drone-bombard-harmonic nvidia-smi
+    docker exec drone-airdrop-harmonic nvidia-smi
 
     # tmux 세션 목록
     tmux ls
@@ -593,13 +593,13 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
     tmux attach -t train
 
     # 학습 강제 종료 (잔존 정리)
-    docker exec drone-bombard-harmonic pkill -f train_sac
-    docker exec drone-bombard-harmonic pkill -f px4
-    docker exec drone-bombard-harmonic pkill -f "gz sim"
-    docker exec drone-bombard-harmonic pkill -f MicroXRCEAgent
+    docker exec drone-airdrop-harmonic pkill -f train_sac
+    docker exec drone-airdrop-harmonic pkill -f px4
+    docker exec drone-airdrop-harmonic pkill -f "gz sim"
+    docker exec drone-airdrop-harmonic pkill -f MicroXRCEAgent
 
     # WandB 즉시 sync
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'cd /workspace/ros2_ws && wandb sync wandb/offline-run-*'
 
 
@@ -627,7 +627,7 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  학습이 진짜 죽었는지 확인
 
-    docker exec drone-bombard-harmonic pgrep -af train_sac
+    docker exec drone-airdrop-harmonic pgrep -af train_sac
 
   분기:
     [A] PID 가 떴음     →  멈춘 척 살아있음. B-2 로 정중하게 종료 시도.
@@ -639,23 +639,23 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  PID 알아내고 SIGTERM 보냄
 
-    PID=$(docker exec drone-bombard-harmonic pgrep -f \
+    PID=$(docker exec drone-airdrop-harmonic pgrep -f \
           "rl_navigation/lib/rl_navigation/train_sac" | head -1)
     echo "PID = $PID"
 
-    docker exec drone-bombard-harmonic kill -TERM $PID
+    docker exec drone-airdrop-harmonic kill -TERM $PID
 
   최대 ~30초 기다린 후 (replay buffer 저장 시간) 잔존 프로세스 정리:
 
     sleep 30
-    docker exec drone-bombard-harmonic pkill -f train_sac
-    docker exec drone-bombard-harmonic pkill -f px4
-    docker exec drone-bombard-harmonic pkill -f "gz sim"
-    docker exec drone-bombard-harmonic pkill -f MicroXRCEAgent
+    docker exec drone-airdrop-harmonic pkill -f train_sac
+    docker exec drone-airdrop-harmonic pkill -f px4
+    docker exec drone-airdrop-harmonic pkill -f "gz sim"
+    docker exec drone-airdrop-harmonic pkill -f MicroXRCEAgent
 
 [host]  preempt 저장됐는지 확인
 
-    docker exec drone-bombard-harmonic ls -lh \
+    docker exec drone-airdrop-harmonic ls -lh \
       /workspace/ros2_ws/rl_checkpoints/sac_drop_preempt*
 
   파일 두 개 보이면 OK:
@@ -670,7 +670,7 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]
 
-    docker exec drone-bombard-harmonic ls -lh /workspace/ros2_ws/rl_checkpoints/
+    docker exec drone-airdrop-harmonic ls -lh /workspace/ros2_ws/rl_checkpoints/
 
   나오는 후보 :
     sac_drop_preempt.zip            ← SIGTERM 으로 만들어진 zip (있을 때만)
@@ -690,14 +690,14 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  STEP 1-1 의 잔존 프로세스 정리 먼저 (필수)
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'ps -ef | grep -E "(train_sac|px4|gz sim|MicroXRCEAgent)" | grep -v grep \
        || echo "(clean)"'
     # 안 비었으면 STEP 1-1 의 pkill 4 줄
 
   airframe r0~r3 확인 (STEP 1-2 분기 A 처럼):
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ \
        | grep -E "401[6-9]_gz_x500"'
 
@@ -708,7 +708,7 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
   재개 명령 (tmux 안에서 STEP 4 와 동일한 흐름, ros2 run 명령만 다름):
 
   [tmux 왼쪽 페인]
-    docker exec -it drone-bombard-harmonic bash
+    docker exec -it drone-airdrop-harmonic bash
     source /opt/ros/humble/setup.bash
     source /workspace/ros2_ws/install/setup.bash
     cd /workspace/ros2_ws
@@ -740,12 +740,12 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  사용한 WandB run 도 함께 정리 (sync 안 한 게 있으면 한 번 더)
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'cd /workspace/ros2_ws && wandb sync wandb/offline-run-*'
 
 [host]  컨테이너 안의 체크포인트 / 로그 정리
 
-    docker exec drone-bombard-harmonic bash -c '
+    docker exec drone-airdrop-harmonic bash -c '
       rm -f /workspace/ros2_ws/rl_checkpoints/sac_drop_preempt*
       rm -f /workspace/ros2_ws/rl_checkpoints/sac_drop_*_steps.zip
       rm -f /workspace/ros2_ws/rl_checkpoints/sac_drop_final.zip
@@ -759,7 +759,7 @@ sync 미완료 상태에서 폴더 지우면 데이터 영영 못 봄.
 
 [host]  WandB 폴더도 정리 (STEP 7-2 와 동일)
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
       'rm -rf /workspace/ros2_ws/wandb/offline-run-* \
               /workspace/ros2_ws/wandb/debug*.log \
               /workspace/ros2_ws/wandb/latest-run'

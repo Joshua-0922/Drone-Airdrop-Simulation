@@ -319,12 +319,12 @@ class DroneDropEnv(gym.Env):
         self._px4_ns = f'/px4_{instance_id}' if instance_id > 0 else ''
         # Pre-spawn drone in world SDF + PX4 connects via PX4_GZ_MODEL_NAME.
         # Issue #014: <include merge="true"> breaks DetachableJoint in gz-sim8.
-        # Inline x500_bombard model is pre-spawned in world SDF so drone+payload
+        # Inline x500_airdrop model is pre-spawned in world SDF so drone+payload
         # load simultaneously → DetachableJoint forms joint correctly.
         # PX4 uses PX4_GZ_MODEL_NAME (no spawn, connects to existing model).
-        self._gz_model_name = f'x500_bombard_{instance_id}'        # name in world SDF <include>
-        self._model_name = f'x500_bombard_{instance_id}'           # Gazebo entity name
-        self._drop_topic = 'x500_bombard'                          # drop gz-topic prefix
+        self._gz_model_name = f'x500_airdrop_{instance_id}'        # name in world SDF <include>
+        self._model_name = f'x500_airdrop_{instance_id}'           # Gazebo entity name
+        self._drop_topic = 'x500_airdrop'                          # drop gz-topic prefix
         self._payload_name = f'payload_{instance_id}'       # Paired payload model name
 
         # Set ROS_DOMAIN_ID before rclpy.init() so DDS uses the right domain
@@ -1251,7 +1251,7 @@ class DroneDropEnv(gym.Env):
             drone_include = (
                 f'\n    <!-- Pre-spawned drone (injected by drone_drop_env.py) -->\n'
                 f'    <include>\n'
-                f'      <uri>model://x500_bombard</uri>\n'
+                f'      <uri>model://x500_airdrop</uri>\n'
                 f'      <name>{self._gz_model_name}</name>\n'
                 f'      <pose>0 {iid_y} 0.24 0 0 0</pose>\n'
                 f'    </include>\n'

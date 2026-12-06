@@ -111,7 +111,7 @@ git diff HEAD 기준, 3 파일 / +46-20 줄.
 
 | 변경 | 위치 | 라벨 | 영구화? |
 |---|---|---|---|
-| `gz_x500_bombard_r{0,1,2,3}` airframe ROMFS → rootfs cp | `/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/4016~4019` | L7 (5/19~20) | ❌ container 재생성 시 재적용 필요 |
+| `gz_x500_airdrop_r{0,1,2,3}` airframe ROMFS → rootfs cp | `/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/4016~4019` | L7 (5/19~20) | ❌ container 재생성 시 재적용 필요 |
 
 메모리 `project_px4_airframe_sync.md` 에 영구 기록.
 
@@ -193,7 +193,7 @@ repo 안에 있지만 git 에 추가 안 된 파일들:
 ## 10. ⚠ 발견된 충돌 / 주의사항
 
 ### 10-1. CLAUDE.md vs 메모리 충돌
-- `/home/juns/Drone-Bombard-Simulation/CLAUDE.md` 의 "Auto-Logging & Git Sync (MANDATORY)" 가 git push 를 강제
+- `/home/juns/Drone-Airdrop-Simulation/CLAUDE.md` 의 "Auto-Logging & Git Sync (MANDATORY)" 가 git push 를 강제
 - 우리 메모리 `feedback_local_only.md` 는 "Local-only — never push to GitHub"
 - **사용자 명시 메모리가 우선** — CLAUDE.md 의 Auto-Logging 섹션 무시
 - 이건 Phase 3 에서 CLAUDE.md 갱신 또는 메모리에 충돌 사실 명시 필요

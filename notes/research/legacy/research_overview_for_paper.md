@@ -8,7 +8,7 @@ type: research
 # 연구 전체 통합 개요 — 계보 · warm-start 체인 · 논문화 전략
 
 > **목적:** 흩어진 `notes/`(제균 트랙) + archive 태그에만 남은 `*_junsang.md`(준상 v-track) +
-> 코드(`v11_env.py`, `drone_bombard_env.py`)를 **한 문서**로 합쳐, "각 버전이 무엇을 추가했고 /
+> 코드(`v11_env.py`, `drone_airdrop_env.py`)를 **한 문서**로 합쳐, "각 버전이 무엇을 추가했고 /
 > 어디서 warm-start 했고 / 무엇이 증명됐는가"를 정리하고 **논문 ablation·차별점**을 설계한다.
 > 근거 노트는 각 절에 wikilink. 허브: [[00_index]] · [[research/rl_rules]] · [[experiments/training_history]]
 >
@@ -47,8 +47,8 @@ Isaac 이후 **두 갈래로 분기**해 병렬 진행: (B) *base env* = phase �
 | 트랙 | 시뮬레이터/알고리즘 | 브랜치·오너 | 상태 |
 |---|---|---|---|
 | **A. Gazebo/PX4 + SAC** | Gazebo Harmonic + PX4 SITL, SAC(SB3), num_envs=1 | `jekyun` / `Isaac-JS` | ⏸️ 2026-07-05 중단 (드라이버 불일치 + v15 회귀 의심, [[research/rl_rules]] Rule 25/26) |
-| **B. Isaac Lab base env** | Isaac Lab `DroneBombardEnv`, PPO(rsl_rl), 2048 envs | `isaac_jk` (제균) | ✅ 진행 — 커리큘럼/진단/물리 페이로드/이동타겟 |
-| **C. Isaac Lab v-track** | 같은 스택, `DroneBombardV{11..20}Env` (base 상속) | `Issac_JS` → `isaac_jk` (준상) | ✅ 진행 — v19_precise가 현행 best, v20 fresh 재학습 등록됨 |
+| **B. Isaac Lab base env** | Isaac Lab `DroneAirdropEnv`, PPO(rsl_rl), 2048 envs | `isaac_jk` (제균) | ✅ 진행 — 커리큘럼/진단/물리 페이로드/이동타겟 |
+| **C. Isaac Lab v-track** | 같은 스택, `DroneAirdropV{11..20}Env` (base 상속) | `Issac_JS` → `isaac_jk` (준상) | ✅ 진행 — v19_precise가 현행 best, v20 fresh 재학습 등록됨 |
 
 **B와 C는 같은 코드베이스의 서로 다른 env 클래스**다(obs 14/21-D·action 6-D vs obs 24~28-D·action 6/7-D).
 → **수치를 직접 비교하면 안 된다.** 두 트랙의 결론(구조 개입이 답)만 상호 보강 관계다.
@@ -314,5 +314,5 @@ obs 14-D(vision 채널 포함) / action 4→6-D, phase 커리큘럼(1: 접근 �
 - 트랙 C 1차 사료(현재 archive 태그에만 존재): `notes/research/legacy/isaac_model_spec_junsang.md`,
   `isaac_expansion_roadmap_junsang.md`, `isaac_v19_collapse_nodrop_junsang.md`,
   `isaac_v18_curriculum_continuation_junsang.md`, `notes/experiments/exp_006~016_*_junsang.md`
-- 코드: `isaac_lab/drone_bombard/v11_env.py` (v11~v20 cfg 체인), `drone_bombard_env.py` (base),
+- 코드: `isaac_lab/drone_airdrop/v11_env.py` (v11~v20 cfg 체인), `drone_airdrop_env.py` (base),
   `checkpoints/v19/WARMSTART.md`, `REVIEW_GUI.md`

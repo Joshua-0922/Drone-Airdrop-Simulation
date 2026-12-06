@@ -25,10 +25,10 @@ Rule: isaaclab.sh 실패 삼킴 → 로그 grep 감시).
 학습/평가 exec에 항상 호스트 키 파일을 명시 주입:
 
 ```bash
-docker exec -u root --env-file /opt/drone-bombard/.wandb.env -e PYTHONUNBUFFERED=1 isaac-verify …
+docker exec -u root --env-file /opt/drone-airdrop/.wandb.env -e PYTHONUNBUFFERED=1 isaac-verify …
 ```
 
-(호스트 `/opt/drone-bombard/.wandb.env`, 키 86자 — Isaac Container Access 메모리 규칙과 동일.)
+(호스트 `/opt/drone-airdrop/.wandb.env`, 키 86자 — Isaac Container Access 메모리 규칙과 동일.)
 
 ## 재발 방지
 

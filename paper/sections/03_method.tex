@@ -1,9 +1,9 @@
 % 수치 출처
-%  - 기체·실측값·DR 범위: notes/research/sim2real_hardware_f450.md §0.1–0.7, 코드 isaac_lab/drone_bombard/drone_bombard_env.py
-%    (DroneBombardAssetCfg, DroneBombardModelErrorCfg, DroneBombardControllerCfg, DroneBombardDynDRCfg)
-%  - 과제·게이트·보상: isaac_lab/drone_bombard/task_env.py (HandoffCfg, ReleaseEnvelopeCfg, TaskRewardCfg, _get_observations)
-%  - PPO: isaac_lab/drone_bombard/agents/rsl_rl_ppo_cfg.py, notes/daily/daily_2026-11-28.md "학습 결과 1"
-%  - RMR: isaac_lab/_fit_sl_residual.py, isaac_lab/drone_bombard/math_utils.py (tilt_channels), notes/daily/daily_2026-11-30.md "방법 정리"
+%  - 기체·실측값·DR 범위: notes/research/sim2real_hardware_f450.md §0.1–0.7, 코드 isaac_lab/drone_airdrop/drone_airdrop_env.py
+%    (DroneAirdropAssetCfg, DroneAirdropModelErrorCfg, DroneAirdropControllerCfg, DroneAirdropDynDRCfg)
+%  - 과제·게이트·보상: isaac_lab/drone_airdrop/task_env.py (HandoffCfg, ReleaseEnvelopeCfg, TaskRewardCfg, _get_observations)
+%  - PPO: isaac_lab/drone_airdrop/agents/rsl_rl_ppo_cfg.py, notes/daily/daily_2026-11-28.md "학습 결과 1"
+%  - RMR: isaac_lab/_fit_sl_residual.py, isaac_lab/drone_airdrop/math_utils.py (tilt_channels), notes/daily/daily_2026-11-30.md "방법 정리"
 %  - 자체 보정 비율 0.32–0.45, 예측–바람 상관: notes/daily/daily_2026-11-28.md, notes/experiments/exp_056
 %  - 표 보상: task_env.py TaskRewardCfg 기본값 / 표 학습 설정: agents/rsl_rl_ppo_cfg.py, _fit_sl_residual.py
 \section{방법}
