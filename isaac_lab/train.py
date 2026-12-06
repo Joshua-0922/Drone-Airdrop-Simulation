@@ -202,6 +202,14 @@ parser.add_argument("--e2e", action="store_true",
                          "architecture of the competing state of the art (Scaramuzza 2606.27603), "
                          "evaluated here under the wind and parameter uncertainty they did not "
                          "test. Mutually exclusive with --no_residual.")
+parser.add_argument("--reward_mode", type=str, default="l0", choices=["l0", "zhai"],
+                    help="Task env only. l0 (default) = the reward every published arm was trained "
+                         "with. zhai = the external end-to-end comparison arm: the reward of Zhai et "
+                         "al. 2026 (arXiv:2606.27603) adapted to this task (task_reward.zhai_*). "
+                         "Use together with --e2e and --zhai_variant.")
+parser.add_argument("--zhai_variant", type=str, default="1a", choices=["1a", "1b"],
+                    help="--reward_mode zhai: 1a = paper coefficients (gamma_t 2.0 /s, lambda 2.5 /m); "
+                         "1b = time/accuracy trade-off matched to L0 (gamma_t 38 /s, lambda 1.0 /m).")
 parser.add_argument("--no_residual", action="store_true",
                     help="Control arm: identical env and DR, but the learned impact residual is not applied "
                          "-- isolates how much of the impact error the residual actually removes.")
@@ -502,6 +510,13 @@ def main():
             env_cfg.residual.mode = "direct"
         if args_cli.release_10hz:
             env_cfg.release.decide_at_physics_rate = False
+        env_cfg.task_reward.mode = args_cli.reward_mode
+        if args_cli.reward_mode == "zhai":
+            gamma_t, lam = {"1a": (2.0, 2.5), "1b": (38.0, 1.0)}[args_cli.zhai_variant]
+            env_cfg.task_reward.zhai_gamma_t = gamma_t
+            env_cfg.task_reward.zhai_lambda = lam
+            print(f"[train] reward: zhai variant {args_cli.zhai_variant} "
+                  f"(gamma_t={gamma_t}/s, lambda={lam}/m)", flush=True)
         env_cfg.perception.pixel_quantize = args_cli.pixel_vision
         env_cfg.accum_obs = args_cli.accum_obs
         if args_cli.residual_scale is not None:
@@ -571,7 +586,8 @@ def main():
     agent_cfg.run_name = args_cli.run_name if args_cli.run_name else (
         "task_dr{:g}{}{}{}".format(
             env_cfg.model_err.scale,
-            "_e2e" if args_cli.e2e else ("_nores" if args_cli.no_residual else (
+            "_e2e" + (f"_zhai{args_cli.zhai_variant}" if args_cli.reward_mode == "zhai" else "")
+            if args_cli.e2e else ("_nores" if args_cli.no_residual else (
                 "_isr_rl" + ("_slinit" if args_cli.residual_init_from else "_zero")
                 + ("_fixstd" if args_cli.residual_fixed_std else "")
                 if args_cli.residual_net else "_isr")),

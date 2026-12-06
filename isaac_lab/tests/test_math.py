@@ -1119,3 +1119,57 @@ def test_motor_lag_uses_rise_and_fall_constants():
     T = torch.tensor([1.0, 1.0])
     out = mu.motor_lag_step(T, torch.tensor([2.0, 0.0]), up, dn)
     assert torch.allclose(out, torch.tensor([1.5, 0.9]))
+
+
+# =====================================================================
+# Adapted Zhai et al. 2026 reward (external end-to-end comparison arm)
+# =====================================================================
+
+_ZHAI = dict(dt=0.1, w_progress=3.0, gamma_t=2.0, beta=0.5, eta=0.2, c_delta=0.025,
+             alpha_v=-1.0e-3, alpha_omega=-1.0e-3, k_landing=500.0, lam=2.5, k_hit=2.0,
+             k_fail=50.0)
+
+
+def _zhai(flying=1.0, d_prev=10.0, d=10.0, du=(0.0, 0.0, 0.0, 0.0), v=(0.0, 0.0, 0.0),
+          w=(0.0, 0.0, 0.0), landed=0.0, err=0.0, t_hit=0.0, failed=0.0, **over):
+    t = lambda x: torch.tensor([x], dtype=torch.float32)  # noqa: E731
+    terms = mu.zhai_reward_terms(t(flying), t(d_prev), t(d), torch.tensor([du]), torch.tensor([v]),
+                                 torch.tensor([w]), t(landed), t(err), t(t_hit), t(failed),
+                                 **{**_ZHAI, **over})
+    return {k: x.item() for k, x in terms.items()}
+
+
+def test_zhai_carry_terms_match_the_formula():
+    r = _zhai(d_prev=10.0, d=9.6, du=(0.2, -0.1, 0.0, 0.05), v=(3.0, 4.0, 0.0), w=(1.0, 0.0, 2.0))
+    assert r["progress"] == pytest.approx(3.0 * 0.4, rel=1e-5)
+    assert r["time"] == pytest.approx(-2.0 * 0.1)
+    rate = 0.2 * (0.2 + 0.1 + 0.05) + (0.04 + 0.01 + 0.0025)
+    assert r["command_rate"] == pytest.approx(-0.5 * 0.025 * rate, rel=1e-5)
+    assert r["state"] == pytest.approx(-1.0e-3 * 25.0 - 1.0e-3 * 5.0, rel=1e-5)
+    assert r["landing"] == 0.0 and r["failure"] == 0.0
+
+
+def test_zhai_carry_terms_stop_at_release():
+    r = _zhai(flying=0.0, d_prev=10.0, d=9.0, du=(0.2, 0.2, 0.2, 0.2), v=(3.0, 0.0, 0.0),
+              w=(1.0, 1.0, 1.0))
+    assert all(r[k] == 0.0 for k in ("progress", "time", "command_rate", "state"))
+
+
+def test_zhai_landing_reward_uses_the_real_error_and_fall_time():
+    r = _zhai(flying=0.0, landed=1.0, err=0.4, t_hit=1.2)
+    assert r["landing"] == pytest.approx(500.0 * math.exp(-2.5 * 0.4) - 2.0 * 1.2, rel=1e-5)
+    # not landed: the stale error buffer must not pay anything
+    assert _zhai(flying=0.0, landed=0.0, err=0.0, t_hit=1.2)["landing"] == 0.0
+
+
+def test_zhai_failure_is_a_flat_penalty():
+    assert _zhai(failed=1.0)["failure"] == -50.0
+    assert _zhai(failed=0.0)["failure"] == 0.0
+
+
+def test_zhai_variant_1b_matches_the_l0_exchange_rate():
+    # 1b: gamma_t 38 /s, lambda 1.0 /m -> k_landing / gamma_t = 13.2 s, L0: 300 / 23 = 13.0 s
+    r = _zhai(landed=1.0, err=1.0, gamma_t=38.0, lam=1.0)
+    assert r["time"] == pytest.approx(-3.8, rel=1e-5)
+    assert r["landing"] == pytest.approx(500.0 * math.exp(-1.0), rel=1e-5)
+    assert 500.0 / 38.0 == pytest.approx(300.0 / 23.0, rel=0.02)
