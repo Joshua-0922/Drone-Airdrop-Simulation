@@ -145,7 +145,7 @@ reward:
   alt_penalty_k: 0.15           # slope
 
 wandb:
-  project: "drone-bombard-sac"
+  project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
   run_name: "phase1_redux_v9a_payload_dist_angaccel"
   tags: ["sac", "spot-vm", "l4-gpu", "v9a", "payload_dist", "drop_angaccel"]

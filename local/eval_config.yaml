@@ -1,7 +1,7 @@
 # GUI 평가 도구 (dgui) 의 기본 파라미터.
 # 모든 옵션은 CLI 인자로 override 가능.
 
-container: drone-bombard-harmonic
+container: drone-airdrop-harmonic
 
 # 평가 동작
 default_episodes: 5
@@ -22,7 +22,7 @@ camera_mode: follow            # follow: drone 자동 추적 (계속 따라다�
                                # origin: drone 위치로 카메라 한 번 이동 (고정)
                                # default: 아무 안 함 (Gazebo 기본 카메라)
 camera_settle_secs: 3.0        # launch_gui 후 camera 명령 호출 전 sleep
-camera_target_model: x500_bombard_0   # follow / move_to 대상 model 이름
+camera_target_model: x500_airdrop_0   # follow / move_to 대상 model 이름
 
 # 평가 동작 (정책)
 reset_settle_sleep: 5.0        # reset() 후 PX4 EKF / state settle time (초).
@@ -35,8 +35,8 @@ keep_sim_alive: false          # true 면 평가 후 sim 살아있음 (inspectio
 
 # 경로 (host/container 양쪽)
 container_models_path: /workspace/ros2_ws/eval_models
-host_models_path: /home/juns/Drone-Bombard-Simulation/ros2_ws/eval_models
-results_dir: /home/juns/Drone-Bombard-Simulation/local/eval_logs
+host_models_path: /home/juns/Drone-Airdrop-Simulation/ros2_ws/eval_models
+results_dir: /home/juns/Drone-Airdrop-Simulation/local/eval_logs
 
 # DISPLAY for X11 forwarding
 display: ":1"

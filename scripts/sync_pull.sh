@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
-CONTAINER=drone-bombard-harmonic
+CONTAINER=drone-airdrop-harmonic
 BRANCH=junsang
 
 SRC_YAML="$REPO/ros2_ws/src/rl_navigation/config/hyperparams.yaml"

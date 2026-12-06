@@ -6,12 +6,12 @@ Single launch file for the full Gazebo Harmonic drone simulation.
 Launch order:
   t=0s  : MicroXRCEAgent  (PX4 <-> ROS2 DDS bridge)
   t=0s  : gz sim          (Gazebo Harmonic world)
-  t=12s : PX4 SITL        (connects to running gz, spawns x500_bombard)
+  t=12s : PX4 SITL        (connects to running gz, spawns x500_airdrop)
   t=16s : ros_gz_bridge   (bridges gz-transport -> ROS2 topics)
   t=22s : xmarker_detector (YOLO vision node)
   t=0s  : mission nodes   (wait on ROS2 topics; start immediately)
 
-Prerequisites (inside drone-bombard-harmonic container):
+Prerequisites (inside drone-airdrop-harmonic container):
   1. Build PX4 for Harmonic target (one-time):
        cd /opt/PX4-Autopilot
        cd /opt/PX4-Autopilot && DONT_RUN=1 make px4_sitl gz_x500
@@ -60,10 +60,10 @@ def _first_existing_path(candidates, predicate, description: str) -> str:
 
 def _find_models_dir() -> str:
     candidates = [
-        os.environ.get("DRONE_BOMBARD_MODELS_PATH"),
+        os.environ.get("DRONE_AIRDROP_MODELS_PATH"),
         "/workspace/gazebo_models",
-        "/opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models",
-        str(Path.home() / "Drone-Bombard-Simulation/gazebo_models"),
+        "/opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models",
+        str(Path.home() / "Drone-Airdrop-Simulation/gazebo_models"),
     ]
     return _first_existing_path(candidates, os.path.isdir, "Gazebo models directory")
 
@@ -82,8 +82,8 @@ def _find_ros2_ws_dir() -> str:
     candidates = [
         os.environ.get("ROS2_WS_PATH"),
         "/workspace/ros2_ws",
-        "/opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws",
-        str(Path.home() / "Drone-Bombard-Simulation/ros2_ws"),
+        "/opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws",
+        str(Path.home() / "Drone-Airdrop-Simulation/ros2_ws"),
     ]
     return _first_existing_path(candidates, os.path.isdir, "ROS2 workspace")
 
@@ -126,7 +126,7 @@ def generate_launch_description():
                 "yolo_workspace",
                 "runs",
                 "train",
-                "drone_bombard_train2",
+                "drone_airdrop_train2",
                 "weights",
                 "best.pt",
             ),
@@ -210,7 +210,7 @@ def generate_launch_description():
     # ---------------------------------------------------------------------------
     # [3] PX4 SITL (t=12s — Gazebo with ogre2 sensors needs ~10s to fully load)
     # ---------------------------------------------------------------------------
-    # Run the pre-built PX4 binary directly so we can set PX4_SIM_MODEL=gz_x500_bombard.
+    # Run the pre-built PX4 binary directly so we can set PX4_SIM_MODEL=gz_x500_airdrop.
     # 'make px4_sitl gz_x500' hardcodes PX4_SIM_MODEL=gz_x500 via cmake and cannot be
     # overridden; running the binary directly lets us choose any SITL model at runtime.
     # Working directory must be the gz_bridge subdir so PX4 resolves its etc/ tree.
@@ -221,7 +221,7 @@ def generate_launch_description():
                  f"cd {px4_gz_bridge_dir} && "
                  f"PX4_GZ_STANDALONE=1 "
                  f"PX4_GZ_WORLD=x_marker_world "
-                 f"PX4_SIM_MODEL=gz_x500_bombard "
+                 f"PX4_SIM_MODEL=gz_x500_airdrop "
                  f"GZ_SIM_RESOURCE_PATH={gz_resource_path} "
                  f"{px4_bin}"],
             name="px4_sitl",
@@ -319,7 +319,7 @@ def generate_launch_description():
         LogInfo(msg=[
             "\n=== Drone Mission Launch (Gazebo Harmonic) ===\n",
             f"  World:       {worlds_dir}/x_marker_world.sdf\n",
-            f"  Model:       x500_bombard\n",
+            f"  Model:       x500_airdrop\n",
             f"  PX4 dir:     {px4_dir}\n",
             f"  ROS2 ws:     {ros2_ws_dir}\n",
             f"  Models path: {gz_resource_path}\n",

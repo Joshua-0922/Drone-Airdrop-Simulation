@@ -2,11 +2,11 @@
 marp: true
 theme: default
 paginate: true
-header: 'Drone Bombard Simulation — 학습 진척 정리'
+header: 'Drone Airdrop Simulation — 학습 진척 정리'
 footer: '2026-06-07'
 ---
 
-# Drone Bombard Simulation
+# Drone Airdrop Simulation
 ## 학습 진척 정리: Round 5 → Phase 1 redux v5
 
 **범위**: 2026-05-31 ~ 2026-06-07 (8 일)

@@ -2,7 +2,7 @@
 
 **시작**: 2026-06-22 18:41 (container 시간 = UTC)
 **wandb run id**: `zjexq20k`
-**wandb url**: https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac/runs/zjexq20k
+**wandb url**: https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac/runs/zjexq20k
 
 ## 처방 — 사용자 결정
 

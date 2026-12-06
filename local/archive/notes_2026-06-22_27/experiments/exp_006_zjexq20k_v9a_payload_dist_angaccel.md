@@ -12,7 +12,7 @@ wandb_run: zjexq20k
 
 - **run_id**: `zjexq20k`
 - **run_name**: `phase1_redux_v9a_payload_dist_angaccel`
-- **url**: https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac/runs/zjexq20k
+- **url**: https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac/runs/zjexq20k
 
 ## Motivation
 

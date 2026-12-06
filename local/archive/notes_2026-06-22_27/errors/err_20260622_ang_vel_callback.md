@@ -60,7 +60,7 @@ PX4 maintainers 가 의도적으로 disable (attitude 와 redundant — quaterni
 ### 1. dds_topics.yaml 주석 제거
 
 ```bash
-docker exec drone-bombard-harmonic bash -c "
+docker exec drone-airdrop-harmonic bash -c "
 sed -i 's|^  # - topic: /fmu/out/vehicle_angular_velocity\$|  - topic: /fmu/out/vehicle_angular_velocity|' \\
     /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
 sed -i 's|^  #   type: px4_msgs::msg::VehicleAngularVelocity\$|    type: px4_msgs::msg::VehicleAngularVelocity|' \\
@@ -71,7 +71,7 @@ sed -i 's|^  #   type: px4_msgs::msg::VehicleAngularVelocity\$|    type: px4_msg
 ### 2. PX4 rebuild
 
 ```bash
-docker exec drone-bombard-harmonic bash -c "cd /opt/PX4-Autopilot && make px4_sitl_default"
+docker exec drone-airdrop-harmonic bash -c "cd /opt/PX4-Autopilot && make px4_sitl_default"
 # 10-15분, binary 51 MB
 ```
 
@@ -136,7 +136,7 @@ mean err:    1.852m
 
 ```bash
 # 1. dds_topics 복원
-docker exec drone-bombard-harmonic bash -c "
+docker exec drone-airdrop-harmonic bash -c "
 cp /tmp/ang_vel_fix_backup/dds_topics.yaml \\
    /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
 cd /opt/PX4-Autopilot && make px4_sitl_default

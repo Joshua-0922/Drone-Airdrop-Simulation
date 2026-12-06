@@ -262,7 +262,7 @@ docker exec rtf-dryrun bash -c \
 |--------|--------|------|
 | GCP Spot VM (L4 GPU) | ~110h | 확인 필요 |
 | 디스크 | ~3GB | `train_managed.sh` 90% 임계값 감시 |
-| Docker 이미지 | `drone-bombard-px4built:latest` | PX4 빌드 + airframes 포함 ✅ |
+| Docker 이미지 | `drone-airdrop-px4built:latest` | PX4 빌드 + airframes 포함 ✅ |
 | WandB | team entity | 설정됨 ✅ |
 | Network | Termius + Guacamole | 작동 중 ✅ |
 

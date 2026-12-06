@@ -9,7 +9,7 @@
 # 이 스크립트는 VM 부팅 시마다 root로 자동 실행됩니다.
 
 set -euo pipefail
-LOG=/var/log/drone-bombard-startup.log
+LOG=/var/log/drone-airdrop-startup.log
 exec > >(tee -a "$LOG") 2>&1
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
@@ -22,7 +22,7 @@ ZONE=$(curl -sf -H "Metadata-Flavor: Google" \
 PROJECT=$(curl -sf -H "Metadata-Flavor: Google" \
   "http://metadata.google.internal/computeMetadata/v1/project/project-id")
 
-log "=== Drone-Bombard Startup ==="
+log "=== Drone-Airdrop Startup ==="
 log "Instance: $INSTANCE  Zone: $ZONE  Project: $PROJECT"
 
 # --- [0] watchdog 재시작 카운터 리셋 ---
@@ -66,12 +66,12 @@ sudo -u nachoigpt DISPLAY=:1 xhost +local:docker 2>/dev/null \
   || log "WARNING: xhost 설정 실패 (VNC 미기동 가능, 계속 진행)"
 
 # --- [4] 컨테이너 시작 ---
-log "drone-bombard-harmonic 컨테이너 시작..."
-if docker ps -a --format '{{.Names}}' | grep -q '^drone-bombard-harmonic$'; then
-  docker start drone-bombard-harmonic
+log "drone-airdrop-harmonic 컨테이너 시작..."
+if docker ps -a --format '{{.Names}}' | grep -q '^drone-airdrop-harmonic$'; then
+  docker start drone-airdrop-harmonic
   log "컨테이너 시작됨"
 else
-  log "ERROR: drone-bombard-harmonic 컨테이너가 존재하지 않음."
+  log "ERROR: drone-airdrop-harmonic 컨테이너가 존재하지 않음."
   log "  최초 VM 설정 시 notes/Environment/README.md Step 7 참조"
   exit 1
 fi
@@ -80,11 +80,11 @@ fi
 sleep 5
 
 # --- [4-1] WandB API 키 설정 ---
-WANDB_ENV=/opt/drone-bombard/.wandb.env
+WANDB_ENV=/opt/drone-airdrop/.wandb.env
 if [ -f "$WANDB_ENV" ]; then
   WANDB_KEY=$(grep WANDB_API_KEY "$WANDB_ENV" | cut -d= -f2)
   if [ -n "$WANDB_KEY" ]; then
-    docker exec drone-bombard-harmonic bash -c "wandb login $WANDB_KEY" &>/dev/null \
+    docker exec drone-airdrop-harmonic bash -c "wandb login $WANDB_KEY" &>/dev/null \
       && log "WandB 로그인 완료" \
       || log "WARNING: WandB 로그인 실패"
   fi
@@ -93,7 +93,7 @@ else
 fi
 
 # --- [5] GPU 접근 확인 ---
-if docker exec drone-bombard-harmonic nvidia-smi -L &>/dev/null; then
+if docker exec drone-airdrop-harmonic nvidia-smi -L &>/dev/null; then
   log "GPU 확인 완료"
 else
   log "WARNING: GPU 접근 실패. 학습이 CPU로 시작될 수 있음."
@@ -107,12 +107,12 @@ fi
 #   - 디스크 90% 도달 시 graceful stop
 #   - 학습 완료 후 train_sac.pid 정리
 log "학습 시작 (train_managed.sh 위임)..."
-docker exec -d drone-bombard-harmonic bash -c \
+docker exec -d drone-airdrop-harmonic bash -c \
   "bash /workspace/ros2_ws/train_managed.sh >> /tmp/production_train.log 2>&1"
 
 # train_managed.sh 실행 확인 (3초 후)
 sleep 3
-if docker exec drone-bombard-harmonic bash -c \
+if docker exec drone-airdrop-harmonic bash -c \
     "test -f /tmp/train_managed.lock && flock -n /tmp/train_managed.lock true 2>/dev/null && echo LOCKED || echo RUNNING" \
     2>/dev/null | grep -q RUNNING; then
   log "학습 프로세스 실행 확인됨"

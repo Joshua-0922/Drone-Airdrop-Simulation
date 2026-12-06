@@ -1,7 +1,7 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 (회의용)
+ Drone-Airdrop-Simulation 작업 정리 (회의용)
  세션 기간 : 2026-05-20 ~ 2026-05-21
- 작업 환경 : drone-bombard-harmonic Docker 컨테이너 (로컬 전용, GitHub push 안 함)
+ 작업 환경 : drone-airdrop-harmonic Docker 컨테이너 (로컬 전용, GitHub push 안 함)
  로컬 브랜치: junsang  (commit 29b1c9b — 로컬에만 존재)
  업데이트   : 권장값 (H1/H2/H3/M1/M2) 적용 + 10k smoke 검증 완료
               + WandB 팀 entity 이전 (개인 free 만료 → SNU 팀) + 1k sync 검증
@@ -78,7 +78,7 @@
   - drone_drop_env.py:1131 의 px4_log = open(os.devnull, 'w') 를 임시로
     /tmp/px4.log 로 변경 → stderr 캡처
   - 발견된 에러:
-      ERROR [init] Unknown model gz_x500_bombard_r0 (not found by name on
+      ERROR [init] Unknown model gz_x500_airdrop_r0 (not found by name on
                    /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes)
       ERROR [px4] Startup script returned with return value: 256
 
@@ -86,7 +86,7 @@
   - PX4 SITL 의 airframe 등록은 두 단계로 분리됨
       * 소스(ROMFS): 4015 (base) + 4016~4019 (r0~r3, 멀티 인스턴스) — 모두 존재
       * 런타임(build/.../rootfs): 기본 PX4 빌드는 4015 만 채워둠
-  - 학습 코드는 PX4_SIM_MODEL=gz_x500_bombard_r{instance_id} 사용
+  - 학습 코드는 PX4_SIM_MODEL=gz_x500_airdrop_r{instance_id} 사용
     → r0 이 rootfs 에 없어 모든 학습 시도가 silent fail
 
 해결 옵션 비교
@@ -126,7 +126,7 @@
 
 산출물
   체크포인트  : /workspace/ros2_ws/rl_checkpoints/sac_drop_final.zip 외 2개
-  WandB Run  : https://wandb.ai/junsanglee64/drone-bombard-sac/runs/0rho5l9f
+  WandB Run  : https://wandb.ai/junsanglee64/drone-airdrop-sac/runs/0rho5l9f
 
 선택 기록
   ▶ [선택] use_vision  →  A 선택 (false, RL 학습 안정성 우선)
@@ -228,7 +228,7 @@
   - WANDB_MODE=offline 으로 학습 → 종료 후 수동 sync
   - 결과:
       Syncing: https://wandb.ai/nayoonho0922-seoul-national-university/
-               drone-bombard-sac/runs/ftwlc80v ... done.
+               drone-airdrop-sac/runs/ftwlc80v ... done.
   - 학습 데이터 866KB 정상 생성, 팀 entity 로 sync 성공
 
 발견 — 가이드 함정 (정정)

@@ -279,62 +279,62 @@ Round 7 v3 자연 종료 직후 실행. 모든 자료 archive 로 영구 보존.
 ### 9.1 모델 / 체크포인트
 
 ```bash
-mkdir -p /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
+mkdir -p /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
 
 # 최종 모델 (학습 완료 시 자동 저장)
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints/sac_drop_final.zip \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints/sac_drop_final.zip \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
 
 # Preempt save (학습 중간 안전 저장)
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints/sac_drop_preempt.zip \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints/sac_drop_preempt_replay.pkl \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints/sac_drop_preempt.zip \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints/sac_drop_preempt_replay.pkl \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
 
 # Rolling checkpoints (마지막 5개)
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints/. \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/rl_checkpoints_snapshot/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints/. \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/rl_checkpoints_snapshot/
 ```
 
 ### 9.2 SuccessReplay (학습 중 발화한 성공 모델들)
 
 ```bash
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/success_replay/436xl0bb \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/success_replay/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/success_replay/436xl0bb \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/success_replay/
 ```
 
 ### 9.3 Drop Episodes (모든 drop 의 trajectory)
 
 ```bash
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/rl_checkpoints/drop_episodes \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/rl_checkpoints/drop_episodes \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
 ```
 
 ### 9.4 WandB 데이터 (로컬 캐시)
 
 ```bash
-docker cp drone-bombard-harmonic:/workspace/ros2_ws/wandb/run-20260603_214418-436xl0bb \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/wandb_run/
+docker cp drone-airdrop-harmonic:/workspace/ros2_ws/wandb/run-20260603_214418-436xl0bb \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/wandb_run/
 ```
 
 ### 9.5 설정 + 코드 snapshot
 
 ```bash
-cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/hyperparams.yaml
+cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/hyperparams.yaml
 
-cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/train_sac.py
+cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/train_sac.py
 
-cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
-    /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/drone_drop_env.py
+cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py \
+    /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/drone_drop_env.py
 ```
 
 ### 9.6 백업 검증
 
 ```bash
-ls -la /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
-du -sh /home/juns/Drone-Bombard-Simulation/local/backups/phase1_final_round7_v3/
+ls -la /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
+du -sh /home/juns/Drone-Airdrop-Simulation/local/backups/phase1_final_round7_v3/
 # 예상: 모델 zip 3MB + replay pkl 83MB + drop_episodes ~100MB + wandb ~10MB
 # 총 ~200MB
 ```

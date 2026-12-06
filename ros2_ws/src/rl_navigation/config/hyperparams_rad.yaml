@@ -263,7 +263,7 @@ reward:
   hover_truncate_enabled: true
 
 wandb:
-  project: "drone-bombard-sac"
+  project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
   run_name: "rad_phase1_v1"          # Phase 2 시 "rad_phase2_v1" 로 override (CLI 또는 직접 변경)
   tags: ["rad", "phase1", "v1"]      # Phase 2 시 ["rad", "phase2", "v1"]

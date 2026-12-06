@@ -1,12 +1,12 @@
 ================================================================================
- Drone-Bombard-Simulation — 학습 후 검증 가이드
+ Drone-Airdrop-Simulation — 학습 후 검증 가이드
 ================================================================================
 작성일 : 2026-05-24
 갱신일 : 2026-05-26 (replay → deterministic evaluate 방식으로 전면 교체)
 대상   : 학습 완료 후 학습된 드론의 실제 비행을 GUI로 확인
 사용법 : 각 Step의 명령어를 host 터미널에 그대로 붙여넣기
 전제   :
-  - docker ps 로 drone-bombard-harmonic 컨테이너가 실행 중인지 확인
+  - docker ps 로 drone-airdrop-harmonic 컨테이너가 실행 중인지 확인
   - 학습이 완료되어 sac_drop_final.zip 이 존재할 것
 관련   :
   - ../guides/drone_sim_tmux_training_guide.txt  (학습 실행 가이드)
@@ -74,7 +74,7 @@ best_drops/의 모델이 가장 중요:
 
 그대로 붙여넣기:
 
-tmux kill-session -t eval 2>/dev/null; docker exec drone-bombard-harmonic bash -c "pkill -9 -f 'gz sim'; pkill -9 -f 'bin/px4'; pkill -9 -f 'MicroXRCEAgent'; pkill -9 -f 'parameter_bridge'; pkill -9 -f python3; sleep 2; rm -f /dev/shm/fastrtps_* /tmp/px4_lock-* /tmp/px4-sock-* /tmp/drone_env_gz_ready /tmp/x_marker_world_rl_*.sdf"
+tmux kill-session -t eval 2>/dev/null; docker exec drone-airdrop-harmonic bash -c "pkill -9 -f 'gz sim'; pkill -9 -f 'bin/px4'; pkill -9 -f 'MicroXRCEAgent'; pkill -9 -f 'parameter_bridge'; pkill -9 -f python3; sleep 2; rm -f /dev/shm/fastrtps_* /tmp/px4_lock-* /tmp/px4-sock-* /tmp/drone_env_gz_ready /tmp/x_marker_world_rl_*.sdf"
 
 
 --------------------------------------------------------------------------------
@@ -87,7 +87,7 @@ EPISODES=5 는 원하는 에피소드 수로 변경 가능.
 EPISODES=5
 cat > /tmp/run_eval.sh << EOF
 #!/bin/bash
-docker exec drone-bombard-harmonic bash -lc '
+docker exec drone-airdrop-harmonic bash -lc '
   source /opt/ros/humble/setup.bash
   source /root/ros2_ws/install/setup.bash
   source /workspace/ros2_ws/install/setup.bash
@@ -148,7 +148,7 @@ tmux capture-pane -t eval -p | tail -5
 
 xhost +local:root
 
-docker exec drone-bombard-harmonic bash -c "DISPLAY=:1 gz sim -g" &
+docker exec drone-airdrop-harmonic bash -c "DISPLAY=:1 gz sim -g" &
 
   - GUI 창이 열리면 드론이 학습된 정책으로 비행하는 것을 관찰
   - 드론이 타겟(빨간 X 마커)에 접근하는지 확인
@@ -184,7 +184,7 @@ tmux capture-pane -t eval -p | tail -20
 
 관찰 끝나면 아래 전체를 붙여넣기:
 
-tmux kill-session -t eval 2>/dev/null; docker exec drone-bombard-harmonic bash -c "pkill -9 -f 'gz sim'; pkill -9 -f 'bin/px4'; pkill -9 -f 'MicroXRCEAgent'; pkill -9 -f 'parameter_bridge'; pkill -9 -f python3"; xhost -local:root
+tmux kill-session -t eval 2>/dev/null; docker exec drone-airdrop-harmonic bash -c "pkill -9 -f 'gz sim'; pkill -9 -f 'bin/px4'; pkill -9 -f 'MicroXRCEAgent'; pkill -9 -f 'parameter_bridge'; pkill -9 -f python3"; xhost -local:root
 
 
 ================================================================================
@@ -222,7 +222,7 @@ milestone 체크포인트가 50k 간격으로 자동 저장됨.
 
 어떤 best 모델이 있는지 확인:
 
-docker exec drone-bombard-harmonic ls /workspace/ros2_ws/rl_checkpoints/drop_episodes/best_drops/
+docker exec drone-airdrop-harmonic ls /workspace/ros2_ws/rl_checkpoints/drop_episodes/best_drops/
 
 
 ================================================================================

@@ -30,7 +30,7 @@
   - Gazebo / PX4 orphan 정리
 
 명령 예시:
-  docker exec drone-bombard-harmonic bash -c "
+  docker exec drone-airdrop-harmonic bash -c "
     kill -INT <train_sac_PID> ; sleep 5 ;
     pkill -9 -f 'gz sim' ; pkill -9 -f 'px4_sitl_default/bin/px4'
   "
@@ -62,8 +62,8 @@
       (A vs B 원래 trade-off 분석)
   □ /home/juns/.claude/projects/-home-juns/memory/*.md  (전체 6개)
       (auto-load 메모리 — 변경 history 의 condensed reference)
-  □ git log / git diff (현재 branch — Drone-Bombard-Simulation repo)
-      cd /home/juns/Drone-Bombard-Simulation
+  □ git log / git diff (현재 branch — Drone-Airdrop-Simulation repo)
+      cd /home/juns/Drone-Airdrop-Simulation
       git log --oneline -50    : commit history
       git status               : uncommitted changes
       git diff HEAD            : 변경된 라인 전부
@@ -137,8 +137,8 @@
 
 백업 대상 (전체 inventory)
   ─ 호스트 bind-mount 코드 (src) ─────────────────────────────────
-  □ /home/juns/Drone-Bombard-Simulation/  (전체 repo, .git 포함)
-      → /home/juns/backup_pre_pull_2026-05-22/Drone-Bombard-Simulation/
+  □ /home/juns/Drone-Airdrop-Simulation/  (전체 repo, .git 포함)
+      → /home/juns/backup_pre_pull_2026-05-22/Drone-Airdrop-Simulation/
 
   ─ 컨테이너 측 build artifacts (install) ───────────────────────
   □ /workspace/ros2_ws/install/  (docker cp)
@@ -188,7 +188,7 @@ Phase 1 산출물 (사용자에게 보여드릴 것):
 ────────────────────────────────────────────────────────────────────────
 
 사용자가 직접 git checkout / git pull
-  cd /home/juns/Drone-Bombard-Simulation
+  cd /home/juns/Drone-Airdrop-Simulation
   git checkout <new_branch>   # 또는 git pull
   # 만약 충돌 발생하면 백업 폴더 참조 가능
 
@@ -220,12 +220,12 @@ Phase 1 산출물 (사용자에게 보여드릴 것):
 
   □ worlds / models
       - x_marker_world*.sdf
-      - x500_bombard/model.sdf
+      - x500_airdrop/model.sdf
 
   □ PX4 관련 파일 (있다면)
 
 비교 방법
-  cd /home/juns/Drone-Bombard-Simulation
+  cd /home/juns/Drone-Airdrop-Simulation
   git diff <backup_branch>..<new_branch> -- <path>
   또는 backup 폴더와 직접 diff -ru
 

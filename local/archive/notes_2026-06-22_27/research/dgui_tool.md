@@ -127,9 +127,9 @@ def gui_watcher_loop():
 ```python
 def apply_camera_mode(mode):
     if mode == "follow":
-        docker_exec("gz service -s /gui/follow --req 'data: \"x500_bombard_0\"'")
+        docker_exec("gz service -s /gui/follow --req 'data: \"x500_airdrop_0\"'")
     elif mode == "origin":
-        docker_exec("gz service -s /gui/move_to --req 'data: \"x500_bombard_0\"'")
+        docker_exec("gz service -s /gui/move_to --req 'data: \"x500_airdrop_0\"'")
     # default: SDF 의 initial pose 만 적용
 ```
 
@@ -157,7 +157,7 @@ def interactive_camera():
 ## eval_config.yaml 키 정리
 
 ```yaml
-container: drone-bombard-harmonic
+container: drone-airdrop-harmonic
 default_episodes: 5
 gui_wait_time: 30              # EP1 시작 전 GUI 안정화
 gui_relaunch_settle: 5
@@ -167,13 +167,13 @@ gui_watcher_backoff: 25.0      # H 처방
 reset_settle_sleep: 5.0        # PX4 EKF settle
 camera_mode: follow            # follow | origin | default
 camera_settle_secs: 3.0
-camera_target_model: x500_bombard_0
+camera_target_model: x500_airdrop_0
 keep_sim_alive: false          # 평가 후 sim 자동 종료
 deterministic: true
 tail_min: 30
 container_models_path: /workspace/ros2_ws/eval_models
-host_models_path: /home/juns/Drone-Bombard-Simulation/ros2_ws/eval_models
-results_dir: /home/juns/Drone-Bombard-Simulation/local/eval_logs
+host_models_path: /home/juns/Drone-Airdrop-Simulation/ros2_ws/eval_models
+results_dir: /home/juns/Drone-Airdrop-Simulation/local/eval_logs
 display: ":1"
 ```
 

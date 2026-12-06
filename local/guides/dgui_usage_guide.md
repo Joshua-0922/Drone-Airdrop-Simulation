@@ -109,7 +109,7 @@
 
   주요 키:
 
-    container: drone-bombard-harmonic
+    container: drone-airdrop-harmonic
     default_episodes: 5
     deterministic: true                  # false 면 stochastic
 
@@ -124,15 +124,15 @@
     # 카메라
     camera_mode: follow                  # follow | origin | default
     camera_settle_secs: 3.0
-    camera_target_model: x500_bombard_0
+    camera_target_model: x500_airdrop_0
 
     # 평가 후 동작
     keep_sim_alive: false                # true 면 평가 후 sim 유지
 
     # 경로
     container_models_path: /workspace/ros2_ws/eval_models
-    host_models_path: /home/juns/Drone-Bombard-Simulation/ros2_ws/eval_models
-    results_dir: /home/juns/Drone-Bombard-Simulation/local/eval_logs
+    host_models_path: /home/juns/Drone-Airdrop-Simulation/ros2_ws/eval_models
+    results_dir: /home/juns/Drone-Airdrop-Simulation/local/eval_logs
 
 
 ================================================================================
@@ -191,7 +191,7 @@
 
   6-5. dgui interactive 모드:
     - container 가 살아있어야 list_models() 가 작동
-    - 죽었으면 docker start drone-bombard-harmonic
+    - 죽었으면 docker start drone-airdrop-harmonic
 
 
 ================================================================================

@@ -1,5 +1,5 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 — 2026-05-30
+ Drone-Airdrop-Simulation 작업 정리 — 2026-05-30
  세션 기간 : 2026-05-28 ~ 2026-05-30
  직전 노트 : meeting_notes_2026-05-26.txt
  핵심 변화 : Round 2 완주 분석 → Reset 버그 fix → Post-success regression 발견 →
@@ -233,7 +233,7 @@
 
 
 ################################################################################
-#  관련 문서 (경로: /home/juns/Drone-Bombard-Simulation/local/)
+#  관련 문서 (경로: /home/juns/Drone-Airdrop-Simulation/local/)
 ################################################################################
 
   - issues/master.txt                       — 안건 전체 관리

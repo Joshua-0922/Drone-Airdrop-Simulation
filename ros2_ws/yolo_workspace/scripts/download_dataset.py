@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Roboflow 데이터셋 다운로드 스크립트
-drone-bombard-simulation 프로젝트의 데이터셋을 YOLOv8 형식으로 다운로드합니다.
+drone-airdrop-simulation 프로젝트의 데이터셋을 YOLOv8 형식으로 다운로드합니다.
 """
 import os
 import sys
@@ -21,7 +21,7 @@ def download_dataset():
     # Roboflow 설정
     API_KEY = "WiZh74WrGpQMsfSoWCce"
     WORKSPACE = "test-lchnm"
-    PROJECT = "drone-bombard-simulation"
+    PROJECT = "drone-airdrop-simulation"
     VERSION = 1
 
     # 작업 디렉토리

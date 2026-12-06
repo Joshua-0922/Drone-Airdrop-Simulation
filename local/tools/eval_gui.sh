@@ -7,11 +7,11 @@
 # 사용:
 #   bash local/tools/eval_gui.sh
 #   또는 alias:
-#   alias train-eval='bash /home/juns/Drone-Bombard-Simulation/local/tools/eval_gui.sh'
+#   alias train-eval='bash /home/juns/Drone-Airdrop-Simulation/local/tools/eval_gui.sh'
 
 set -u
 
-CONTAINER="drone-bombard-harmonic"
+CONTAINER="drone-airdrop-harmonic"
 CONFIG_PATH="/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml"
 EVAL_SCRIPT_PATH="/tmp/eval_inner.py"
 EVAL_LOG_PATH="/tmp/eval_run.log"

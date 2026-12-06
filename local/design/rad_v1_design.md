@@ -700,7 +700,7 @@ reward:
   penalty_hover: -30.0
 
 wandb:
-  project: "drone-bombard-sac"
+  project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
   run_name: "rad_phase1_v1"          # 또는 "rad_phase2_v1"
   tags: ["rad", "phase1", "v1"]      # phase 별 ["rad", "phase2", "v1"]
@@ -749,7 +749,7 @@ entry_points={
 | **Checkpoint 경로** | `rl_checkpoints/` (v8) vs `rl_checkpoints_rad/` (RAD) 분리 |
 | **Wandb run_name** | `phase1_redux_v*` (v8) vs `rad_phase1_v1`, `rad_phase2_v1` (RAD) |
 | **Wandb tags** | `["rad", "phase1", "v1"]` |
-| **Wandb project** | `drone-bombard-sac` 그대로 (별도 project 필요 시 `drone-bombard-rad`) |
+| **Wandb project** | `drone-airdrop-sac` 그대로 (별도 project 필요 시 `drone-airdrop-rad`) |
 
 ### 6.5 학습 전환 workflow (RAD ↔ v8 왔다갔다)
 

@@ -981,7 +981,7 @@ def main(args=None):
 
     # --- WandB ---
     wandb.init(
-        project=cfg_wandb.get('project', 'drone-bombard-sac'),
+        project=cfg_wandb.get('project', 'drone-airdrop-sac'),
         entity=cfg_wandb.get('entity') or None,
         name=cfg_wandb.get('run_name') or None,
         tags=cfg_wandb.get('tags', []),

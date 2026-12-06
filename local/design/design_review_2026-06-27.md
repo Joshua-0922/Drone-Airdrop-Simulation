@@ -1,4 +1,4 @@
-# Design Review — Drone-Bombard-Simulation (2026-06-27)
+# Design Review — Drone-Airdrop-Simulation (2026-06-27)
 
 > **배경**: v9a (`zjexq20k`) 17k step fine-tune 결과 분석 → 사용자 의도 (지나치는 현상 해결) 미달성 → 다음 처방 방향 결정
 

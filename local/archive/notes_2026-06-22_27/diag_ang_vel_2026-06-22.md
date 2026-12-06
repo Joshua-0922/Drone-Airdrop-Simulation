@@ -37,15 +37,15 @@ PX4 의 micro-XRCE-DDS bridge 설정 (`/opt/PX4-Autopilot/src/modules/uxrce_dds_
 
 ```bash
 # 1. 토픽 list 확인
-docker exec drone-bombard-harmonic ros2 topic list | grep angular
+docker exec drone-airdrop-harmonic ros2 topic list | grep angular
 # → /fmu/out/vehicle_angular_velocity (subscriber 1, publisher 0)
 
 # 2. publisher count 확인
-docker exec drone-bombard-harmonic ros2 topic info /fmu/out/vehicle_angular_velocity -v
+docker exec drone-airdrop-harmonic ros2 topic info /fmu/out/vehicle_angular_velocity -v
 # → Publisher count: 0   ← 핵심
 
 # 3. dds_topics.yaml 확인
-docker exec drone-bombard-harmonic grep -B 1 -A 2 vehicle_angular /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
+docker exec drone-airdrop-harmonic grep -B 1 -A 2 vehicle_angular /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
 # → 주석 처리됨
 ```
 
@@ -64,7 +64,7 @@ sed -i 's|^  #   type: px4_msgs::msg::VehicleAngularVelocity\$|    type: px4_msg
 ### 2. PX4 rebuild
 
 ```bash
-docker exec drone-bombard-harmonic bash -c "cd /opt/PX4-Autopilot && make px4_sitl_default"
+docker exec drone-airdrop-harmonic bash -c "cd /opt/PX4-Autopilot && make px4_sitl_default"
 # → 10-15분, binary 51 MB
 ```
 
@@ -104,7 +104,7 @@ drop_err = 1.92m ✓ success
 | 파일 | 위치 |
 |---|---|
 | dds_topics.yaml (원본) | `/tmp/ang_vel_fix_backup/dds_topics.yaml` (container 안) |
-| hyperparams.yaml (변경 전) | `/home/juns/Drone-Bombard-Simulation/local/backups/hyperparams_v8_pre_angvel_fix_20260622_042523.yaml` |
+| hyperparams.yaml (변경 전) | `/home/juns/Drone-Airdrop-Simulation/local/backups/hyperparams_v8_pre_angvel_fix_20260622_042523.yaml` |
 | PX4 binary (이전) | rebuild 로 overwrite, backup 없음 (rebuild 명령으로 재생성 가능) |
 
 ## v8 정책에의 영향 분석
@@ -211,7 +211,7 @@ if drop_triggered:
 
 Rollback 방법:
 ```bash
-docker exec drone-bombard-harmonic bash -c "
+docker exec drone-airdrop-harmonic bash -c "
 cp /tmp/ang_vel_fix_backup/dds_topics.yaml \
    /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
 cd /opt/PX4-Autopilot && make px4_sitl_default

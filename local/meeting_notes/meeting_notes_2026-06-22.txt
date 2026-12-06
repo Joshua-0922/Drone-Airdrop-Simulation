@@ -1,5 +1,5 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 — 2026-06-22
+ Drone-Airdrop-Simulation 작업 정리 — 2026-06-22
  세션 기간 : 2026-06-21 ~ 2026-06-22
  직전 노트 : meeting_notes_2026-06-05.txt (이후 v5~v8 라운드는 master.txt 참조)
  핵심 변화 : v8 평가 도구 (dgui) 개발 → ang_vel callback bug 발견/fix → v9a 처방 결정 → 학습 시작

@@ -17,7 +17,7 @@ wandb_run: "mtx7ud6o / x8jq9fsy / u8w3xn0w"
 | 총 timesteps | 5,500 (에피소드 ~10개) |
 | `learning_starts` | 10,000 (SAC 업데이트 없음 — FPS 측정 전용) |
 | `max_steps` | 500 |
-| WandB project | drone-bombard-sac |
+| WandB project | drone-airdrop-sac |
 
 ## 결과
 

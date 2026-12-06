@@ -1,7 +1,7 @@
 # Parameter 조절 의사결정 Guide [DEPRECATED]
 
 > ⚠ **DEPRECATED (2026-05-23)**: 이 문서는 junsang N1=B v2 시절 (5/22) 작성됨. 그 reward 설계 (`w_impact=8` 등) 는 critic 발산으로 폐기됨.
-> **현재 가이드**: `/home/juns/local_dronebombard_simulation/design_review_2026-05-23.md` (Tier 1/2/3 처방 매트릭스 + § 2A/2B 의 RL 설계 원칙 + 학습 진행 자동 판단 기준)
+> **현재 가이드**: `/home/juns/local_droneairdrop_simulation/design_review_2026-05-23.md` (Tier 1/2/3 처방 매트릭스 + § 2A/2B 의 RL 설계 원칙 + 학습 진행 자동 판단 기준)
 >
 > 보존 이유: One-lever-at-a-time 원칙, 3D 진단 매트릭스의 아이디어는 design_review 에 흡수됨. 역사적 참고용.
 >

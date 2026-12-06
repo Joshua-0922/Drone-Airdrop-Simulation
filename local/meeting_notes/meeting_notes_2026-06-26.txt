@@ -1,5 +1,5 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 — 2026-06-26
+ Drone-Airdrop-Simulation 작업 정리 — 2026-06-26
  세션 기간 : 2026-06-26 (단일 일)
  직전 노트 : meeting_notes_2026-06-22.txt
  핵심 변화 : v9a 학습 monitoring (시작 → 5시간 진행 → SIGTERM stop)

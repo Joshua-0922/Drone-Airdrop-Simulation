@@ -74,7 +74,7 @@
 
     확인 필요:
       ```bash
-      docker exec drone-bombard-harmonic bash -c "
+      docker exec drone-airdrop-harmonic bash -c "
       gz topic -l | grep -i payload
       "
       ```

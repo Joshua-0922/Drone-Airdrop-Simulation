@@ -181,7 +181,7 @@ PX4 가 받아서 nav_state 를 14 (OFFBOARD) 로 전환. **이후 우리 setpoi
 ```
 (개념도 — 실제는 부호와 정규화가 복잡)
 
-### 우리 airframe 의 CA_ROTOR (4016_gz_x500_bombard_r0:23-37)
+### 우리 airframe 의 CA_ROTOR (4016_gz_x500_airdrop_r0:23-37)
 
 | 로터 | PX (m) | PY (m) | KM (yaw moment) | 위치 직관 |
 |---|---|---|---|---|

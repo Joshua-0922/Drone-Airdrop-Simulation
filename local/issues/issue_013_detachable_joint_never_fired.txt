@@ -103,14 +103,14 @@
 
   3-3. 영향받은 파일 (8개)
 
-    /workspace/gazebo_models/x500_bombard_r0/model.sdf
-    /workspace/gazebo_models/x500_bombard_r1/model.sdf
-    /workspace/gazebo_models/x500_bombard_r2/model.sdf
-    /workspace/gazebo_models/x500_bombard_r3/model.sdf
-    /workspace/gazebo_models/gz_x500_bombard_r0/model.sdf
-    /workspace/gazebo_models/gz_x500_bombard_r1/model.sdf
-    /workspace/gazebo_models/gz_x500_bombard_r2/model.sdf
-    /workspace/gazebo_models/gz_x500_bombard_r3/model.sdf
+    /workspace/gazebo_models/x500_airdrop_r0/model.sdf
+    /workspace/gazebo_models/x500_airdrop_r1/model.sdf
+    /workspace/gazebo_models/x500_airdrop_r2/model.sdf
+    /workspace/gazebo_models/x500_airdrop_r3/model.sdf
+    /workspace/gazebo_models/gz_x500_airdrop_r0/model.sdf
+    /workspace/gazebo_models/gz_x500_airdrop_r1/model.sdf
+    /workspace/gazebo_models/gz_x500_airdrop_r2/model.sdf
+    /workspace/gazebo_models/gz_x500_airdrop_r3/model.sdf
 
 
 ================================================================================

@@ -105,7 +105,7 @@
   4-1. PX4 dds_topics.yaml uncomment:
 
   ```bash
-  docker exec drone-bombard-harmonic bash -c "
+  docker exec drone-airdrop-harmonic bash -c "
   sed -i 's|^  # - topic: /fmu/out/vehicle_angular_velocity\$|  - topic: /fmu/out/vehicle_angular_velocity|' \\
       /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
   sed -i 's|^  #   type: px4_msgs::msg::VehicleAngularVelocity\$|    type: px4_msgs::msg::VehicleAngularVelocity|' \\
@@ -116,7 +116,7 @@
   4-2. PX4 rebuild:
 
   ```bash
-  docker exec drone-bombard-harmonic bash -c "cd /opt/PX4-Autopilot && make px4_sitl_default"
+  docker exec drone-airdrop-harmonic bash -c "cd /opt/PX4-Autopilot && make px4_sitl_default"
   # ~10-15분, binary 51 MB
   ```
 
@@ -184,7 +184,7 @@
 
   Rollback 절차:
   ```bash
-  docker exec drone-bombard-harmonic bash -c "
+  docker exec drone-airdrop-harmonic bash -c "
   cp /tmp/ang_vel_fix_backup/dds_topics.yaml \\
      /opt/PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
   cd /opt/PX4-Autopilot && make px4_sitl_default

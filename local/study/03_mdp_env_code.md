@@ -288,7 +288,7 @@ reset 시:
 코드에 박혀 있지만 학습이 "당연하게 따르는" 가정들:
 
 1. **PX4_GZ_MODEL_NAME 으로 pre-spawn 모델에 연결**. PX4 가 자기 모델을 spawn 안 함. Issue #014 의 해결책.
-2. **inline x500_bombard model in world SDF** (include merge="true" 가 DetachableJoint 망가뜨림).
+2. **inline x500_airdrop model in world SDF** (include merge="true" 가 DetachableJoint 망가뜨림).
 3. **CCIP 가 free-fall + 수평 등속 가정**. 공기저항/wind 무시. 실제 d_error vs CCIP 의 gap 으로 보완.
 4. **target ENU (11, 10)** — drop_calculator 와 env 양쪽이 같은 좌표 사용.
 5. **action[4] (drop) 무시 + auto_drop 자동화**. 정책은 "trajectory 만" 학습.

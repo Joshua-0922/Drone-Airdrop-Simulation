@@ -26,7 +26,7 @@ type: reference
 | 2026-03-19 | a9f6lk57 | — | — | **Debug run** — 자기관리 인프라 첫 시도. z=5 스폰 → ODE crash. 종료. |
 | 2026-03-19 | 6dopfyjn | ~96K–102K | — | **Debug run** — world reset 제거. COM_OF_LOSS_T race 수정. |
 | 2026-03-19 | nynxn6b5 | 102K+ | — | **자기관리 인프라 안정.** z=0 스폰, COM_OF_LOSS_T=10s. **fps=30-31.** |
-| 2026-03-20 | ljbn3wfg | 8K (dry-run) | — | **Method A dry-run.** PX4_SIM_MODEL=gz_x500_bombard_r0, px4_msgs fix. **31 fps, 16 에피소드, 0 ODE.** |
+| 2026-03-20 | ljbn3wfg | 8K (dry-run) | — | **Method A dry-run.** PX4_SIM_MODEL=gz_x500_airdrop_r0, px4_msgs fix. **31 fps, 16 에피소드, 0 ODE.** |
 | 2026-03-20 | cj3ytvq2 | 20K | — | **Method A 생산 학습 FRESH START.** num_envs=1, RTF=1, 33 fps. ep_rew=−545 @20K. |
 | 2026-03-20 | mjfet61f | 52K | — | WandB 보상 모니터링 추가. **KILLED** — d_xy=1.98e11 물리 폭발. 버퍼 오염. |
 | 2026-03-20 | 53samoqz | 95K | — | 폭발 복구. physics explosion guard 추가. **KILLED** — WandB 콜백 글리치 값 누산 버그. |

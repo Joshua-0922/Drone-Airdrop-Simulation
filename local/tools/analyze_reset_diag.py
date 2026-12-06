@@ -25,7 +25,7 @@ except ImportError:
 
 
 ENTITY = "nayoonho0922-seoul-national-university"
-PROJECT = "drone-bombard-sac"
+PROJECT = "drone-airdrop-sac"
 
 # 분석 metric (drone_drop_env_rad.py / train_sac.py 의 InfraHealthMonitorCallback)
 METRICS = [

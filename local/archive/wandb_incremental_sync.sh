@@ -23,13 +23,13 @@
 #
 # 환경변수:
 #   SYNC_INTERVAL_SECS  : 사이클 사이 대기 (default 600 = 10분)
-#   CONTAINER           : 도커 컨테이너 이름 (default drone-bombard-harmonic)
+#   CONTAINER           : 도커 컨테이너 이름 (default drone-airdrop-harmonic)
 #   WANDB_DIR           : 컨테이너 안의 wandb 디렉토리
 # ─────────────────────────────────────────────────────────────────────────────
 
 set -u   # undef var 에러
 SYNC_INTERVAL_SECS="${SYNC_INTERVAL_SECS:-600}"
-CONTAINER="${CONTAINER:-drone-bombard-harmonic}"
+CONTAINER="${CONTAINER:-drone-airdrop-harmonic}"
 WANDB_DIR="${WANDB_DIR:-/workspace/ros2_ws/wandb}"
 
 echo "[wandb-sync] start  interval=${SYNC_INTERVAL_SECS}s  container=${CONTAINER}  dir=${WANDB_DIR}"

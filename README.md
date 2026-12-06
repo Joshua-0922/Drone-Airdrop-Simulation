@@ -19,7 +19,7 @@
 Warning: GCP VM은 사용자 계정별 홈 디렉토리가 분리되어 있다.
 
 모든 팀 공용 작업은 다음 경로에서 수행한다.
-/opt/drone-bombard
+/opt/drone-airdrop
 
 개인 홈 디렉토리(/home/username)는 사용하지 않는다.
 
@@ -54,7 +54,7 @@ colcon build
 source install/setup.bash
 ```
 
-*  생성 결과는 VM의 /opt/drone-bombard/ros2_ws/src 에 자동 반영됨.
+*  생성 결과는 VM의 /opt/drone-airdrop/ros2_ws/src 에 자동 반영됨.
 * 이후 VM에서 github repository로 push하기.
 
 ### 6. 모든 package 개발은 branch로 나누어서 개발하기. 이후 합치면 된다.
@@ -91,7 +91,7 @@ GitHub Repository
 ├── drone_drop_system/         # Docker 빌드 관련
 │   └── docker/                # Dockerfile, entrypoint, requirements
 ├── gazebo_models/             # Gazebo Harmonic 시뮬레이션 모델
-│   ├── x500_bombard/          # 드론 모델 (페이로드 탑재)
+│   ├── x500_airdrop/          # 드론 모델 (페이로드 탑재)
 │   ├── payload_cylinder/      # 투하 페이로드 모델
 │   ├── x_marker/              # X자 표식 모델
 │   └── worlds/                # 시뮬레이션 월드 (x_marker_world.sdf)
@@ -108,7 +108,7 @@ GitHub Repository
 │   │   ├── runs/              # 학습 결과
 │   │   └── scripts/           # 학습 스크립트
 │   └── system_tester.py       # 시뮬레이션 테스트 스크립트
-└── drone_bombard_best.pt      # 학습된 YOLO 모델 (최적 가중치)
+└── drone_airdrop_best.pt      # 학습된 YOLO 모델 (최적 가중치)
 ```
 
 디렉토리 역할 요약
@@ -142,7 +142,7 @@ GitHub Repository
 xhost +local:docker
 
 # 2. 최신 이미지 pull
-docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest
+docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest
 
 # 3. 컨테이너 실행
 docker run -itd \
@@ -150,37 +150,37 @@ docker run -itd \
   --net=host \
   --privileged \
   --ipc=host \
-  --name drone-bombard-harmonic \
+  --name drone-airdrop-harmonic \
   --env="DISPLAY=$DISPLAY" \
   --env="QT_X11_NO_MITSHM=1" \
   --env="NVIDIA_DRIVER_CAPABILITIES=all" \
-  --env-file /opt/drone-bombard/.wandb.env \
+  --env-file /opt/drone-airdrop/.wandb.env \
   --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws:/workspace/ros2_ws \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models:/workspace/gazebo_models \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws:/workspace/ros2_ws \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models:/workspace/gazebo_models \
   -v ~/.cache:/root/.cache \
-  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest \
+  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest \
   /bin/bash
 ```
-* 컨테이너 이름: `drone-bombard-harmonic` (팀 공용 단일 컨테이너)
+* 컨테이너 이름: `drone-airdrop-harmonic` (팀 공용 단일 컨테이너)
 * `ros2_ws`, `gazebo_models` 모두 VM과 컨테이너 공유 볼륨
 
 ### 7.2 기존 컨테이너 재접속
 ```bash
 xhost +local:docker
-docker start -ai drone-bombard-harmonic
+docker start -ai drone-airdrop-harmonic
 ```
 
 ### 7.3 기존 컨테이너 삭제
 ```bash
-docker stop drone-bombard-harmonic
-docker rm drone-bombard-harmonic
+docker stop drone-airdrop-harmonic
+docker rm drone-airdrop-harmonic
 ```
 
 ## 8. Github repository와 VM
 ### 8.1 Github Repository로 코드 반영(VM기준)
 ```bash
-cd /opt/drone-bombard/Drone-Bombard-Simulation
+cd /opt/drone-airdrop/Drone-Airdrop-Simulation
 git status
 git add ros2_ws
 git commit -m "Add ROS2 package"
@@ -190,16 +190,16 @@ git push
 ### 8.2 Github Action에서 완성된 Image를 pull해서 VM에서 실행하는 방법
 1. Docker Image pull하기
 ```bash
-cd /opt/drone-bombard/Drone-Bombard-Simulation
+cd /opt/drone-airdrop/Drone-Airdrop-Simulation
 git pull --rebase
 gcloud auth configure-docker us-central1-docker.pkg.dev  # 최초 한번만
-docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest
+docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest
 ```
 
 2. 기존 컨테이너 삭제 후 재생성
 ```bash
-docker stop drone-bombard-harmonic
-docker rm drone-bombard-harmonic
+docker stop drone-airdrop-harmonic
+docker rm drone-airdrop-harmonic
 # 이후 7.1 컨테이너 생성 명령 실행
 ```
 
@@ -315,7 +315,7 @@ ss -tlnp | grep 5901 # LISTEN 상태 확인
 
 ```bash
 # Guacamole Docker 스택 상태 확인
-cd /opt/drone-bombard/guacamole-stack
+cd /opt/drone-airdrop/guacamole-stack
 docker compose ps    # guacd, guacamole, postgres, nginx 4개 모두 Up (healthy) 확인
 
 # Guacamole 스택 시작 (내려가 있을 때)
@@ -345,7 +345,7 @@ vncserver :1 -geometry 1920x1080 -depth 24 -localhost no -SecurityTypes VncAuth
 |------|------|
 | 화면이 안 나올 때 | 브라우저 새로고침(F5) → 안 되면 `sudo systemctl restart vncserver@1` |
 | SSL 인증서 경고 | 브라우저에서 **고급 → 계속 진행** 클릭 (1회) |
-| Guacamole 페이지 자체가 안 열릴 때 | `cd /opt/drone-bombard/guacamole-stack && docker compose up -d` |
+| Guacamole 페이지 자체가 안 열릴 때 | `cd /opt/drone-airdrop/guacamole-stack && docker compose up -d` |
 | 접속은 되는데 화면이 검정일 때 | `vncserver -kill :1` 후 `sudo systemctl start vncserver@1` |
 | 클립보드 복사/붙여넣기 | `Ctrl+Alt+Shift`로 Guacamole 사이드 메뉴 열기 → 클립보드 탭에서 텍스트 입력 |
 | 한영 전환 | Shift+Space 또는 한영키 |
@@ -358,7 +358,7 @@ vncserver :1 -geometry 1920x1080 -depth 24 -localhost no -SecurityTypes VncAuth
 | 항목 | 값 |
 |------|---|
 | 시뮬레이터 | Gazebo Harmonic (`gz sim`) |
-| 드론 모델 | `x500_bombard` (페이로드 탑재, `gazebo_models/x500_bombard/`) |
+| 드론 모델 | `x500_airdrop` (페이로드 탑재, `gazebo_models/x500_airdrop/`) |
 | 월드 파일 | `gazebo_models/worlds/x_marker_world.sdf` |
 | 타겟 위치 | X마커 (11, 10) m — 월드 원점에서 북동쪽 |
 
@@ -427,7 +427,7 @@ pkill -f "gz sim" ; pkill -f "px4" ; pkill -f "MicroXRCEAgent" ; pkill -f "ros2"
 │  - MicroXRCEAgent  (DDS 브릿지)                 │
 │  - Gazebo Harmonic (물리 엔진)                   │
 │  - ros_gz_bridge   (토픽 포워더, 인스턴스별)     │
-│  - PX4 SITL        (gz_x500_bombard_rN 에어프레임)│
+│  - PX4 SITL        (gz_x500_airdrop_rN 에어프레임)│
 └─────────────────────────────────────────────────┘
              ↕  에피소드마다 재시작
 ┌─────────────────────────────────────────────────┐
@@ -664,7 +664,7 @@ GZ_SIM_RESOURCE_PATH=$GZ_PATH gz sim -r -s /workspace/gazebo_models/worlds/x_mar
 **Terminal 3 — PX4 SITL (Gazebo 기동 후):**
 ```bash
 cd /opt/PX4-Autopilot/build/px4_sitl_default/src/modules/simulation/gz_bridge
-PX4_GZ_STANDALONE=1 PX4_GZ_WORLD=x_marker_world PX4_SIM_MODEL=gz_x500_bombard \
+PX4_GZ_STANDALONE=1 PX4_GZ_WORLD=x_marker_world PX4_SIM_MODEL=gz_x500_airdrop \
 GZ_SIM_RESOURCE_PATH=$GZ_PATH \
   /opt/PX4-Autopilot/build/px4_sitl_default/bin/px4
 ```
@@ -690,7 +690,7 @@ ros2 run drop_calculator calculator
 ### 11.6 테스트 (비전 탐지 시뮬레이션)
 
 ```bash
-docker exec -it drone-bombard-harmonic bash
+docker exec -it drone-airdrop-harmonic bash
 cd /workspace/ros2_ws && python3 system_tester.py
 ```
 
@@ -714,7 +714,7 @@ rviz2
 ```
 [DroneDropEnv] Gazebo 기동 → x_marker_world 로드
 [DroneDropEnv] t=10s ros_gz_bridge 기동
-[DroneDropEnv] t=20s PX4 SITL 기동 → x500_bombard_rN_N 스폰
+[DroneDropEnv] t=20s PX4 SITL 기동 → x500_airdrop_rN_N 스폰
 
 --- 에피소드 시작 (reset() 호출) ---
 [EPISODE] Gazebo 월드 리셋 → 드론·페이로드 초기 위치 복원
@@ -926,7 +926,7 @@ gcloud compute ssh l4-spot \
 # 이후 VNC 클라이언트로 localhost:5901 접속
 ```
 
-모든 팀 공용 작업 경로: `/opt/drone-bombard/`
+모든 팀 공용 작업 경로: `/opt/drone-airdrop/`
 
 ---
 
@@ -985,15 +985,15 @@ bash infra/stop.sh
 
 ```bash
 # VM 로그 (부팅 및 startup.sh 실행 결과)
-sudo cat /var/log/drone-bombard-startup.log
+sudo cat /var/log/drone-airdrop-startup.log
 
 # 학습 로그 (컨테이너 내부)
-docker exec drone-bombard-harmonic tail -f /tmp/production_train.log
+docker exec drone-airdrop-harmonic tail -f /tmp/production_train.log
 
 # 컨테이너 로그
-docker logs -f drone-bombard-harmonic
+docker logs -f drone-airdrop-harmonic
 
-# WandB: https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+# WandB: https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 ```
 
 ### 인프라 배포 (최초 1회)

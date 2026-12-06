@@ -1,4 +1,4 @@
-# Design Review — Drone-Bombard-Simulation (2026-06-30)
+# Design Review — Drone-Airdrop-Simulation (2026-06-30)
 
 > **배경**: v9a 처방 (drop_angaccel + w_dist 1.5) 의 한계 확인 + 사용자 의도 (toss 의 다양성 / 사용자 thoughts framework 반영) 위해 새 framework 설계 결정.
 

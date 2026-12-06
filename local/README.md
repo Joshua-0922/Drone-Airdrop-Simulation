@@ -1,7 +1,7 @@
-# local_dronebombard_simulation
+# local_droneairdrop_simulation
 
-> Drone-Bombard-Simulation 프로젝트의 **호스트 측 문서/가이드/대화 기록 모음**.
-> 코드 자체는 `/home/juns/Drone-Bombard-Simulation/` (git repo) 안.
+> Drone-Airdrop-Simulation 프로젝트의 **호스트 측 문서/가이드/대화 기록 모음**.
+> 코드 자체는 `/home/juns/Drone-Airdrop-Simulation/` (git repo) 안.
 
 ---
 
@@ -65,7 +65,7 @@ issues 업데이트 → 다음 Round 결정
 ## 파일 구조
 
 ```
-Drone-Bombard-Simulation/local/
+Drone-Airdrop-Simulation/local/
 ├── README.md                         ← 이 문서
 ├── parameter_log.md                  ← parameter 의미사전 + 수정 history (§4 #38 = v9a)
 ├── eval_config.yaml                  ← [신규] dgui 의 default 설정
@@ -301,7 +301,7 @@ ros2_ws/eval_models/                  ← [신규] dgui 평가용 모델 (host =
 
 ## 이전 상태 (2026-06-05)
 
-- **Branch**: `junsang` (GitHub: Joshua-0922/Drone-Bombard-Simulation)
+- **Branch**: `junsang` (GitHub: Joshua-0922/Drone-Airdrop-Simulation)
 - **Phase 1 마감** — Round 7 v3 (436xl0bb, 685k 자연 종료):
   - **6,055 episodes, 162 drops, 87 auto, 16 successes, best 1.32m**
   - 모든 처방 효과 입증:
@@ -367,10 +367,10 @@ ros2_ws/eval_models/                  ← [신규] dgui 평가용 모델 (host =
 
 ## 외부 reference
 
-- **코드 + 문서**: `/home/juns/Drone-Bombard-Simulation/` (코드는 git, 문서는 local/)
-- **컨테이너**: `drone-bombard-harmonic` (bind mount: ros2_ws, gazebo_models)
+- **코드 + 문서**: `/home/juns/Drone-Airdrop-Simulation/` (코드는 git, 문서는 local/)
+- **컨테이너**: `drone-airdrop-harmonic` (bind mount: ros2_ws, gazebo_models)
 - **디스크**: /home 204G (75G 사용, 120G 여유)
-- **WandB**: https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+- **WandB**: https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 - **Claude 메모리**: `~/.claude/projects/-home-juns/memory/`
 
 ---

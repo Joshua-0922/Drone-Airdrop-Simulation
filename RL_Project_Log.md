@@ -39,7 +39,7 @@
 | num_envs | 1 |
 | target_timesteps | 300k (진행 중 62k+) |
 | GPU | NVIDIA RTX 4060 Laptop (8GB VRAM) |
-| Container | drone-bombard-harmonic |
+| Container | drone-airdrop-harmonic |
 
 ### Self-healing (v2 부터 활성)
 - **A1**: gradient clip (actor max_norm=20, critic max_norm=200)

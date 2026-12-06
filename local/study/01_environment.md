@@ -34,7 +34,7 @@
 │  Layer 2: PX4 SITL (오토파일럿)                              │
 │  · 위치 → 속도 → 자세 → 각속도 → 모터 PWM (제어 계층)         │
 │  · EKF, 안전 로직, 모드 관리 (Manual/Offboard/...)            │
-│  · ROMFS 안에 airframe 정의 (gz_x500_bombard_r0 등)          │
+│  · ROMFS 안에 airframe 정의 (gz_x500_airdrop_r0 등)          │
 └────────────────────────────┬────────────────────────────────┘
                              │  Gazebo-PX4 plugin (TCP 4560)
 ┌────────────────────────────▼────────────────────────────────┐
@@ -110,7 +110,7 @@
 
 ### 우리 컨테이너에서의 매핑
 
-| 레이어 | 실제 프로세스 (컨테이너 `drone-bombard-harmonic` 안) |
+| 레이어 | 실제 프로세스 (컨테이너 `drone-airdrop-harmonic` 안) |
 |---|---|
 | Gazebo Harmonic | `gz sim` (gz-sim8) |
 | PX4 SITL | `px4` 바이너리 (multi-instance: `px4 -i 0 ~ -i 3` for 4 drones) |
@@ -164,7 +164,7 @@
 ### 컨테이너 1줄
 
 ```
-NAME: drone-bombard-harmonic       IMAGE: drone-bombard:local
+NAME: drone-airdrop-harmonic       IMAGE: drone-airdrop:local
 ```
 
 이 한 컨테이너 안에 4 레이어 전부 들어 있음. host VM 은 git/문서/모니터링만 함.
@@ -172,7 +172,7 @@ NAME: drone-bombard-harmonic       IMAGE: drone-bombard:local
 ### 정상 학습 시 프로세스 트리 (개념)
 
 ```
-docker exec drone-bombard-harmonic ps -ef
+docker exec drone-airdrop-harmonic ps -ef
 
 PID 1   tini / bash                     ← 컨테이너 entrypoint
  ├─ ros2 launch ... infra.launch.py     ← Layer 4 의 launch 매니저
@@ -197,7 +197,7 @@ PID 1   tini / bash                     ← 컨테이너 entrypoint
 | 0 | `MicroXRCEAgent` | `MicroXRCEAgent udp4 -p 8888` |
 | 0 | Gazebo | `gz sim -r [-s] x_marker_world.sdf` |
 | 10 | ros_gz_bridge | `parameter_bridge --config ros_gz_bridge.yaml` |
-| 20 | PX4 SITL | `px4` with `PX4_GZ_STANDALONE=1 PX4_SIM_MODEL=gz_x500_bombard PX4_GZ_MODEL_POSE='0,0,5,0,0,0'` |
+| 20 | PX4 SITL | `px4` with `PX4_GZ_STANDALONE=1 PX4_SIM_MODEL=gz_x500_airdrop PX4_GZ_MODEL_POSE='0,0,5,0,0,0'` |
 | 22 | YOLO detector | `xmarker_detector` (옵션, vision 모드만) |
 
 → **20 초 stagger** 의 이유: Gazebo world 완전 로드 (~10 s) → bridge 가 토픽 인식 (~10 s) → PX4 가 gz transport 통해 모델/world 연결.
@@ -263,12 +263,12 @@ Node: drop_calculator     (calculator)
 - **camera sensors-system 의도적 제거**. RL training 에서 vision 안 쓰니까. 켜 두면 GPU rendering overhead → physics timestep 흔들림 → motor aliasing → ODE crash. → vision 변형은 별도 world 또는 별도 환경 변수로 활성화.
 - **물리는 ODE**. dartsim 도 옵션이었으나 우리 케이스에서 AABB overflow 발생 이력 있어 ODE 고정.
 
-### 우리 드론: `gz_x500_bombard_r0/model.sdf`
+### 우리 드론: `gz_x500_airdrop_r0/model.sdf`
 
 핵심 구조:
 
 ```xml
-<model name="gz_x500_bombard_r0">
+<model name="gz_x500_airdrop_r0">
   <include merge="true"><uri>model://x500</uri></include>   <!-- PX4 표준 x500 베이스 -->
 
   <!-- 1. magnetometer 센서 추가 -->
@@ -326,17 +326,17 @@ Node: drop_calculator     (calculator)
 
 PX4 의 "이 모델이 무엇이며 어떤 파라미터를 기본값으로 가져야 하는가" 정의. shell script 형식. PX4 부팅 시 `param set-default` 들이 실행되어 EKF/제어 파라미터를 모델에 맞게 세팅.
 
-### 우리 r0 airframe: `4016_gz_x500_bombard_r0`
+### 우리 r0 airframe: `4016_gz_x500_airdrop_r0`
 
 ```sh
 #!/bin/sh
-# @name Gazebo x500 Bombard r0
+# @name Gazebo x500 Airdrop r0
 # @type Quadrotor
 
 . ${R}etc/init.d/rc.mc_defaults                    # 표준 멀티콥터 기본값 로드
 
 PX4_SIMULATOR=gz
-PX4_SIM_MODEL=x500_bombard_r0                       # ← Gazebo 모델 이름과 매칭
+PX4_SIM_MODEL=x500_airdrop_r0                       # ← Gazebo 모델 이름과 매칭
 
 param set-default SIM_GZ_EN 1                       # Gazebo simulation 활성
 param set-default SENS_EN_GPSSIM 1                  # GPS 시뮬 ON
@@ -391,14 +391,14 @@ param set UXRCE_DDS_SYNCT 0                         # uXRCE time sync 끔 (drift
 ### 4015 vs 4016/4017/4018/4019
 
 ```
-4015_gz_x500_bombard      ← 단일 인스턴스용 (PX4_SIM_MODEL=x500_bombard, payload 이름 동적)
-4016_gz_x500_bombard_r0   ← 멀티 인스턴스 rank 0
-4017_gz_x500_bombard_r1   ← rank 1
-4018_gz_x500_bombard_r2   ← rank 2
-4019_gz_x500_bombard_r3   ← rank 3
+4015_gz_x500_airdrop      ← 단일 인스턴스용 (PX4_SIM_MODEL=x500_airdrop, payload 이름 동적)
+4016_gz_x500_airdrop_r0   ← 멀티 인스턴스 rank 0
+4017_gz_x500_airdrop_r1   ← rank 1
+4018_gz_x500_airdrop_r2   ← rank 2
+4019_gz_x500_airdrop_r3   ← rank 3
 ```
 
-각 airframe 의 `PX4_SIM_MODEL` 이 다르고, 그에 대응하는 Gazebo 모델 SDF (`x500_bombard`, `x500_bombard_r0~r3` 또는 `gz_x500_bombard_r0~r3`) 가 있어야 PX4 가 Gazebo 와 연결됨.
+각 airframe 의 `PX4_SIM_MODEL` 이 다르고, 그에 대응하는 Gazebo 모델 SDF (`x500_airdrop`, `x500_airdrop_r0~r3` 또는 `gz_x500_airdrop_r0~r3`) 가 있어야 PX4 가 Gazebo 와 연결됨.
 
 ### Session 1.4 Self-check
 

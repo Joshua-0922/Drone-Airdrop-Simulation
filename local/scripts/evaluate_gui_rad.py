@@ -354,7 +354,7 @@ def apply_camera_mode(mode: str):
     """launch_gui 후 카메라 적용. mode: follow | origin | default."""
     if mode == "default":
         return
-    target = CFG.get("camera_target_model", "x500_bombard_0")
+    target = CFG.get("camera_target_model", "x500_airdrop_0")
     settle = CFG.get("camera_settle_secs", 3.0)
     # GUI 가 server 와 연결할 시간 줌
     def _async():
