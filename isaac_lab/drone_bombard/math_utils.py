@@ -966,3 +966,64 @@ def motor_lag_step(thrust: torch.Tensor, thrust_cmd: torch.Tensor,
     (a PWM ESC without active braking spins down slower than it spins up)."""
     a = torch.where(thrust_cmd > thrust, alpha_up, alpha_down)
     return thrust + a * (thrust_cmd - thrust)
+
+
+# =====================================================================
+# External comparison arm: adapted Zhai et al. 2026 reward
+# =====================================================================
+
+
+def zhai_reward_terms(
+    flying: torch.Tensor,
+    d_prev: torch.Tensor,
+    d: torch.Tensor,
+    delta_u: torch.Tensor,
+    lin_vel: torch.Tensor,
+    ang_vel: torch.Tensor,
+    landed: torch.Tensor,
+    landing_err: torch.Tensor,
+    t_hit: torch.Tensor,
+    failed: torch.Tensor,
+    *,
+    dt: float,
+    w_progress: float,
+    gamma_t: float,
+    beta: float,
+    eta: float,
+    c_delta: float,
+    alpha_v: float,
+    alpha_omega: float,
+    k_landing: float,
+    lam: float,
+    k_hit: float,
+    k_fail: float,
+) -> dict[str, torch.Tensor]:
+    """Per-step terms of the end-to-end comparison arm's reward, UNSCALED.
+
+    The reward of Zhai et al. 2026 ("Learning to Throw", arXiv:2606.27603)
+    adapted to the delivery task (external_baseline_candidates note, section
+    4.3)::
+
+        r = f * ( w_p (d_prev - d) - gamma_t dt
+                  - beta * sum_j c_delta (eta |du_j| + du_j^2)
+                  + alpha_v |v|^2 + alpha_omega |omega|^2 )
+            + landed * ( k_landing exp(-lam * err) - k_hit * t_hit )
+            - k_fail * failed
+
+    ``flying``/``landed``/``failed`` are 0/1 float masks (before release / the
+    payload touched down this step / a failure termination this step), ``d`` the
+    horizontal distance to the target, ``delta_u`` the (N, 4) change of the
+    velocity/yaw command, ``landing_err`` the REAL landing error in metres and
+    ``t_hit`` the payload's fall time in seconds. The caller sums the returned
+    terms and applies the global scale.
+    """
+    du = delta_u.abs()
+    return {
+        "progress": flying * w_progress * (d_prev - d),
+        "time": -flying * gamma_t * dt,
+        "command_rate": -flying * beta * c_delta * (eta * du + du * du).sum(dim=-1),
+        "state": flying * (alpha_v * (lin_vel * lin_vel).sum(dim=-1)
+                           + alpha_omega * (ang_vel * ang_vel).sum(dim=-1)),
+        "landing": landed * (k_landing * torch.exp(-lam * landing_err) - k_hit * t_hit),
+        "failure": -k_fail * failed,
+    }

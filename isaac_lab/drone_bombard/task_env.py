@@ -45,7 +45,7 @@ from isaaclab.utils.math import euler_xyz_from_quat, quat_from_euler_xyz
 
 from .drone_bombard_env import DroneBombardDynDRCfg, DroneBombardEnv, DroneBombardEnvCfg
 from .math_utils import (TILT_ACCUM_N, apply_ccip_residual, rate_limit_action, release_gate,
-                         tilt_channels, time_to_fall)
+                         tilt_channels, time_to_fall, zhai_reward_terms)
 from .mdp.domain_rand import sample_uniform
 
 
@@ -286,6 +286,35 @@ class TaskRewardCfg:
     rate, so changing ``decimation`` without rescaling these silently changes the
     objective (the loiter penalty is quadratic in episode length and would move
     by the square)."""
+
+    mode: str = "l0"
+    """Which reward ``_get_rewards`` computes.
+
+    * ``"l0"`` (default) -- the reward every published arm was trained with.
+      None of the ``zhai_*`` fields is read in this mode and the code path is
+      untouched, so the reward stays bit-identical.
+    * ``"zhai"`` -- the external end-to-end comparison arm: the reward of Zhai
+      et al. 2026 ("Learning to Throw", arXiv:2606.27603) adapted to this task
+      (:func:`math_utils.zhai_reward_terms`). Uses ONLY the ``zhai_*`` fields.
+    """
+
+    zhai_gamma_t: float = 2.0
+    """Time cost per SECOND of carrying the payload (charged as
+    ``gamma_t * step_dt`` per step). Variant (1a) paper value 2.0; variant (1b)
+    38.0, which matches L0's accuracy-vs-time exchange rate."""
+    zhai_lambda: float = 2.5
+    """Decay (1/m) of the landing reward ``k_landing * exp(-lambda * err)``.
+    Variant (1a) paper value 2.5; variant (1b) 1.0 (L0's ``k_landing``)."""
+    zhai_k_landing: float = 500.0
+    zhai_k_hit: float = 2.0        # per second of payload fall (detach -> ground)
+    zhai_k_fail: float = 50.0      # every failure termination, same union as failure_penalty
+    zhai_beta: float = 0.5
+    zhai_eta: float = 0.2
+    zhai_c_delta: float = 0.025    # same weight on all 4 command channels
+    zhai_alpha_v: float = -1.0e-3      # times |v|^2 (m/s, 3-D)
+    zhai_alpha_omega: float = -1.0e-3  # times |omega|^2 (rad/s, body)
+    zhai_w_progress: float = 3.0
+    zhai_reward_scale: float = 0.1
 
     w_progress: float = 3.0
     """Telescoping approach reward, ``w_progress * (d_prev - d)``. Totals
@@ -679,6 +708,11 @@ class DroneBombardTaskEnv(DroneBombardEnv):
         self._accum_sum = torch.zeros(N, TILT_ACCUM_N, device=device)
         self._accum_cnt = torch.zeros(N, 1, device=device)
         self._accum_v0 = torch.zeros(N, 2, device=device)
+        # task_reward.mode == "zhai" only: physics ticks the payload has been
+        # falling (detached, not yet landed) -> t_hit of the landing reward.
+        self._fall_ticks = torch.zeros(N, device=device)
+        if cfg.task_reward.mode not in ("l0", "zhai"):
+            raise ValueError(f"unknown task_reward.mode {cfg.task_reward.mode!r}")
 
     # ------------------------------------------------------------------
     # helpers
@@ -809,6 +843,8 @@ class DroneBombardTaskEnv(DroneBombardEnv):
         if self.cfg.release.decide_at_physics_rate:
             self._resolve_release()
         super()._apply_action()
+        if self.cfg.task_reward.mode == "zhai":
+            self._fall_ticks += (self._payload_free & ~self._payload_landed).float()
 
     def _resolve_release(self):
         """Fire on the sub-step where the aiming solution crosses the target.
@@ -998,6 +1034,7 @@ class DroneBombardTaskEnv(DroneBombardEnv):
         self._residual_fresh[env_ids] = True
         self._accum_sum[env_ids] = 0.0
         self._accum_cnt[env_ids] = 0.0
+        self._fall_ticks[env_ids] = 0.0
 
         # Seed the controller AT the cruise setpoint. Without this the step-1
         # command is whatever the untrained policy emits, producing a
@@ -1112,9 +1149,64 @@ class DroneBombardTaskEnv(DroneBombardEnv):
     # ------------------------------------------------------------------
     # Reward
     # ------------------------------------------------------------------
+    def _get_rewards_zhai(self) -> torch.Tensor:
+        """``task_reward.mode == "zhai"``: the adapted Zhai et al. 2026 reward.
+
+        Treatment of the cases the formula does not spell out (identical for
+        every variant):
+
+        * time-out WITHOUT a release: no terminal term. The episode has already
+          paid the full carry cost and earns no landing reward; a time-out is a
+          truncation, not one of the failure terminations ``k_fail`` covers.
+        * time-out AFTER the release but before the payload lands: no terminal
+          term either (no landing happened, and failures are suppressed once the
+          payload is away, exactly as in the default reward).
+        * ``delta_u`` is the change of the rate-limited, normalised velocity/yaw
+          command -- the same ``_delta_action`` the default smoothness term reads.
+        * ``v`` and ``omega`` are the world-frame linear velocity (3-D, m/s) and
+          the body rates (rad/s) as returned by ``_kinematics``.
+        * ``t_hit`` is the payload's time in free fall (detach -> ground contact)
+          counted at physics rate; the release latency before detachment is not
+          the payload's flight and is not charged.
+
+        Diagnostics reuse the existing ``Episode_Reward/*`` keys, in natural
+        units: rew_progress, rew_time, rew_smooth (command-rate term),
+        rew_attitude (velocity + body-rate term), rew_landing (landing reward
+        minus the fall-time term), rew_failure.
+        """
+        cfg = self.cfg
+        rw = cfg.task_reward
+        _, vel, ang, _, _, _ = self._kinematics()
+        f = self._done_flags
+        d_xy = self._current_d_xy()
+        any_failure = (f["crash"] | f["overspeed"] | f["bad_attitude"]
+                       | f["out_of_range"] | f["max_altitude"])
+        t = zhai_reward_terms(
+            (~self._released).float(), self._d_xy_prev, d_xy, self._delta_action, vel, ang,
+            f["landed"].float(), self._release_impact_err,
+            self._fall_ticks * cfg.sim.dt, any_failure.float(),
+            dt=self.step_dt, w_progress=rw.zhai_w_progress, gamma_t=rw.zhai_gamma_t,
+            beta=rw.zhai_beta, eta=rw.zhai_eta, c_delta=rw.zhai_c_delta,
+            alpha_v=rw.zhai_alpha_v, alpha_omega=rw.zhai_alpha_omega,
+            k_landing=rw.zhai_k_landing, lam=rw.zhai_lambda, k_hit=rw.zhai_k_hit,
+            k_fail=rw.zhai_k_fail)
+        acc = self._episode_sums
+        acc["rew_progress"] += t["progress"]
+        acc["rew_time"] += t["time"]
+        acc["rew_smooth"] += t["command_rate"]
+        acc["rew_attitude"] += t["state"]
+        acc["rew_landing"] += t["landing"]
+        acc["rew_failure"] += t["failure"]
+        r = (t["progress"] + t["time"] + t["command_rate"] + t["state"]
+             + t["landing"] + t["failure"])
+        self._d_xy_prev = d_xy
+        return torch.nan_to_num(r, nan=0.0) * rw.zhai_reward_scale
+
     def _get_rewards(self) -> torch.Tensor:
         cfg = self.cfg
         rw = cfg.task_reward
+        if rw.mode == "zhai":
+            return self._get_rewards_zhai()
         pos, _, ang, roll, pitch, _ = self._kinematics()
         f = self._done_flags
         # NOMINAL-only aim distance (see _ccip): the residual must not be able
