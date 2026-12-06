@@ -226,8 +226,9 @@ def test_ballistic_impact_matches_drop_free_closed_form():
     release_delay, gravity = 0.1, 9.81
     zero_drag = torch.zeros(1)
     zero_wind = torch.zeros(1, 2)
+    zero_vz = torch.zeros(1)  # hover release -> reduces to sqrt(2H/g)
 
-    impact = mu.ballistic_impact(pos_xy, vel_xy, altitude, release_delay, gravity, zero_drag, zero_wind)
+    impact = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, release_delay, gravity, zero_drag, zero_wind)
 
     t_fall_ref = math.sqrt(2.0 * 10.0 / 9.81)
     impact_ref = pos_xy + vel_xy * (t_fall_ref + release_delay)
@@ -244,10 +245,11 @@ def test_ballistic_impact_responds_to_release_delay_and_gravity_params():
     altitude = torch.tensor([10.0])
     zero_drag = torch.zeros(1)
     zero_wind = torch.zeros(1, 2)
+    zero_vz = torch.zeros(1)  # hover release -> reduces to sqrt(2H/g)
 
-    impact_a = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 9.81, zero_drag, zero_wind)
-    impact_b = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.9, 9.81, zero_drag, zero_wind)
-    impact_c = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 3.0, zero_drag, zero_wind)
+    impact_a = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, 0.1, 9.81, zero_drag, zero_wind)
+    impact_b = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, 0.9, 9.81, zero_drag, zero_wind)
+    impact_c = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, 0.1, 3.0, zero_drag, zero_wind)
 
     assert not torch.allclose(impact_a, impact_b)
     assert not torch.allclose(impact_a, impact_c)
@@ -259,10 +261,11 @@ def test_ballistic_impact_wind_is_true_zero_noop_in_phase1():
     altitude = torch.tensor([10.0])
     zero_drag = torch.zeros(1)
     zero_wind = torch.zeros(1, 2)
+    zero_vz = torch.zeros(1)  # hover release -> reduces to sqrt(2H/g)
     nonzero_wind = torch.tensor([[3.0, 0.0]])
 
-    impact_no_wind = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 9.81, zero_drag, zero_wind)
-    impact_with_wind = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 9.81, zero_drag, nonzero_wind)
+    impact_no_wind = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, 0.1, 9.81, zero_drag, zero_wind)
+    impact_with_wind = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, 0.1, 9.81, zero_drag, nonzero_wind)
     assert not torch.allclose(impact_no_wind, impact_with_wind), "nonzero wind must change the result"
 
     t_fall_ref = math.sqrt(2.0 * 10.0 / 9.81)
@@ -280,7 +283,8 @@ def test_ballistic_impact_batched_no_broadcast_bug():
         altitude = torch.rand(n) * 10 + 1
         zero_drag = torch.zeros(n)
         zero_wind = torch.zeros(n, 2)
-        impact = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 9.81, zero_drag, zero_wind)
+        zero_vz = torch.zeros(n)
+        impact = mu.ballistic_impact(pos_xy, vel_xy, zero_vz, altitude, 0.1, 9.81, zero_drag, zero_wind)
         assert impact.shape == (n, 2)
         # per-row equals the scalar closed form
         for i in range(min(n, 4)):
@@ -303,18 +307,68 @@ def test_ccip_residual_is_zero_stub_no_params():
 
 def test_time_to_fall_closed_form_and_clamp():
     alt = torch.tensor([10.0, 0.0, -3.0])
-    t = mu.time_to_fall(alt, 9.81)
+    t = mu.time_to_fall(alt, torch.zeros_like(alt), 9.81)
     assert t[0].item() == pytest.approx(math.sqrt(2.0 * 10.0 / 9.81), abs=1e-6)
     assert t[1].item() == pytest.approx(0.0, abs=1e-9)
     assert t[2].item() == pytest.approx(0.0, abs=1e-9), "below-ground altitude clamps, no NaN"
+
+
+def test_time_to_fall_uses_vertical_velocity():
+    """REGRESSION (2026-08-23): the CCIP used t = sqrt(2H/g), i.e. it assumed
+    the payload was released from vertical rest. Once the physical payload
+    inherited the drone's real vz, that dropped term became the dominant
+    nominal-CCIP error in the release envelope — bigger than wind and drag
+    combined. See math_utils.ballistic_impact HISTORY."""
+    alt = torch.tensor([8.0, 8.0, 8.0])
+    vz = torch.tensor([0.0, -3.0, +2.0])  # ENU: negative = descending
+    t = mu.time_to_fall(alt, vz, 9.81)
+
+    def closed_form(h, v, g=9.81):
+        return (v + math.sqrt(v * v + 2.0 * g * h)) / g
+
+    for i, v in enumerate([0.0, -3.0, 2.0]):
+        assert t[i].item() == pytest.approx(closed_form(8.0, v), abs=1e-6)
+
+    assert t[0].item() == pytest.approx(math.sqrt(2.0 * 8.0 / 9.81), abs=1e-6), \
+        "vz == 0 must reduce exactly to the old sqrt(2H/g) form"
+    assert t[1].item() < t[0].item(), "descending shortens the fall"
+    assert t[2].item() > t[0].item(), "ascending lengthens it"
+
+
+def test_ballistic_impact_vz_shifts_impact_by_expected_metres():
+    """The bug's magnitude, pinned: descending at 3 m/s from 8 m while moving
+    6 m/s horizontally, the vz-blind formula OVERSHOT by ~1.62 m."""
+    pos_xy = torch.zeros(1, 2)
+    vel_xy = torch.tensor([[6.0, 0.0]])
+    altitude = torch.tensor([8.0])
+    zero_drag, zero_wind = torch.zeros(1), torch.zeros(1, 2)
+
+    hover = mu.ballistic_impact(pos_xy, vel_xy, torch.zeros(1), altitude,
+                                0.0, 9.81, zero_drag, zero_wind)
+    diving = mu.ballistic_impact(pos_xy, vel_xy, torch.tensor([-3.0]), altitude,
+                                 0.0, 9.81, zero_drag, zero_wind)
+    overshoot = (hover[0, 0] - diving[0, 0]).item()
+    assert overshoot == pytest.approx(1.62, abs=0.02)
+    assert overshoot > 0.0, "the vz-blind prediction lands FARTHER than reality"
+
+
+def test_predict_impact_nominal_still_ignores_drag_and_wind_but_not_vz():
+    """'Nominal' means no drag and no wind. It does NOT mean no vertical
+    velocity — vz is a state the on-board predictor genuinely measures, so it
+    must flow through."""
+    pos_xy, vel_xy = torch.zeros(1, 2), torch.tensor([[4.0, 0.0]])
+    altitude = torch.tensor([6.0])
+    a = mu.predict_impact_nominal(pos_xy, vel_xy, torch.zeros(1), altitude, 0.1, 9.81)
+    b = mu.predict_impact_nominal(pos_xy, vel_xy, torch.tensor([-2.5]), altitude, 0.1, 9.81)
+    assert not torch.allclose(a, b), "vz must change the nominal prediction"
 
 
 def test_predict_impact_nominal_matches_drag_free_ballistic():
     pos_xy = torch.tensor([[5.0, -2.0], [0.0, 0.0]])
     vel_xy = torch.tensor([[2.0, 1.0], [-1.0, 3.0]])
     altitude = torch.tensor([10.0, 6.0])
-    pred = mu.predict_impact_nominal(pos_xy, vel_xy, altitude, 0.1, 9.81)
-    ref = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 9.81, torch.zeros(2), torch.zeros(2, 2))
+    pred = mu.predict_impact_nominal(pos_xy, vel_xy, torch.zeros(altitude.shape[0]), altitude, 0.1, 9.81)
+    ref = mu.ballistic_impact(pos_xy, vel_xy, torch.zeros(2), altitude, 0.1, 9.81, torch.zeros(2), torch.zeros(2, 2))
     torch.testing.assert_close(pred, ref, atol=1e-6, rtol=1e-6)
 
 
@@ -369,9 +423,213 @@ def test_ballistic_impact_drag_branch_changes_result_when_nonzero():
     pos_xy = torch.tensor([[0.0, 0.0]])
     vel_xy = torch.tensor([[3.0, 0.0]])
     altitude = torch.tensor([10.0])
-    nominal = mu.predict_impact_nominal(pos_xy, vel_xy, altitude, 0.1, 9.81)
-    with_drag = mu.ballistic_impact(pos_xy, vel_xy, altitude, 0.1, 9.81, torch.tensor([0.2]), torch.zeros(1, 2))
+    nominal = mu.predict_impact_nominal(pos_xy, vel_xy, torch.zeros(altitude.shape[0]), altitude, 0.1, 9.81)
+    with_drag = mu.ballistic_impact(pos_xy, vel_xy, torch.zeros(1), altitude, 0.1, 9.81, torch.tensor([0.2]), torch.zeros(1, 2))
     assert not torch.allclose(nominal, with_drag), "nonzero drag must change the impact point"
+
+
+# =====================================================================
+# Payload trajectory integration (T3 oracle ground truth)
+# =====================================================================
+
+# Shipped plant constants, mirrored as raw floats so this file stays
+# isaaclab-free (drone_airdrop_env DroneAirdropEnvCfg).
+_PAYLOAD_K = 0.005      # payload_phys_drag_k, N per (m/s)^2
+_PAYLOAD_M = 0.1        # payload_phys_mass, kg
+_BC_OVER_M = _PAYLOAD_K / _PAYLOAD_M   # 0.05 1/m
+
+
+def _integrate(alt, vz, vx, wind, bc=_BC_OVER_M, ground=0.0):
+    return mu.integrate_payload_impact(
+        torch.zeros(1, 2), torch.tensor([[vx, 0.0]]), torch.tensor([vz]),
+        torch.tensor([alt]), torch.tensor([[wind, 0.0]]), torch.tensor([bc]),
+        9.81, ground_z=ground, dt=0.01,
+    )[0, 0].item()
+
+
+def test_integrate_payload_impact_reduces_to_closed_form_without_drag():
+    """Zero ballistic coefficient and zero wind must reproduce the drag-free
+    closed form. The residual gap is the semi-implicit integrator's known
+    -0.5*g*dt*T altitude lag (~0.03 m of range here), which PhysX shares."""
+    alt, vx = 8.0, 6.0
+    got = _integrate(alt, 0.0, vx, 0.0, bc=0.0)
+    want = vx * mu.time_to_fall(torch.tensor([alt]), torch.zeros(1), 9.81)[0].item()
+    assert got == pytest.approx(want, abs=0.05), f"{got} vs closed form {want}"
+    assert got < want, "semi-implicit Euler lands marginally short, never long"
+
+
+def test_integrate_payload_impact_wind_entrainment_is_far_below_instant():
+    """THE T3 regression (2026-08-26). ballistic_impact's wind term assumes the
+    payload adopts the full wind instantly: drift = wind * t_fall. The plant
+    entrains it on tau = m/(k|v_air|) ~ 2.5 s against a ~1 s fall, so the true
+    drift is roughly a quarter of that. The old 'wind oracle' steered on the
+    analytic number and therefore over-corrected ~4x."""
+    alt, vz, vx, wind = 8.0, -3.0, 6.0, 1.5
+    drift = _integrate(alt, vz, vx, wind) - _integrate(alt, vz, vx, 0.0)
+    t = mu.time_to_fall(torch.tensor([alt]), torch.tensor([vz]), 9.81)[0].item()
+    instant = wind * t
+
+    assert drift > 0.0, "wind must still push the payload downwind"
+    assert drift == pytest.approx(0.35, abs=0.10), f"true entrained drift {drift}"
+    assert instant / drift > 3.0, (
+        f"instant-entrainment overstates the drift {instant / drift:.1f}x; if this "
+        "ratio collapses toward 1 the plant's drag changed and the T3 oracle "
+        "premise must be re-derived")
+
+
+def test_integrate_payload_impact_own_velocity_drag_lands_short_of_nominal():
+    """The dominant model error is NOT the wind: drag acts on the payload's own
+    forward airspeed too, braking a 6 m/s release by about a metre over the
+    fall. That term is deterministic and larger than the wind drift, so the T3
+    oracle's residual is net NEGATIVE (short) even in dead-still air."""
+    alt, vz, vx = 8.0, 0.0, 6.0
+    real = _integrate(alt, vz, vx, 0.0)
+    nominal = vx * mu.time_to_fall(torch.tensor([alt]), torch.tensor([vz]), 9.81)[0].item()
+    assert real < nominal - 0.5, f"real {real} should fall well short of nominal {nominal}"
+
+
+def test_integrate_payload_impact_freezes_landed_rows_independently():
+    """Batched rows land at different times; an already-landed row must not keep
+    integrating (that would drag its impact point past the ground plane)."""
+    impact = mu.integrate_payload_impact(
+        torch.zeros(2, 2), torch.tensor([[6.0, 0.0], [6.0, 0.0]]),
+        torch.zeros(2), torch.tensor([2.0, 12.0]),          # very different heights
+        torch.zeros(2, 2), torch.full((2,), _BC_OVER_M), 9.81, dt=0.01,
+    )
+    lo, hi = impact[0, 0].item(), impact[1, 0].item()
+    assert 0.0 < lo < hi, f"low release must land shorter: {lo} vs {hi}"
+    single = _integrate(2.0, 0.0, 6.0, 0.0)
+    assert lo == pytest.approx(single, abs=1e-4), "batched row must match the solo run"
+
+
+def test_integrate_payload_impact_honours_the_latch_plane():
+    """The plant latches the impact when the payload CENTRE reaches
+    payload_ground_z + payload_land_eps (0.10 m), not z=0. Passing the wrong
+    plane silently biases the oracle long."""
+    at_zero = _integrate(8.0, 0.0, 6.0, 0.0, ground=0.0)
+    at_latch = _integrate(8.0, 0.0, 6.0, 0.0, ground=0.10)
+    assert at_latch < at_zero, "stopping higher must shorten the range"
+    assert (at_zero - at_latch) == pytest.approx(0.05, abs=0.04)
+
+
+# =====================================================================
+# Nominal CCIP accuracy — the deterministic error floor
+# =====================================================================
+
+# Plant + predictor constants mirrored as raw floats (this file stays
+# isaaclab-free). See DroneAirdropDropCfg.payload_drag_coef_nominal.
+_MOUNT_Z = -0.14      # payload hangs this far below the drone body
+_LATCH_Z = 0.10       # impact is latched when the payload centre reaches this
+_CD_NOMINAL = 0.07    # calibrated first-order drag coefficient of the predictor
+
+
+def _nominal(pos_xy, vel_xy, vel_z, alt, cd=_CD_NOMINAL, fall_offset=_MOUNT_Z - _LATCH_Z):
+    """Mirror of DroneAirdropEnv._nominal_impact, minus the release-latency
+    propagation (tested separately) -- the predictor under test."""
+    drag = torch.full_like(alt, cd)
+    return mu.ballistic_impact(
+        pos_xy, vel_xy, vel_z, alt + fall_offset, 0.0, 9.81, drag, torch.zeros_like(pos_xy))
+
+
+def _envelope(n=400, seed=5):
+    """States sampled from the release envelope: altitude 3-8 m, horizontal
+    speed <= 5 m/s, descent 0-3 m/s."""
+    g = torch.Generator().manual_seed(seed)
+    alt = 3.0 + torch.rand(n, generator=g) * 5.0
+    sp = torch.rand(n, generator=g) * 5.0
+    hd = torch.rand(n, generator=g) * 2 * math.pi
+    vel = torch.stack([sp * torch.cos(hd), sp * torch.sin(hd)], dim=-1)
+    vz = -torch.rand(n, generator=g) * 3.0
+    return torch.zeros(n, 2), vel, vz, alt
+
+
+def _truth(pos_xy, vel_xy, vz, alt, bc=0.05, wind=None):
+    return mu.integrate_payload_impact(
+        pos_xy, vel_xy, vz, alt + _MOUNT_Z,
+        torch.zeros_like(pos_xy) if wind is None else wind,
+        torch.full_like(alt, bc), 9.81, ground_z=_LATCH_Z, dt=0.01)
+
+
+def test_nominal_ccip_error_floor_is_near_zero_with_no_randomization():
+    """THE gate on the paper's DR_SCALE sweep (measured 2026-08-27).
+
+    With randomization off, the residual has nothing to learn, so the nominal
+    prediction should already be right. It was not: the predictor omitted drag
+    on the payload's own inherited velocity, ignored that the payload starts
+    0.14 m low and latches 0.10 m high, and added horizontal carry for a release
+    latency the simulator did not implement. Together those were p50 0.44 m --
+    an error floor LARGER than what the randomization creates at scale 1.0
+    (0.17 m), which would have made the sweep read as flat.
+
+    If this regresses, the sweep is measuring the predictor's bugs, not the
+    randomization."""
+    pos, vel, vz, alt = _envelope()
+    err = torch.linalg.norm(_truth(pos, vel, vz, alt) - _nominal(pos, vel, vz, alt), dim=-1)
+    p50 = err.median().item()
+    p90 = err.sort().values[int(0.9 * len(err))].item()
+    assert p50 < 0.05, f"nominal p50 error {p50:.3f} m — deterministic floor is back"
+    assert p90 < 0.10, f"nominal p90 error {p90:.3f} m"
+
+
+def test_dropping_the_drag_term_restores_the_old_error_floor():
+    """Guards the calibration itself: the drag term must be doing real work, and
+    0.08 must be near the optimum rather than an arbitrary small number."""
+    pos, vel, vz, alt = _envelope()
+    truth = _truth(pos, vel, vz, alt)
+    no_drag = torch.linalg.norm(truth - _nominal(pos, vel, vz, alt, cd=0.0), dim=-1).median().item()
+    tuned = torch.linalg.norm(truth - _nominal(pos, vel, vz, alt), dim=-1).median().item()
+    assert no_drag > 0.10, f"without the drag term the floor should be large, got {no_drag:.3f}"
+    assert tuned < no_drag / 3.0, "the calibrated drag term must remove most of the floor"
+
+
+def test_ignoring_the_payload_fall_geometry_biases_the_prediction_long():
+    """The payload starts below the drone and its impact is latched above the
+    ground, so a predictor that falls from drone altitude to z=0 always
+    over-predicts the range."""
+    pos, vel, vz, alt = _envelope()
+    truth = _truth(pos, vel, vz, alt)
+    right = _nominal(pos, vel, vz, alt)
+    wrong = _nominal(pos, vel, vz, alt, fall_offset=0.0)
+    along = torch.nn.functional.normalize(vel, dim=-1)
+    bias = ((wrong - truth) * along).sum(-1).median().item()
+    assert bias > 0.01, f"wrong geometry should over-shoot along track, got {bias:.3f} m"
+    assert torch.linalg.norm(right - truth, dim=-1).median() < torch.linalg.norm(wrong - truth, dim=-1).median()
+
+
+def test_drag_calibration_is_not_biased_toward_the_wrong_ballistic_coefficient():
+    """A first-order ``-Cd*v*t^2`` term cannot match a quadratic-drag ODE exactly,
+    so Cd has to be fitted -- and fitted to the PLANT's coefficient.
+
+    The first committed value (0.08) failed this: the prediction it produced was
+    closer to the truth for a payload 20% draggier than the real one, i.e. the
+    calibration had absorbed a bias instead of removing one. The optimum is
+    0.065-0.070."""
+    pos, vel, vz, alt = _envelope()
+    nominal = _nominal(pos, vel, vz, alt)
+    err = lambda bc: torch.linalg.norm(_truth(pos, vel, vz, alt, bc=bc) - nominal, dim=-1).median().item()  # noqa: E731
+    at_plant, lighter, draggier = err(0.05), err(0.04), err(0.06)
+    assert at_plant < lighter and at_plant < draggier, (
+        f"Cd={_CD_NOMINAL} is fitted to the wrong coefficient: "
+        f"0.04 -> {lighter:.4f}, 0.05 -> {at_plant:.4f}, 0.06 -> {draggier:.4f}")
+
+
+def test_ballistic_coefficient_is_a_minor_axis_and_cannot_be_widened_into_a_major_one():
+    """Records a measured fact the paper must not misstate.
+
+    The plan originally leaned on the payload ballistic coefficient as the
+    source of the "unobservable" disturbance the residual recovers. Measurement
+    says it contributes ~6% of the model error at DR_SCALE 1.0, and it cannot be
+    scaled up into a major axis: the entire effect it modulates (drag on the
+    payload's own velocity) is at most 0.33 m inside the release envelope, so
+    even +-100% stays around p50 0.044 m. The unobservable disturbance is the
+    wind and the release latency."""
+    pos, vel, vz, alt = _envelope()
+    nominal = _nominal(pos, vel, vz, alt)
+    spread = lambda rel: torch.linalg.norm(  # noqa: E731
+        _truth(pos, vel, vz, alt, bc=0.05 * (1.0 + rel)) - nominal, dim=-1).median().item()
+    assert spread(0.20) < 0.05, "a +-20% ballistic coefficient is a small axis, by measurement"
+    assert spread(1.00) < 0.15, "widening it does not turn it into a major axis"
+    assert spread(1.00) > spread(0.20), "it must still be monotone — it is a real axis, just a small one"
 
 
 # =====================================================================
@@ -606,5 +864,312 @@ def test_release_gate_returns_bool_mask_shape():
     assert out.shape == (n,) and out.dtype == torch.bool and out.all()
 
 
+# =====================================================================
+# Moving target: CV / CA / CT motion models
+# =====================================================================
+
+
+def test_target_cv_is_straight_line():
+    pos = torch.tensor([[1.0, 2.0]])
+    vel = torch.tensor([[2.0, -1.0]])
+    p, v = mu.step_target_motion(pos, vel, torch.zeros_like(vel), torch.zeros(1), 0.1, "cv")
+    assert torch.allclose(p, torch.tensor([[1.2, 1.9]]))
+    assert torch.allclose(v, vel)  # CV never changes the velocity
+
+
+def test_target_ca_matches_closed_form():
+    pos = torch.zeros(1, 2)
+    vel = torch.tensor([[1.0, 0.0]])
+    acc = torch.tensor([[0.0, 2.0]])
+    dt = 0.1
+    p, v = pos.clone(), vel.clone()
+    for _ in range(10):  # 1.0 s of exact discrete CA integration
+        p, v = mu.step_target_ca(p, v, acc, dt)
+    # x = v0*t, y = 0.5*a*t^2 (the discrete sum matches exactly because each
+    # step uses the exact within-step quadratic)
+    assert torch.allclose(p, torch.tensor([[1.0, 1.0]]), atol=1e-6)
+    assert torch.allclose(v, torch.tensor([[1.0, 2.0]]), atol=1e-6)
+
+
+def test_target_ct_preserves_speed_and_closes_circle():
+    vel = torch.tensor([[2.0, 0.0]])
+    omega = torch.tensor([2.0 * math.pi])  # one full turn per second
+    pos = torch.zeros(1, 2)
+    p, v = pos.clone(), vel.clone()
+    for _ in range(100):  # 1.0 s at dt=0.01 -> full circle
+        p, v = mu.step_target_ct(p, v, omega, 0.01)
+        assert torch.allclose(torch.linalg.norm(v, dim=-1), torch.tensor([2.0]), atol=1e-5)
+    assert torch.allclose(p, pos, atol=1e-4)   # back to the start
+    assert torch.allclose(v, vel, atol=1e-4)   # heading restored
+
+
+def test_target_ct_zero_omega_reduces_to_cv():
+    pos = torch.tensor([[0.0, 0.0], [0.0, 0.0]])
+    vel = torch.tensor([[1.5, -0.5], [1.5, -0.5]])
+    omega = torch.tensor([0.0, 1e-9])  # exactly zero and inside the guard
+    p, v = mu.step_target_ct(pos, vel, omega, 0.1)
+    expected = pos + vel * 0.1
+    assert torch.allclose(p, expected, atol=1e-6)
+    assert torch.allclose(v, vel, atol=1e-6)
+
+
+def test_target_motion_gm_matches_step_target_velocity():
+    torch.manual_seed(0)
+    pos = torch.zeros(3, 2)
+    vel = torch.randn(3, 2)
+    noise = torch.randn(3, 2)
+    v_ref = mu.step_target_velocity(vel, 0.3, 0.5, 0.1, noise)
+    p, v = mu.step_target_motion(
+        pos, vel, torch.zeros_like(vel), torch.zeros(3), 0.1, "gm",
+        theta=0.3, sigma=0.5, noise=noise)
+    assert torch.allclose(v, v_ref)
+    assert torch.allclose(p, v_ref * 0.1)
+
+
+def test_target_motion_unknown_model_raises():
+    with pytest.raises(ValueError):
+        mu.step_target_motion(
+            torch.zeros(1, 2), torch.zeros(1, 2), torch.zeros(1, 2),
+            torch.zeros(1), 0.1, "warp")
+
+
+# =====================================================================
+# Target tracker: pixel back-projection + Singer KF
+# =====================================================================
+
+
+def test_pixel_to_ground_roundtrips_pinhole_projection():
+    fx = _fx()
+    torch.manual_seed(1)
+    n = 32
+    pos = torch.zeros(n, 3)
+    pos[:, 0:2] = torch.randn(n, 2) * 3.0
+    pos[:, 2] = 8.0 + torch.rand(n) * 4.0
+    yaw = torch.rand(n) * 2.0 * math.pi
+    quat = torch.stack([torch.cos(yaw / 2), torch.zeros(n), torch.zeros(n), torch.sin(yaw / 2)], dim=-1)
+    target = pos[:, 0:2] + torch.randn(n, 2) * 2.0
+
+    u, v, visible = mu.project_target_pinhole(
+        pos, quat, target, fx, fx, 320.0, 240.0, 640, 480, 0.1, 100.0)
+    ground, valid = mu.pixel_to_ground_xy(u, v, pos, quat, fx, fx, 320.0, 240.0)
+    ok = visible & valid
+    assert bool(ok.any())
+    assert torch.allclose(ground[ok], target[ok], atol=1e-4)
+
+
+def test_singer_transition_limits_to_ca_for_large_tau():
+    dt = 0.1
+    F = mu.singer_transition_matrix(dt, tau=1e6)
+    # near the CA limit: p += v*dt + 0.5*a*dt^2, v += a*dt, a persists
+    # (tolerances sized for float32 storage of the entries)
+    assert abs(F[0, 2].item() - dt) < 1e-7
+    assert abs(F[0, 4].item() - 0.5 * dt * dt) < 1e-6
+    assert abs(F[2, 4].item() - dt) < 1e-6
+    assert abs(F[4, 4].item() - 1.0) < 1e-6
+
+
+def test_singer_process_noise_symmetric_psd():
+    Q = mu.singer_process_noise(0.1, tau=1.0, sigma_a=1.0)
+    assert torch.allclose(Q, Q.T, atol=1e-9)
+    eig = torch.linalg.eigvalsh(Q.double())
+    assert bool((eig > -1e-12).all())
+
+
+def test_kf_update_pulls_toward_measurement_and_shrinks_covariance():
+    x = torch.zeros(1, 6)
+    P = torch.eye(6).unsqueeze(0) * 4.0
+    z = torch.tensor([[2.0, -2.0]])
+    r_var = torch.tensor([0.01])
+    x1, P1 = mu.kf_update_position(x, P, z, r_var)
+    # tight measurement vs loose prior -> estimate lands almost on z
+    assert torch.allclose(x1[0, 0:2], z[0], atol=0.02)
+    assert P1[0, 0, 0] < P[0, 0, 0] and P1[0, 1, 1] < P[0, 1, 1]
+    assert torch.allclose(P1[0], P1[0].T, atol=1e-6)  # Joseph form stays symmetric
+
+
+def test_kf_tracks_cv_target_through_noisy_detections():
+    torch.manual_seed(2)
+    dt = 0.1
+    F = mu.singer_transition_matrix(dt, tau=1.0)
+    Q = mu.singer_process_noise(dt, tau=1.0, sigma_a=1.0)
+    true_pos = torch.tensor([[0.0, 0.0]])
+    true_vel = torch.tensor([[1.5, -0.8]])
+    meas_std = 0.3
+
+    x = torch.zeros(1, 6)
+    x[:, 0:2] = true_pos + torch.randn(1, 2) * meas_std  # init on first detection
+    P = torch.diag(torch.tensor([1.0, 1.0, 4.0, 4.0, 1.0, 1.0])).unsqueeze(0)
+    r_var = torch.tensor([meas_std**2])
+
+    pos_errs, vel_errs = [], []
+    for k in range(80):  # 8 s of CV motion @ 10 Hz
+        true_pos = true_pos + true_vel * dt
+        x, P = mu.kf_predict(x, P, F, Q)
+        z = true_pos + torch.randn(1, 2) * meas_std
+        x, P = mu.kf_update_position(x, P, z, r_var)
+        if k >= 40:  # converged tail
+            pos_errs.append(torch.linalg.norm(x[0, 0:2] - true_pos[0]).item())
+            vel_errs.append(torch.linalg.norm(x[0, 2:4] - true_vel[0]).item())
+    # converged: position error well under the raw measurement noise,
+    # velocity recovered though never directly measured
+    assert sum(pos_errs) / len(pos_errs) < meas_std
+    assert sum(vel_errs) / len(vel_errs) < 0.5
+
+
+def test_kf_coasts_prediction_through_dropout():
+    dt = 0.1
+    F = mu.singer_transition_matrix(dt, tau=1.0)
+    Q = mu.singer_process_noise(dt, tau=1.0, sigma_a=1.0)
+    # a track that already knows the velocity exactly, then loses detections
+    x = torch.tensor([[0.0, 0.0, 2.0, 0.0, 0.0, 0.0]])
+    P = torch.diag(torch.tensor([0.01, 0.01, 0.01, 0.01, 0.1, 0.1])).unsqueeze(0)
+    P0 = P.clone()
+    for _ in range(10):  # 1 s with no measurement updates
+        x, P = mu.kf_predict(x, P, F, Q)
+    assert torch.allclose(x[0, 0:2], torch.tensor([2.0, 0.0]), atol=1e-5)  # coasts along v
+    assert P[0, 0, 0] > P0[0, 0, 0]  # honesty: uncertainty grows while blind
+
+
+# =====================================================================
+# Residual accumulator channels (accum_obs / play.py --sl_residual / fit_sl)
+# =====================================================================
+
+def test_tilt_channels_layout_matches_the_fitted_regressor():
+    """Same channels, same order as _fit_sl_residual.tilt_features -- the
+    exported regressors (res_gi.pt) were fitted on exactly this layout."""
+    torch.manual_seed(3)
+    o = torch.randn(5, 26)
+    t = mu.tilt_channels(o)
+    roll, pitch, sy, cy = o[:, 9], o[:, 10], o[:, 11], o[:, 12]
+    want = torch.stack([roll, pitch, roll * cy, roll * sy, pitch * cy, pitch * sy,
+                        o[:, 6], o[:, 7], o[:, 21], o[:, 22]], dim=-1)
+    assert t.shape == (5, mu.TILT_ACCUM_N)
+    assert torch.equal(t, want)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+# =====================================================================
+# PX4 velocity controller port (math_utils.px4_velocity_control)
+# =====================================================================
+
+def _px4_gains(n=1):
+    p = torch.tensor([[1.8, 1.8, 4.0]]).repeat(n, 1)
+    i = torch.tensor([[0.4, 0.4, 2.0]]).repeat(n, 1)
+    d = torch.tensor([[0.2, 0.2, 0.0]]).repeat(n, 1)
+    return p, i, d
+
+
+def test_px4_hover_at_rest_is_vertical_hover_thrust():
+    p, i, d = _px4_gains()
+    z = torch.zeros(1, 3)
+    thr, vint = mu.px4_velocity_control(z, z, z, z, torch.tensor([0.5]), 0.01, math.radians(35), p, i, d)
+    torch.testing.assert_close(thr, torch.tensor([[0.0, 0.0, 0.5]]))
+    torch.testing.assert_close(vint, z)
+
+
+def test_px4_tilt_is_limited():
+    p, i, d = _px4_gains()
+    z = torch.zeros(1, 3)
+    thr, _ = mu.px4_velocity_control(torch.tensor([[20.0, 0.0, 0.0]]), z, z, z, torch.tensor([0.5]), 0.01,
+                                     math.radians(35), p, i, d)
+    tilt = math.degrees(math.atan2(float(thr[0, 0]), float(thr[0, 2])))
+    assert tilt <= 35.0 + 1e-3
+
+
+def _fly_point_mass(use_integrator, steps=3000, dt=0.01):
+    """1-D-in-x point mass, 2.17 kg, T/W 2, quadratic drag in a 4 m/s headwind; command 3.5 m/s."""
+    m, g, k, tw = 2.17, 9.80665, 0.06, 2.0
+    tmax = tw * m * g
+    p, i, d = _px4_gains()
+    if not use_integrator:
+        i = torch.zeros_like(i); d = torch.zeros_like(d)
+    v = torch.tensor([[3.5, 0.0, 0.0]]); vint = torch.zeros(1, 3); vdot = torch.zeros(1, 3)
+    for _ in range(steps):
+        thr, vint = mu.px4_velocity_control(torch.tensor([[3.5, 0.0, 0.0]]), v, vint, vdot, torch.tensor([0.5]),
+                                            dt, math.radians(35), p, i, d)
+        air = torch.tensor([[-4.0, 0.0, 0.0]]) - v
+        acc = thr * tmax / m + k * air.norm() * air / m - torch.tensor([[0.0, 0.0, g]])
+        v_new = v + acc * dt
+        vdot = mu.lowpass_derivative(v_new, v, vdot, dt, 5.0)
+        v = v_new
+    return float(v[0, 0])
+
+
+def test_px4_integrator_removes_wind_lag_p_only_does_not():
+    v_pid = _fly_point_mass(True)
+    v_p = _fly_point_mass(False)
+    assert abs(v_pid - 3.5) < 0.05, v_pid
+    assert 3.5 - v_p > 0.5, v_p          # P-only lags ~0.86 m/s in a 4 m/s headwind (analytic)
+
+
+def test_quadx_allocation_hover_and_roll():
+    A, Ainv = mu.quadx_allocation(0.225, 0.016)
+    t = Ainv @ torch.tensor([18.6, 0.0, 0.0, 0.0])
+    assert torch.allclose(t, torch.full((4,), 18.6 / 4))           # pure thrust -> equal rotors
+    t = Ainv @ torch.tensor([18.6, 0.5, 0.0, 0.0])                 # +roll torque
+    assert t[2] > t[0] and t[1] > t[3]                             # left rotors (y>0) push harder
+    assert torch.allclose(A @ t, torch.tensor([18.6, 0.5, 0.0, 0.0]), atol=1e-5)
+
+
+def test_motor_lag_uses_rise_and_fall_constants():
+    up, dn = torch.tensor([0.5]), torch.tensor([0.1])
+    T = torch.tensor([1.0, 1.0])
+    out = mu.motor_lag_step(T, torch.tensor([2.0, 0.0]), up, dn)
+    assert torch.allclose(out, torch.tensor([1.5, 0.9]))
+
+
+# =====================================================================
+# Adapted Zhai et al. 2026 reward (external end-to-end comparison arm)
+# =====================================================================
+
+_ZHAI = dict(dt=0.1, w_progress=3.0, gamma_t=2.0, beta=0.5, eta=0.2, c_delta=0.025,
+             alpha_v=-1.0e-3, alpha_omega=-1.0e-3, k_landing=500.0, lam=2.5, k_hit=2.0,
+             k_fail=50.0)
+
+
+def _zhai(flying=1.0, d_prev=10.0, d=10.0, du=(0.0, 0.0, 0.0, 0.0), v=(0.0, 0.0, 0.0),
+          w=(0.0, 0.0, 0.0), landed=0.0, err=0.0, t_hit=0.0, failed=0.0, **over):
+    t = lambda x: torch.tensor([x], dtype=torch.float32)  # noqa: E731
+    terms = mu.zhai_reward_terms(t(flying), t(d_prev), t(d), torch.tensor([du]), torch.tensor([v]),
+                                 torch.tensor([w]), t(landed), t(err), t(t_hit), t(failed),
+                                 **{**_ZHAI, **over})
+    return {k: x.item() for k, x in terms.items()}
+
+
+def test_zhai_carry_terms_match_the_formula():
+    r = _zhai(d_prev=10.0, d=9.6, du=(0.2, -0.1, 0.0, 0.05), v=(3.0, 4.0, 0.0), w=(1.0, 0.0, 2.0))
+    assert r["progress"] == pytest.approx(3.0 * 0.4, rel=1e-5)
+    assert r["time"] == pytest.approx(-2.0 * 0.1)
+    rate = 0.2 * (0.2 + 0.1 + 0.05) + (0.04 + 0.01 + 0.0025)
+    assert r["command_rate"] == pytest.approx(-0.5 * 0.025 * rate, rel=1e-5)
+    assert r["state"] == pytest.approx(-1.0e-3 * 25.0 - 1.0e-3 * 5.0, rel=1e-5)
+    assert r["landing"] == 0.0 and r["failure"] == 0.0
+
+
+def test_zhai_carry_terms_stop_at_release():
+    r = _zhai(flying=0.0, d_prev=10.0, d=9.0, du=(0.2, 0.2, 0.2, 0.2), v=(3.0, 0.0, 0.0),
+              w=(1.0, 1.0, 1.0))
+    assert all(r[k] == 0.0 for k in ("progress", "time", "command_rate", "state"))
+
+
+def test_zhai_landing_reward_uses_the_real_error_and_fall_time():
+    r = _zhai(flying=0.0, landed=1.0, err=0.4, t_hit=1.2)
+    assert r["landing"] == pytest.approx(500.0 * math.exp(-2.5 * 0.4) - 2.0 * 1.2, rel=1e-5)
+    # not landed: the stale error buffer must not pay anything
+    assert _zhai(flying=0.0, landed=0.0, err=0.0, t_hit=1.2)["landing"] == 0.0
+
+
+def test_zhai_failure_is_a_flat_penalty():
+    assert _zhai(failed=1.0)["failure"] == -50.0
+    assert _zhai(failed=0.0)["failure"] == 0.0
+
+
+def test_zhai_variant_1b_matches_the_l0_exchange_rate():
+    # 1b: gamma_t 38 /s, lambda 1.0 /m -> k_landing / gamma_t = 13.2 s, L0: 300 / 23 = 13.0 s
+    r = _zhai(landed=1.0, err=1.0, gamma_t=38.0, lam=1.0)
+    assert r["time"] == pytest.approx(-3.8, rel=1e-5)
+    assert r["landing"] == pytest.approx(500.0 * math.exp(-1.0), rel=1e-5)
+    assert 500.0 / 38.0 == pytest.approx(300.0 / 23.0, rel=0.02)

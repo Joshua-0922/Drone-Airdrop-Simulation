@@ -49,17 +49,33 @@ from isaaclab.utils import configclass
 
 from isaaclab_assets import CRAZYFLIE_CFG
 
-from .mdp.domain_rand import sample_drag_coefficient, sample_wind, sample_target_velocity
+from .mdp.domain_rand import (
+    sample_drag_coefficient,
+    sample_wind,
+    sample_wind_capped,
+    sample_target_velocity,
+    sample_target_accel,
+    sample_target_turn_rate,
+    sample_scale,
+    sample_bias,
+    sample_wind_uniform,
+    sample_dryden_gust,
+    sample_release_delay_composite,
+    release_delay_composite_mean,
+)
 from .math_utils import (
     rate_limit_action,
     lpf_step,
     project_target_pinhole,
     ballistic_impact,
+    integrate_payload_impact,
+    quadx_allocation,
+    motor_lag_step,
     ccip_residual,
     predict_impact_nominal,
     apply_ccip_residual,
     time_to_fall,
-    step_target_velocity,
+    step_target_motion,
     impact_terminal_reward,
     lead_prediction_reward,
     aim_error_reward,
@@ -68,6 +84,13 @@ from .math_utils import (
     stagnation_guard,
     hold_buffer_update,
     quat_apply_inverse_pure,
+    px4_velocity_control,
+    lowpass_derivative,
+    pixel_to_ground_xy,
+    singer_transition_matrix,
+    singer_process_noise,
+    kf_predict,
+    kf_update_position,
 )
 
 # All action/vision/ballistic/reward/guard math lives in math_utils.py
@@ -84,13 +107,17 @@ class DroneAirdropObsCfg:
     pos_scale: float = 50.0
     vel_scale: float = 15.0
     ang_vel_scale: float = math.pi
+    wind_scale: float = 6.0
+    """Normalizer for the wind observation channels, used only when
+    ``model_err.observe_wind`` is on (the ablation arm)."""
 
 
 @configclass
 class DroneAirdropActionCfg:
     vx_scale: float = 4.0
     vy_scale: float = 3.0
-    vz_scale: float = 3.0
+    vz_scale: float = 3.0      # climb limit (PX4 MPC_Z_VEL_MAX_UP default 3)
+    vz_down_max: float = 1.5   # descent limit = PX4 MPC_Z_VEL_MAX_DN default (11-15: no fast descent near the ground)
     yaw_scale: float = 1.0
     rate_limit: float = 0.2
     lpf_alpha: float = 0.4
@@ -140,9 +167,25 @@ class DroneAirdropRewardCfg:
 class DroneAirdropTerminationCfg:
     ground_contact_altitude: float = 0.5
     min_altitude: float = 3.0
+    """2026-11-14: 3.0 again, now 2 m under the 5 m release floor (retrain audit #18).
+
+    Lowered from 3.0 on 2026-08-27 so the crash floor sits BELOW the release
+    floor instead of exactly on it.
+
+    ``release.alt_min`` is also 3.0, so the lowest admissible release altitude
+    was the death boundary itself -- zero margin. Flying lower is genuinely
+    better (a shorter fall disperses less), so the policy correctly learned to
+    descend, and then had nowhere to overshoot to: the 2026-08-27 dry-run showed
+    ``crash`` climbing to 42% of terminations and still rising while
+    ``bad_attitude`` stayed near zero, i.e. the drone was not tumbling, it was
+    descending into a wall.
+
+    1.5 m leaves 1.5 m of recovery room under the release band while still
+    terminating episodes that are actually going into the ground (the
+    ``ground_contact_altitude`` check at 0.5 m is unchanged)."""
     min_altitude_start_step: int = 1
     v_max_safety: float = 20.0
-    limit_ang_vel: float = 2.0
+    limit_ang_vel: float = 3.8  # rad/s: PX4 MC_ROLL/PITCHRATE_MAX 220 deg/s (retrain audit #4)
     limit_inverted_tilt: float = 1.047  # rad (~60 deg) — matches _cfg_limit_inverted_tilt default;
     # note: the Gazebo yaml's `limit_tilt: 0.26` key is loaded but never
     # read anywhere else in drone_drop_env.py (dead config) — NOT ported.
@@ -211,10 +254,13 @@ class DroneAirdropResetCfg:
 
 @configclass
 class DroneAirdropAssetCfg:
-    """Measured x500_airdrop SDF values (drone_drop_system/gazebo_models)."""
-    drone_mass: float = 2.07  # base 2.0 + 4x0.016076923 rotors
-    payload_mass: float = 0.1  # payload_cylinder SDF
-    inertia_diag: tuple[float, float, float] = (0.02166666666666667, 0.02166666666666667, 0.04000000000000001)
+    """F450 build (2026-11-11, notes/research/sim2real_hardware_f450.md §0.1).
+
+    Mass is weighed; inertia is an estimate (not measured -- the velocity-level
+    policy sits behind a ~10 Hz rate loop, so it is a minor axis)."""
+    drone_mass: float = 1.7955  # weighed: airframe + 4S 5200 mAh + Jetson + servo, without payload
+    payload_mass: float = 0.1  # weighed
+    inertia_diag: tuple[float, float, float] = (0.020, 0.020, 0.025)  # estimate, loaded, CoM
     # The cf2x body link's parse-time PhysX inertia, kept as a reference
     # number only (it is what get_inertias() returned BEFORE any override).
     # History note (07-05 _diag_inertia measurement): the old runtime
@@ -224,8 +270,13 @@ class DroneAirdropAssetCfg:
     # value, i.e. a ~1300x under-torqued rate loop. Both spawn authoring and
     # the controller now use inertia_diag consistently.
     native_body_inertia_diag: tuple[float, float, float] = (1.6572e-05, 1.6656e-05, 2.9262e-05)
-    thrust_to_weight_unloaded: float = 2.0  # fixed airframe/motor property, defined unloaded
+    thrust_to_weight_unloaded: float = 2.09
+    """NOTE the name: the env multiplies this by the LOADED mass (PhysX total), so it
+    is the loaded T/W. 2.09 = 4 x 990 g (2212 920KV + DJI 9450 vendor table, 14.8 V)
+    / 1.8955 kg. DJI's own 850 g/motor gives 1.79 -- covered by the k_T DR."""
     tilt_clamp_deg: float = 35.0
+    arm_length: float = 0.225        # F450 centre-to-motor [m]
+    yaw_moment_coef: float = 0.016   # c_Q = Q/T [m], prior (yaw is held, minor)
 
     @property
     def loaded_mass(self) -> float:
@@ -238,12 +289,196 @@ class DroneAirdropAssetCfg:
 
 
 @configclass
+class DroneAirdropModelErrorCfg:
+    """A-GROUP domain randomization — the axes that make the CCIP prediction WRONG
+    and therefore create what the learned residual has to discover.
+
+    This is the ONLY group ``scale`` multiplies. Keeping it separate from the
+    sensor/actuator group (``DroneAirdropDynDRCfg``, the C group) is what makes
+    the paper's headline sweep interpretable: turning the model error up or down
+    must not also change how noisy the drone's sensors are.
+
+    Every axis here must satisfy two properties, or it does not belong:
+      1. it is NOT measurable by the vehicle at release time, and
+      2. it moves the payload's true impact point away from the nominal CCIP.
+
+    ``wind`` is the weakest member on (1) — the wind pushes the airframe
+    (``wind_force_enabled``), so a policy can partially infer it from its own
+    tracking error during the approach. That is deliberate and is the subject of
+    the ``observe_wind`` ablation. ``payload_bc_rel`` and ``release_delay_std``
+    are strictly unobservable, and the delay additionally scales its error with
+    release speed, which is what creates the speed/accuracy trade-off the paper
+    measures against delivery time.
+
+    Deliberately NOT here:
+      * payload MASS — free flight depends on drag and mass only through the
+        ratio k/m, so mass and drag coefficient are ONE axis, already covered by
+        ``payload_bc_rel``. Listing both would double-count the same physics and
+        break the meaning of ``scale``.
+      * payload CoM offset — the payload rides on a kinematic weld and the drone
+        body mass is authored once at spawn, so a payload-side CoM offset never
+        reaches the drone's solver (Rule 24b). No mechanism, no axis.
+      * the NOMINAL drag coefficient — that is a fixed, calibrated property of
+        the predictor (``payload_drag_coef_nominal``), not an uncertainty.
+
+    ``scale = 0`` makes every axis exactly identity WITHOUT drawing random
+    numbers, so the zero point of the sweep is a clean deterministic control.
+    """
+
+    scale: float = 1.0
+    """The sweep knob. Paper sweeps {0, 0.5, 1.0, 1.5}. Multiplies every
+    magnitude below. Sized 2026-08-27 against the measured drift: at 1.5 the
+    per-axis p90 drift is 0.72 m and the +-2 m residual authority saturates on
+    0.1% of releases; at 2.0 saturation reaches 1.4%."""
+
+    wind_std: float = 1.5
+    """m/s per horizontal axis. Sampled once per episode as N(0, wind_std*scale)
+    and held constant for the whole episode -- see the note on OU below."""
+
+    wind_max: float = 5.0
+    """Magnitude cap on the sampled wind vector, also scaled. Prevents the
+    Gaussian tail from producing drifts the residual cannot physically cover."""
+
+    wind_gust_frac: float = 0.0
+    """Realistic-wind mode (2026-09-24): keep the per-episode MEAN wind and add an
+    OU gust of standard deviation ``wind_gust_frac * wind_std * scale`` with
+    correlation time ``wind_tau_s`` -- the Dryden longitudinal-gust structure
+    (mean + first-order coloured gust). 0 (default) keeps the original
+    behaviour: ``wind_tau_s > 0`` then replaces the whole wind by a zero-mean OU
+    of the full stationary std (a harsher, gust-only test). Low-altitude Dryden
+    intensity is ~0.1-0.2 of the mean wind."""
+
+    wind_tau_s: float = 0.0
+    """Ornstein-Uhlenbeck correlation time of the wind, in SECONDS.
+
+    ``0`` (default) keeps the wind constant for the whole episode -- the training
+    condition, and the condition every published number was measured under. It
+    draws NO random numbers, so a run with ``wind_tau_s = 0`` is bit-identical to
+    one built before this field existed.
+
+    ``> 0`` turns the wind into a mean-reverting OU process whose STATIONARY
+    distribution is the same ``N(0, wind_std*scale)`` the constant sampler draws
+    from, so the marginal wind at any instant is unchanged and the ablation
+    isolates TIME VARIATION rather than wind strength. Small tau = fast gusts.
+
+    This is an EVALUATION knob. The residual's accumulated features average the
+    self-motion over the episode so far, which presumes the wind being estimated
+    is roughly stationary over that window; tau probes exactly that presumption.
+    It also breaks the T3/oracle arm's exactness (an exact oracle would need the
+    FUTURE wind during the payload's ~1 s fall), which is why it stays out of
+    training -- see ``sample_wind_capped``.
+    """
+
+    payload_bc_rel: float = 0.20
+    """Payload ballistic coefficient k/m, U[1 - rel*scale, 1 + rel*scale].
+    Equivalent to randomizing the payload mass, with no PhysX write (Rule 19).
+
+    ⚠️ MEASURED 2026-08-27: this is a MINOR axis, contributing p50 0.012 m of the
+    0.188 m total model error at scale 1.0 -- about 6%. It cannot be made major
+    by widening it either: the whole effect it modulates (drag on the payload's
+    own velocity) is at most 0.33 m inside the release envelope, so even +-100%
+    only reaches p50 0.044 m. Do not describe it in the paper as the source of
+    the unobservable disturbance; that role belongs to the wind (p50 0.170 m,
+    90%) and the release latency (p50 0.058 m, 31%). It is kept because it is
+    free, genuinely unobservable, and constant within an episode."""
+
+    release_delay_mean: float = 0.0813
+    """Seconds. MUST equal the composite mean below (checked at env init):
+    link 5 + PX4 output 2 + PWM wait 10 + servo response 5 + mechanism 59.3 ms
+    (2026-11-08 bench, 240 fps x 19). Was 0.22 before the measurement.
+
+    Nominal hardware release latency -- the servo/solenoid does not
+    let go the instant the command is issued. This is MODELLED by the predictor,
+    so it is not itself an error source; ``release_delay_std`` is."""
+
+    release_delay_std: float = 0.05
+    """LEGACY (``release_delay_model = "gaussian"`` only). Seconds. N(mean, std*scale),
+    clamped to >= 0. The unobservable part of the latency.
+
+    Measured contribution at scale 1.0: p50 0.058 m, p90 0.222 m -- about 31% of
+    the total model error, second only to the wind. It is the STRONGEST axis that
+    is unobservable in principle (the wind, by contrast, pushes the airframe and
+    can be partially inferred from tracking error), and its error grows linearly
+    with release speed, which is what turns the paper's accuracy claim into a
+    speed/accuracy trade-off. Do not raise it past what release hardware
+    actually does -- an invented spread would buy a bigger effect at the cost of
+    the claim being about real hardware."""
+
+    release_delay_model: str = "measured"
+    """"measured": composite of independent components, mechanism resampled from the
+    bench data (``sample_release_delay_composite``). "gaussian": the pre-measurement
+    N(mean, std) model, kept to reproduce old runs."""
+    release_mech_samples_s: tuple = (
+        0.0631, 0.0381, 0.0754, 0.0875, 0.0658, 0.0644, 0.0793, 0.0670, 0.0776, 0.0495,
+        0.0479, 0.0522, 0.0504, 0.0571, 0.0482, 0.0554, 0.0475, 0.0489, 0.0520)
+    """Servo-motion onset -> payload separation, 19 clean bench trials (Jetson_Mounted
+    docs/sim2real_params, drop_delay_video_20261108.csv)."""
+    release_mech_widen: float = 1.5   # bench-only data: stretch the measured spread
+    release_mech_jitter_s: float = 0.002  # half of the 240 fps frame (4.17 ms)
+    release_link_max_s: float = 0.010     # Jetson -> PX4 one-way, U[0, 10 ms] (measured mean 5.1 ms)
+    release_px4_max_s: float = 0.004      # vehicle_command -> FMU PWM update (pwm_out 4 ms period)
+    release_pwm_max_s: float = 0.020      # 50 Hz servo PWM frame wait
+    release_servo_max_s: float = 0.010    # servo internal response, NOT measured (prior)
+
+    wind_speed_dist: str = "uniform"
+    """"uniform": |w| ~ U[0, wind_speed_max * scale], direction uniform. "gaussian":
+    the legacy per-axis N(0, wind_std * scale) capped at wind_max * scale."""
+    wind_speed_max: float = 6.0
+
+    wind_gust_model: str = "dryden"
+    """"dryden": per-episode OU gust on top of the mean wind, tau = L_u(h)/max(U, 1),
+    sigma = I * U, I ~ U[dryden_intensity] (MIL-F-8785C low altitude). Used only when
+    ``wind_tau_s == 0``, so the OU evaluation knobs keep their old meaning.
+    "none": constant wind (the pre-2026-11 training condition)."""
+    dryden_intensity: tuple[float, float] = (0.10, 0.25)
+    dryden_h_ref_m: float = 8.0  # between release (>= 5 m) and cruise (8-12 m) height
+
+    observe_wind: bool = False
+    """Whether the true wind vector is handed to the policy as an observation.
+
+    Default False. Real vehicles estimate the wind at their OWN altitude from
+    attitude/thrust bias, but cannot know the wind below them, the gust during
+    the payload's fall, or the payload's actual ballistic coefficient. Handing
+    the policy the exact wind makes the paper's third claim (the residual
+    recovers disturbances that are not measured) vacuously false. The switch is
+    kept so the ablation can report both arms."""
+
+
+@configclass
 class DroneAirdropDropCfg:
     gravity: float = 9.81
     release_tolerance: float = 0.2  # metres — was drop_calculator_node `drop_tolerance`
-    release_delay: float = 0.1  # seconds — was drop_calculator_node `mechanism_delay`
+    release_delay: float = 0.0
+    """DEPRECATED legacy predictor constant, kept at 0 so the retired v11-v20
+    lineage still runs for reproduction. The live latency is
+    ``model_err.release_delay_mean`` (modelled) plus ``release_delay_std``
+    (unobservable), and it is implemented in the PLANT -- see
+    ``DroneAirdropEnv.request_release``. This used to default to 0.1 s while the
+    simulator released instantly, which injected ~0.5 m of phantom horizontal
+    carry into every prediction with no counterpart in the physics."""
+
     residual_enabled: bool = False  # Phase-2 hook; MUST stay False for Phase-1 bit-parity
     payload_mount_offset_z: float = -0.14  # bookkeeping/visual only (analytic payload)
+
+    payload_drag_coef_nominal: float = 0.07
+    """First-order drag coefficient the NOMINAL CCIP uses, in 1/m. NOT randomized.
+
+    The payload inherits the drone's horizontal velocity at release and is then
+    decelerated by drag acting on THAT velocity. Inside the release envelope
+    (speed <= 5 m/s, altitude 3-8 m) that costs 0.04 m of range at 1 m/s rising
+    to 0.33 m at 5 m/s. Small in absolute terms, but it is a SYSTEMATIC term the
+    drone could always have computed -- it measures its own velocity -- so
+    leaving it out is a model deficiency, not an uncertainty, and it was the
+    largest remaining piece of the deterministic error floor once the phantom
+    release-delay carry and the fall geometry were fixed.
+
+    Calibrated 2026-08-27 by fitting ``ballistic_impact``'s
+    ``-drag_coef * vel_xy * t^2`` term against the integrated truth over the
+    envelope. The optimum is 0.065-0.070 (p50 0.010 m); 0.08, the value first
+    committed, was the edge of too coarse a search grid and left p50 at 0.014 m
+    with a bias that made the prediction track a HIGHER ballistic coefficient
+    than the plant's. Recalibrate if ``payload_phys_drag_k`` or
+    ``payload_phys_mass`` change -- ``tests/test_math.py`` pins the fit."""
 
 
 @configclass
@@ -258,6 +493,117 @@ class DroneAirdropControllerCfg:
     k_att_rp: float = 6.5
     k_att_yaw: float = 4.0
     k_rate: tuple[float, float, float] = (18.0, 18.0, 8.0)
+
+    # --- velocity-loop mode ---------------------------------------------
+    # "p"   : P-only velocity loop above (what every policy so far was trained on).
+    # "px4" : PX4 v1.15.4 velocity PID + thrust saturation/anti-windup
+    #         (math_utils.px4_velocity_control). Attitude P (6.5 = MC_ROLL_P) and the
+    #         rate loop are shared by both modes. Tilt limit = asset.tilt_clamp_deg
+    #         (real vehicle: MPC_TILTMAX_AIR set to the same value).
+    mode: str = "px4"
+    """Default "px4" since 2026-11-11 (the real vehicle runs PX4 v1.16.2)."""
+    # --- PX4 rate loop (mode "px4"), physical units ---------------------
+    # PX4 MC_*RATE_P/I/D act on a NORMALIZED torque; here the P gain stays the
+    # calibrated k_rate (rad/s^2 per rad/s) and I, D, the integrator limit keep
+    # PX4's ratios to P: roll/pitch 0.15/0.2/0.003, lim 0.3; yaw 0.2/0.1/0, lim 0.3.
+    rate_i_over_p: tuple[float, float, float] = (0.2 / 0.15, 0.2 / 0.15, 0.1 / 0.2)
+    rate_d_over_p: tuple[float, float, float] = (0.003 / 0.15, 0.003 / 0.15, 0.0)
+    rate_int_lim_over_p: tuple[float, float, float] = (0.3 / 0.15, 0.3 / 0.15, 0.3 / 0.2)
+    rate_dterm_lp_hz: float = 30.0   # IMU_DGYRO_CUTOFF
+    yaw_torque_lp_hz: float = 2.0    # MC_YAW_TQ_CUTOFF (v1.16)
+    yaw_p: float = 2.8               # MC_YAW_P: hold the heading captured at reset
+    px4_k_rate: tuple[float, float, float] = (12.0, 12.0, 6.0)
+    px4_k_att_rp: float = 4.5
+    """Mode "px4" rate-P (rad/s^2 per rad/s) and attitude-P. Lower than the "p"-mode
+    18/6.5, which were fitted to the X500 SITL with 12.5 ms rotors: with the measured
+    80 ms rotor lag those gains ring (damping ~0.4, 33% of zero-command probes tripped
+    the 2 rad/s attitude limit). 12/4.5 brings it to ~9%, the same as the old P path.
+    CALIBRATION KNOB: replace with the real vehicle's tuned PX4 gains after the G1
+    velocity-step comparison (autotune with MC_AT_APPLY=0 gives the plant)."""
+    motor_model: bool = True
+    """Quad X mixer + per-rotor first-order lag (rise tau_up, fall tau_down) + per-rotor
+    thrust saturation. Off = the old direct wrench (legacy reproduction)."""
+    motor_tau_up_s: float = 0.08     # exp_044 bench, nominal when dyn_dr is off
+    motor_tau_down_ratio: float = 1.5
+    px4_vel_xy_pid: tuple[float, float, float] = (1.8, 0.4, 0.2)   # MPC_XY_VEL_{P,I,D}_ACC
+    px4_vel_z_pid: tuple[float, float, float] = (4.0, 2.0, 0.0)    # MPC_Z_VEL_{P,I,D}_ACC
+    px4_thr_min: float = 0.12        # MPC_THR_MIN
+    px4_thr_max: float = 1.0         # MPC_THR_MAX
+    px4_thr_xy_marg: float = 0.3     # MPC_THR_XY_MARG
+    px4_veld_lp_hz: float = 5.0      # MPC_VELD_LP
+    px4_seed_integrator: bool = True
+    """At handoff the real vehicle has been cruising in offboard, so its integrator already
+    holds the wind-drag compensation. Seed it with -drag/m instead of 0 (a 0 start is a
+    transient that does not exist on the real vehicle)."""
+
+
+@configclass
+class DroneAirdropDynDRCfg:
+    """P0 dynamics/sensing domain randomization — the axes the wind/drag DR did
+    NOT cover (see notes/research/paper_research_plan.md §5 P0-4).
+
+    Design rule for every knob here: randomize what a real deployment cannot
+    measure exactly, WITHOUT touching PhysX properties at runtime (Rule 19 —
+    a runtime physics override that the controller does not see is exactly the
+    exp_013 plant bug). Two equivalences make that possible:
+
+    * ``ctrl_mass_rel`` randomizes the controller's mass BELIEF, not the plant
+      mass. For the thrust-sizing loop the two are the same disturbance: with
+      true mass m and belief m(1+d) the closed loop realises
+      ``a = (1+d)*a_des + d*g``, identical in form to flying an unknown mass
+      with a fixed belief. The plant stays exactly as authored at spawn.
+    * ``payload_bc_rel`` randomizes the released payload's drag coefficient,
+      which is EXACTLY equivalent to randomizing its mass: free flight obeys
+      ``dv/dt = g + (k/m)|v_air|v_air``, so only the ballistic coefficient k/m
+      enters the trajectory. Again no PhysX write.
+
+    Sensor/actuator noise follows the two-timescale model (per-step white noise
+    + per-EPISODE constant bias) — the bias term is the one that forces
+    robustness to calibration offsets, since white noise averages out within an
+    episode. Defaults are the Learning-to-Throw values (obs 0.01/0.001, act
+    0.025/0.02 on the normalized vectors).
+
+    ``enabled=False`` (default) makes every sampler return its identity WITHOUT
+    drawing random numbers, so v11-v19 stay bit-identical."""
+
+    enabled: bool = False
+
+    # --- plant / controller mismatch (multiplicative, U[1-rel, 1+rel]) ---
+    # 2026-11-11: 0 -- the gains are PX4 parameter values we set, and PX4's hover
+    # thrust estimator absorbs the mass belief. The uncertainty is in the PLANT axes below.
+    ctrl_mass_rel: float = 0.0         # controller mass belief vs the authored mass
+    kp_vel_rel: float = 0.0            # outer loop: velocity P gains
+    k_att_rate_rel: float = 0.0        # inner loop: attitude P + rate P gains
+
+    # --- plant axes (2026-11-11, sim2real_hardware_f450.md §0.3) ---
+    thrust_scale_down: float = 0.15    # k_T ~ U[1 - down, 1 + up]: battery sag lowers thrust
+    thrust_scale_up: float = 0.05
+    motor_tau_up_range: tuple[float, float] = (0.03, 0.12)    # s: exp_044 audio 80 ms (+-40) and same-class literature ~35 ms (AIR2216+1045)
+    motor_tau_down_ratio_range: tuple[float, float] = (1.0, 2.0)  # exp_044 fall/rise t50 ratio 0.8-2.3
+    cmd_delay_max_s: float = 0.020     # Jetson -> PX4 setpoint, measured one-way 5.1 +/- 2.7 ms
+    obs_delay_max_s: float = 0.012     # PX4 state -> Jetson, measured 5.9 +/- 2.8 ms (p99 11.4)
+    detect_delay_range_s: tuple[float, float] = (0.076, 0.110)  # IMX219 -> YOLO result, outdoor
+    vel_obs_channels: tuple = ()       # obs indices that carry velocity (set by the task cfg)
+    vel_obs_norm: float = 10.0         # m/s per normalized unit on those channels
+    vel_noise_mps: float = 0.05        # per-step white noise std, m/s (replaces obs_noise_std there)
+    vel_bias_mps: float = 0.05         # per-episode bias U[-b, b], m/s
+    # NOTE: payload_bc_rel used to live here. It moved to
+    # DroneAirdropModelErrorCfg (the A group) on 2026-08-27, because it is a
+    # MODEL-ERROR axis, not a sensor/actuator one: leaving it here meant the
+    # paper's DR_SCALE sweep could not change the model error without also
+    # changing the sensor noise. Everything remaining in this class is held
+    # FIXED across that sweep.
+
+    # --- two-timescale observation noise (on the NORMALIZED obs vector) ---
+    obs_noise_std: float = 0.01        # per policy step
+    obs_bias_std: float = 0.001        # per episode, constant
+
+    # --- two-timescale action noise (velocity dims [0:4] only) ---
+    # Deliberately NOT applied to the drop-signal dim or the CCIP residual dims:
+    # jittering the release decision or the guidance correction would confound
+    # the two mechanisms the paper measures. This is the control channel.
+    act_noise_std: float = 0.025       # per policy step
+    act_bias_std: float = 0.02         # per episode, constant
 
 
 @configclass
@@ -292,13 +638,53 @@ class DroneAirdropPhaseCfg:
     no_release_penalty: float = -20.0  # applied if the episode times out without releasing
 
     # --- moving target (Phase 3) ---
+    # Motion model for the target ("X marker"), selected via train.py
+    # --target_motion:
+    #   "gm" (default) — Gauss-Markov/OU velocity walk (legacy Phase-3
+    #                    behavior, bit-identical to before this knob existed)
+    #   "cv"          — constant velocity (straight line)
+    #   "ca"          — constant acceleration (per-episode sampled accel)
+    #   "ct"          — coordinated turn (per-episode signed turn rate,
+    #                    |v| preserved, exact arc integration)
+    target_motion_model: str = "gm"
     target_init_speed: float = 2.0   # m/s, initial |target velocity| ~ U[0, this]
     target_vel_theta: float = 0.3    # Gauss-Markov mean-reversion rate (1/s)
     target_vel_sigma: float = 0.5    # Gauss-Markov volatility
+    target_accel_max: float = 0.5    # m/s^2, CA model: |a| ~ U[0, this]
+    target_omega_range: tuple[float, float] = (0.2, 0.6)  # rad/s, CT model: |w| ~ U[lo, hi], random sign
 
     # --- lead-prediction reward (Phase 3) ---
     w_lead: float = 10.0
     lead_reward_scale: float = 3.0  # m
+
+
+@configclass
+class DroneAirdropTrackerCfg:
+    """Singer (Gauss-Markov acceleration) Kalman-filter target tracker.
+
+    State per env: ``[x, y, vx, vy, ax, ay]`` with the acceleration a
+    first-order Gauss-Markov process (correlation time ``tau``, steady-state
+    std ``sigma_a``) — the classic Singer maneuvering-target model, which
+    tracks CV targets (a ~= 0), CA targets (slowly-varying a) and
+    approximates CT turns. Measurements are the YOLO-pipeline detections
+    back-projected to the ground plane (``pixel_to_ground_xy``), applied only
+    on FRESH detections (hold-buffer repeats are stale copies, not new
+    information) with range-dependent measurement noise
+    ``sigma = max(pixel_noise_std * slant / fx, meas_std_floor)``.
+
+    The tracker is purely observational: it feeds the policy observation
+    (``DroneAirdropEnvCfg.target_kf_obs``) and diagnostics, and never touches
+    the privileged referee/reward quantities."""
+
+    tau: float = 1.0        # s, Gauss-Markov acceleration correlation time
+    sigma_a: float = 1.0    # m/s^2, steady-state maneuver-acceleration std
+    meas_std_floor: float = 0.15  # m, lower bound on the ground-plane measurement std
+    # initial covariance (applied when the filter (re)initializes on the
+    # first fresh detection of an episode)
+    init_pos_var: float = 1.0    # m^2
+    init_vel_var: float = 4.0    # (m/s)^2
+    init_acc_var: float = 1.0    # (m/s^2)^2
+    acc_obs_scale: float = 3.0   # m/s^2, normalization for the accel obs dims
 
 
 @configclass
@@ -324,6 +710,19 @@ class DroneAirdropEnvCfg(DirectRLEnvCfg):
     moving_target_enabled: bool = False
     release_enabled: bool = False
 
+    # Force the moving target ON regardless of phase (train.py
+    # --moving_target). Lets Phase-1/2 tasks face a moving X marker without
+    # dragging in the Phase-3 residual/DR/release machinery. Independent of
+    # ``phase`` like release_terminal; default False = phase-derived only.
+    moving_target_force: bool = False
+
+    # Singer/Gauss-Markov Kalman target tracker in the observation (train.py
+    # --target_kf). When True the observation grows 14 -> 21 with the
+    # tracker's estimate (see _get_observations); checkpoints trained without
+    # it CANNOT be warm-started into it (input layer differs) — fresh start.
+    target_kf_obs: bool = False
+    tracker: DroneAirdropTrackerCfg = DroneAirdropTrackerCfg()
+
     # --- airframe wind disturbance (v15 hook; INERT unless enabled) ---
     # Until this is on, ``_wind_xy`` only ever displaced the PAYLOAD's ballistic
     # impact — the drone itself flew in perfectly still air, so a policy could
@@ -348,6 +747,17 @@ class DroneAirdropEnvCfg(DirectRLEnvCfg):
     payload_phys_drag_k: float = 0.005  # N per (m/s)^2 = 0.5*rho*Cd*A for the ~0.008 m^2 payload
     payload_mount_z: float = -0.14     # carry offset below the drone body (m)
     payload_ground_z: float = 0.0      # landing plane (local frame)
+    # Height above the plane at which the impact is latched. MUST exceed the
+    # payload's resting height, or the latch can never fire: a cylinder at rest
+    # on the ground plane sits at half its height (0.03 m here) and the solver
+    # prevents penetration, so a `z <= 0.0` test only ever fires when a payload
+    # happens to tunnel through in one substep. Measured 2026-08-03: with the
+    # 0.0 test, 0/32 forced releases latched and every payload came to rest at
+    # exactly 0.0300 m; in evaluation this showed up as episodes with
+    # released=True that ran to the 30 s timeout (17/200 even on v19-on-v19).
+    # 0.10 m is the value exp_019 validated the analytic-vs-measured impact
+    # parity at (|delta| <= 0.021 m).
+    payload_land_eps: float = 0.10
 
     # Stage B (exp_018): scripted-release-as-terminal for Phase 1. When True,
     # the Phase-1 CCIP referee's fire event ENDS the episode as the success
@@ -375,6 +785,20 @@ class DroneAirdropEnvCfg(DirectRLEnvCfg):
     robot_cfg: ArticulationCfg = CRAZYFLIE_CFG.replace(
         prim_path="/World/envs/env_.*/Robot",
         init_state=CRAZYFLIE_CFG.init_state.replace(joint_vel={".*": 0.0}),
+        # VISUAL scale only. The physics has always been a Holybro X500 -- 2.07 kg
+        # with the measured x500_airdrop inertia (0.0217, 0.0217, 0.040), which
+        # back-solves to a 410-530 mm diagonal -- while the mesh shipped with
+        # CRAZYFLIE_CFG is a 92 mm cf2x. Renders therefore showed a drone the
+        # same apparent size as its own 100 mm payload, when the real mass ratio
+        # is 21:1. 500/92 = 5.4.
+        #
+        # Safe because mass and inertia are AUTHORED explicitly on the body prim
+        # (`_author_body_mass_props`, UsdPhysics.MassAPI) after spawn and then
+        # hard-verified against PhysX, so a geometry scale cannot move them; and
+        # nothing in the task depends on the collision shape -- the crash
+        # termination is altitude-based, not contact-based, and the payload is a
+        # separate kinematically welded body.
+        spawn=CRAZYFLIE_CFG.spawn.replace(scale=(5.4, 5.4, 5.4)),
     )
 
     obs: DroneAirdropObsCfg = DroneAirdropObsCfg()
@@ -387,6 +811,8 @@ class DroneAirdropEnvCfg(DirectRLEnvCfg):
     drop: DroneAirdropDropCfg = DroneAirdropDropCfg()
     controller: DroneAirdropControllerCfg = DroneAirdropControllerCfg()
     phase_cfg: DroneAirdropPhaseCfg = DroneAirdropPhaseCfg()
+    dyn_dr: DroneAirdropDynDRCfg = DroneAirdropDynDRCfg()       # C group (sensor/actuator) — fixed across the sweep
+    model_err: DroneAirdropModelErrorCfg = DroneAirdropModelErrorCfg()  # A group — the only group DR_SCALE scales
 
     # Visualization markers (payload cylinder under the drone + target X on the
     # ground). Off by default so training pays no marker cost; turn on for
@@ -405,7 +831,9 @@ class DroneAirdropEnvCfg(DirectRLEnvCfg):
         self.residual_enabled = self.phase >= 2
         self.dr_enabled = self.phase >= 2
         self.release_enabled = self.phase >= 2
-        self.moving_target_enabled = self.phase >= 3
+        self.moving_target_enabled = (self.phase >= 3) or self.moving_target_force
+        if self.target_kf_obs:
+            self.observation_space = 21  # 14 base + 7 tracker dims
 
 
 # =====================================================================
@@ -417,6 +845,12 @@ class DroneAirdropEnv(DirectRLEnv):
     cfg: DroneAirdropEnvCfg
 
     def __init__(self, cfg: DroneAirdropEnvCfg, render_mode: str | None = None, **kwargs):
+        # The observation space is consumed inside super().__init__ (space
+        # construction), and train.py sets cfg.target_kf_obs AFTER the cfg's
+        # __post_init__ already ran — so the tracker-obs resize must happen
+        # here, before the DirectRLEnv machinery reads it.
+        if cfg.target_kf_obs:
+            cfg.observation_space = 21  # 14 base + 7 tracker dims
         super().__init__(cfg, render_mode, **kwargs)
 
         # Re-derive the per-phase flags from cfg.phase here too: train.py sets
@@ -426,7 +860,7 @@ class DroneAirdropEnv(DirectRLEnv):
         self.cfg.residual_enabled = self.cfg.phase >= 2
         self.cfg.dr_enabled = self.cfg.phase >= 2
         self.cfg.release_enabled = self.cfg.phase >= 2
-        self.cfg.moving_target_enabled = self.cfg.phase >= 3
+        self.cfg.moving_target_enabled = (self.cfg.phase >= 3) or self.cfg.moving_target_force
 
         N, device = self.num_envs, self.device
         # 6-dim action pipeline: [0:4] velocity setpoint, [4:6] CCIP residual.
@@ -438,6 +872,32 @@ class DroneAirdropEnv(DirectRLEnv):
 
         self._target_xy = torch.zeros(N, 2, device=device)
         self._target_vel_xy = torch.zeros(N, 2, device=device)  # Phase 3 moving target
+        # Per-episode motion-model parameters (constant within an episode,
+        # resampled in _reset_idx; read only by their own model — CA reads
+        # _target_acc_xy, CT reads _target_omega, CV/GM read neither).
+        self._target_acc_xy = torch.zeros(N, 2, device=device)
+        self._target_omega = torch.zeros(N, device=device)
+
+        # Singer-KF target tracker state (allocated always — negligible
+        # memory — but stepped only when cfg.target_kf_obs is on).
+        # _kf_x: [x, y, vx, vy, ax, ay] in env-local ENU; _kf_valid latches
+        # True at the first fresh detection of the episode (until then the
+        # tracker obs dims read zero with validity 0).
+        self._kf_x = torch.zeros(N, 6, device=device)
+        self._kf_P = torch.zeros(N, 6, 6, device=device)
+        self._kf_valid = torch.zeros(N, dtype=torch.bool, device=device)
+        tr = self.cfg.tracker
+        policy_dt = self.cfg.sim.dt * self.cfg.decimation
+        self._kf_F = singer_transition_matrix(policy_dt, tr.tau, device=device)
+        self._kf_Q = singer_process_noise(policy_dt, tr.tau, tr.sigma_a, device=device)
+        self._kf_P0 = torch.diag(torch.tensor(
+            [tr.init_pos_var, tr.init_pos_var, tr.init_vel_var,
+             tr.init_vel_var, tr.init_acc_var, tr.init_acc_var], device=device))
+        # fresh-detection info stashed by _update_vision for the tracker
+        # (raw noisy pixels BEFORE the hold buffer — hold repeats are stale)
+        self._fresh_detected = torch.zeros(N, dtype=torch.bool, device=device)
+        self._fresh_u_px = torch.zeros(N, device=device)
+        self._fresh_v_px = torch.zeros(N, device=device)
         self._d_xy_prev = torch.zeros(N, device=device)
         self._d_xy_min = torch.full((N,), float("inf"), device=device)
         self._d_xy_history = torch.zeros(N, self.max_episode_length, device=device)
@@ -448,6 +908,8 @@ class DroneAirdropEnv(DirectRLEnv):
         self._payload_attached = torch.ones(N, dtype=torch.bool, device=device)
         self._drag_coef = torch.zeros(N, device=device)
         self._wind_xy = torch.zeros(N, 2, device=device)
+        self._wind_mean = torch.zeros(N, 2, device=device)   # wind_gust_frac > 0: per-episode mean
+        self._wind_gust = torch.zeros(N, 2, device=device)
 
         # Payload-release state (Phase 2+). ``_released`` latches True once the
         # drop is triggered; ``_release_impact_err`` holds the real (DR-physics)
@@ -459,6 +921,15 @@ class DroneAirdropEnv(DirectRLEnv):
         self._release_impact_err = torch.zeros(N, device=device)
         self._release_aim_xy = torch.zeros(N, 2, device=device)
         self._release_target_xy = torch.zeros(N, 2, device=device)
+        # Vehicle state latched AT the release COMMAND. The terminal snapshot's
+        # ``final_*`` fields are the state at the LANDING -- the episode ends
+        # there, ~(release_delay + t_fall) later -- so they are NOT the release
+        # speed the throw/drop/place taxonomy is defined on (AeroThrow SV-A).
+        # Latched in ``request_release``, the single funnel every arm goes
+        # through, so scripted and learned arms are measured identically.
+        self._release_speed_xy = torch.zeros(N, device=device)
+        self._release_vz = torch.zeros(N, device=device)
+        self._release_alt = torch.zeros(N, device=device)
 
         # v16 physical-payload state (buffers always exist; only used when the
         # cfg hook is on). _payload_free: released and falling (physics active);
@@ -467,12 +938,23 @@ class DroneAirdropEnv(DirectRLEnv):
         self._payload_free = torch.zeros(N, dtype=torch.bool, device=device)
         self._payload_landed = torch.zeros(N, dtype=torch.bool, device=device)
         self._payload_impact_xy = torch.zeros(N, 2, device=device)
+        # Last REAL landing miss (impact - true target) per env and a landing counter.
+        # Never reset: the episode resets in the same step it lands, so play.py --dump_sl
+        # reads these on the next frame to label the episode that just ended (exp_052).
+        self._last_miss_xy = torch.zeros(N, 2, device=device)
+        self._miss_count = torch.zeros(N, device=device)
         # Per-episode minimum CCIP aim error |predicted_impact - target| (all
         # phases). Diagnoses 10 Hz trigger discretization: at approach speed v
         # the predicted impact point sweeps ~v*0.1 m per policy step, so the
         # release window can be crossed between two evaluations — release_rate
         # then under-reports while this stays just above the tolerance.
         self._aim_err_min = torch.full((N,), float("inf"), device=device)
+        # Feasible release window: how many policy steps of THIS episode a
+        # release would have been admissible (the release envelope open, payload
+        # still carried). A wide window = a timing-robust approach; a 1-step
+        # window means the whole outcome hinges on hitting one control tick.
+        # Incremented wherever the fire condition is evaluated.
+        self._window_steps = torch.zeros(N, device=device)
         # This step's CCIP aim error, written by _advance_phase_dynamics at
         # the top of _get_dones — the same dones-before-rewards DirectRLEnv
         # contract _done_flags relies on — and consumed by _get_rewards for
@@ -517,17 +999,93 @@ class DroneAirdropEnv(DirectRLEnv):
         body_I = self._robot.root_physx_view.get_inertias()[0, bidx].reshape(-1).clone()
         self._inertia_diag = torch.stack([body_I[0], body_I[4], body_I[8]]).to(self.device)
 
-        self._ctrl_mass = float(self._robot.root_physx_view.get_masses()[0].sum())
-        if self._ctrl_mass < 1.0:
+        self._ctrl_mass_nominal = float(self._robot.root_physx_view.get_masses()[0].sum())
+        if self._ctrl_mass_nominal < 1.0:
             raise RuntimeError(
                 f"spawn-time mass authoring did not reach PhysX (total mass "
-                f"{self._ctrl_mass:.4f} kg — expected ~{self.cfg.asset.loaded_mass:.2f} kg). "
+                f"{self._ctrl_mass_nominal:.4f} kg — expected ~{self.cfg.asset.loaded_mass:.2f} kg). "
                 "The controller would fly the native 28 g Crazyflie shell; aborting."
             )
-        self._max_thrust = self.cfg.asset.thrust_to_weight_unloaded * self._ctrl_mass * 9.81
-        self._k_rate = torch.tensor(self.cfg.controller.k_rate, device=self.device)
-        print(f"[DroneAirdropEnv] control mass={self._ctrl_mass:.3f}kg max_thrust={self._max_thrust:.2f}N "
-              f"inertia_diag={self._inertia_diag.detach().cpu().numpy()} body_id={self._body_id}")
+        # max_thrust stays a SCALAR: thrust-to-weight is a physical airframe/motor
+        # property, not something the controller can be wrong about. Only the mass
+        # BELIEF (and the P gains) are randomized — see DroneAirdropDynDRCfg.
+        self._max_thrust = self.cfg.asset.thrust_to_weight_unloaded * self._ctrl_mass_nominal * 9.81
+        _c = self.cfg.controller
+        self._k_rate = torch.tensor(_c.px4_k_rate if _c.mode == "px4" else _c.k_rate, device=self.device)
+        self._k_att = _c.px4_k_att_rp if _c.mode == "px4" else _c.k_att_rp
+        # Per-env max thrust: the T/W DR (k_T) scales the plant; PX4's hover-thrust
+        # estimator converges on the true value, so the controller reads the same tensor.
+        self._max_thrust_env = torch.full((N,), self._max_thrust, device=device)
+
+        c = self.cfg.controller
+        me = self.cfg.model_err
+        if me.release_delay_model == "measured":
+            m = release_delay_composite_mean(
+                me.release_mech_samples_s, me.release_link_max_s, me.release_px4_max_s,
+                me.release_pwm_max_s, me.release_servo_max_s)
+            if abs(m - me.release_delay_mean) > 1e-3:
+                raise ValueError(f"model_err.release_delay_mean {me.release_delay_mean:.4f} s != composite "
+                                 f"mean {m:.4f} s -- the CCIP nominal would carry a systematic bias")
+        # PX4 rate loop state (mode "px4")
+        self._rate_int = torch.zeros(N, 3, device=device)
+        self._rate_prev = torch.zeros(N, 3, device=device)
+        self._rate_dot = torch.zeros(N, 3, device=device)
+        self._yaw_acc_f = torch.zeros(N, device=device)
+        self._yaw_ref = torch.zeros(N, device=device)
+        self._rate_ip = self._k_rate * torch.tensor(c.rate_i_over_p, device=device)
+        self._rate_dp = self._k_rate * torch.tensor(c.rate_d_over_p, device=device)
+        self._rate_lim = self._k_rate * torch.tensor(c.rate_int_lim_over_p, device=device)
+        # Mixer + rotor lag (controller.motor_model)
+        self._alloc, self._alloc_inv = quadx_allocation(
+            self.cfg.asset.arm_length, self.cfg.asset.yaw_moment_coef, device=device)
+        self._motor_T = torch.zeros(N, 4, device=device)
+        dt = self.cfg.sim.dt
+        self._motor_a_up = torch.full((N, 1), 1.0 - math.exp(-dt / c.motor_tau_up_s), device=device)
+        self._motor_a_dn = torch.full((N, 1), 1.0 - math.exp(-dt / (c.motor_tau_up_s * c.motor_tau_down_ratio)),
+                                      device=device)
+        # Link latencies in whole physics steps (Jetson <-> PX4), and the detection delay
+        self._cmd_buf = torch.zeros(3, N, 4, device=device)   # newest first; max 2 steps = 20 ms
+        self._cmd_delay_steps = torch.zeros(N, dtype=torch.long, device=device)
+        self._obs_delay_p = torch.zeros(N, device=device)      # P(policy reads the 1-step-old state)
+        self._detect_delay = torch.zeros(N, device=device)
+        self._kin_prev = None                                   # (pos_w, lin_vel_w, ang_vel_b, quat_w)
+        self._kin_prev_ok = torch.zeros(N, dtype=torch.bool, device=device)  # False until a post-reset step
+        # Dryden gust parameters (per episode)
+        self._gust_rho = torch.ones(N, device=device)
+        self._gust_sigma = torch.zeros(N, device=device)
+        self._vel_obs_bias = torch.zeros(N, 3, device=device)
+
+        # --- per-env dynamics-DR state (identity until cfg.dyn_dr.enabled) ---
+        # _ctrl_mass is per-env so the controller can fly a WRONG mass belief; the
+        # authored plant mass is untouched (Rule 19: never override PhysX props at
+        # runtime). All of these are resampled in _reset_idx.
+        self._ctrl_mass = torch.full((N,), self._ctrl_mass_nominal, device=device)
+        self._motor_T[:] = self._ctrl_mass_nominal * 9.81 / 4.0
+        self._kp_vel_scale = torch.ones(N, device=device)
+        self._k_att_rate_scale = torch.ones(N, device=device)
+        # PX4-mode velocity-loop state (unused in "p" mode)
+        self._vel_int = torch.zeros(N, 3, device=device)
+        self._vel_prev = torch.zeros(N, 3, device=device)
+        self._vel_dot = torch.zeros(N, 3, device=device)
+        self._payload_bc_scale = torch.ones(N, device=device)
+        # Per-episode release latency in seconds (A group). The plant holds the
+        # drop command for this long before actually detaching; the predictor
+        # models only the NOMINAL mean, so the deviation is real model error.
+        self._release_delay = torch.full((N,), self.cfg.model_err.release_delay_mean, device=device)
+        # Countdown for a drop command that has been issued but not yet acted on.
+        # NaN-free sentinel: negative means "no pending release".
+        self._release_pending = torch.full((N,), -1.0, device=device)
+        # Width of the PERTURBED observation. A task cfg may append derived
+        # channels (task_env ``accum_obs``) that are computed from the already
+        # noisy observation and must not be noised a second time; it declares
+        # ``obs_perturbed_width`` so the bias buffer covers only the raw part.
+        self._obs_bias = torch.zeros(
+            N, int(getattr(self.cfg, "obs_perturbed_width", None) or self.cfg.observation_space),
+            device=device)
+        self._act_bias = torch.zeros(N, 4, device=device)
+        print(f"[DroneAirdropEnv] control mass={self._ctrl_mass_nominal:.3f}kg max_thrust={self._max_thrust:.2f}N "
+              f"inertia_diag={self._inertia_diag.detach().cpu().numpy()} body_id={self._body_id} "
+              f"dyn_dr={'ON' if self.cfg.dyn_dr.enabled else 'off'}")
 
         self._setup_markers()
 
@@ -670,9 +1228,59 @@ class DroneAirdropEnv(DirectRLEnv):
             self.scene.filter_collisions(global_prim_paths=[])
 
     # ------------------------------------------------------------------
+    # Sensing / actuation noise (two-timescale: per-step white + per-episode bias)
+    # ------------------------------------------------------------------
+    def _perturb_obs(self, obs: torch.Tensor) -> torch.Tensor:
+        """Add the per-episode observation bias + per-step observation noise.
+
+        Applied to the WHOLE normalized observation vector, including the binary
+        flag channels (payload_attached / detected) and the prev-action echo. At
+        the default magnitudes (bias 1e-3, noise 1e-2) a flag reads 0.99 vs 0.01
+        — unambiguous — so the alternative (a per-version index mask that breaks
+        every time the obs layout changes) buys nothing.
+
+        Identity passthrough when dyn_dr is off, so this is safe to call from any
+        observation builder."""
+        dd = self.cfg.dyn_dr
+        if not dd.enabled:
+            return obs
+        if obs.shape[-1] != self._obs_bias.shape[-1]:
+            raise RuntimeError(
+                f"observation width {obs.shape[-1]} != cfg.observation_space "
+                f"{self._obs_bias.shape[-1]} — the dyn_dr obs bias buffer was "
+                "allocated from the cfg; fix the cfg before enabling dyn_dr."
+            )
+        out = obs + self._obs_bias
+        if dd.obs_noise_std > 0.0:
+            out = out + torch.randn_like(out) * dd.obs_noise_std
+        if dd.vel_obs_channels:
+            # velocity channels get the physical-unit model instead (EKF velocity)
+            ch = list(dd.vel_obs_channels)
+            noise = torch.randn(obs.shape[0], len(ch), device=obs.device) * dd.vel_noise_mps
+            out[:, ch] = obs[:, ch] + (self._vel_obs_bias[:, :len(ch)] + noise) / dd.vel_obs_norm
+        return out
+
+    def _perturb_actions(self, actions: torch.Tensor) -> torch.Tensor:
+        """Add the per-episode actuation bias + per-step actuation noise to the
+        VELOCITY dims [0:4] only (see DroneAirdropDynDRCfg for why the drop
+        signal and the CCIP residual are deliberately left clean). Runs BEFORE
+        the saturation accounting and the [-1, 1] clip, i.e. the noise can push
+        a command over the rail exactly like a real actuator would."""
+        dd = self.cfg.dyn_dr
+        if not dd.enabled:
+            return actions
+        pert = self._act_bias
+        if dd.act_noise_std > 0.0:
+            pert = pert + torch.randn_like(pert) * dd.act_noise_std
+        out = actions.clone()
+        out[:, :4] = out[:, :4] + pert
+        return out
+
+    # ------------------------------------------------------------------
     # Action pipeline
     # ------------------------------------------------------------------
     def _pre_physics_step(self, actions: torch.Tensor):
+        actions = self._perturb_actions(actions)
         self._action_sat_sum += (actions.abs() > 1.0).float().mean(dim=-1)
         clipped = torch.clamp(actions, -1.0, 1.0)
 
@@ -698,22 +1306,264 @@ class DroneAirdropEnv(DirectRLEnv):
         self._vel_cmd = torch.stack([
             limited_vel[:, 0] * a.vx_scale,
             limited_vel[:, 1] * a.vy_scale,
-            limited_vel[:, 2] * a.vz_scale,
+            (limited_vel[:, 2] * a.vz_scale).clamp(min=-a.vz_down_max),
             limited_vel[:, 3] * a.yaw_scale,
         ], dim=-1)
         self._physics_tick = 0
 
     def _apply_action(self):
         # Runs once per physics step (100 Hz); LPF ticks every 5th call (20 Hz).
+        d = self._robot.data
+        # state as of the PREVIOUS physics step: what a 1-step-late odometry would show
+        self._kin_prev = (d.root_pos_w.clone(), d.root_lin_vel_w.clone(),
+                          d.root_ang_vel_b.clone(), d.root_quat_w.clone())
+        self._kin_prev_ok[:] = True
+        snap = self._lpf_snap.clone()
         if self._physics_tick % self.cfg.action.lpf_tick_period_steps == 0:
             self._v_filt = lpf_step(self._vel_cmd, self._v_filt, self.cfg.action.lpf_alpha, self._lpf_snap)
             self._lpf_snap[:] = False
         self._physics_tick += 1
 
-        self._run_velocity_controller(self._v_filt)
+        # Jetson -> PX4 setpoint latency: a short FIFO in physics steps.
+        self._cmd_buf = torch.roll(self._cmd_buf, 1, dims=0)
+        self._cmd_buf[0] = self._v_filt
+        self._cmd_buf[:, snap] = self._v_filt[snap]  # fresh episode: no stale setpoints
+        v_sp = self._cmd_buf.gather(0, self._cmd_delay_steps.view(1, -1, 1).expand(1, -1, 4)).squeeze(0)
+
+        self._step_wind_ou()
+        self._run_velocity_controller(v_sp)
 
         if self.cfg.payload_physics_enabled:
             self._step_payload_physics()
+
+    def _step_wind_ou(self):
+        """Advance the wind one physics step when ``wind_tau_s > 0``.
+
+        Exact-discretisation OU toward zero mean:
+
+            w <- w * exp(-dt/tau) + sigma * sqrt(1 - exp(-2 dt/tau)) * eps
+
+        which holds the stationary distribution at ``N(0, sigma^2)`` for ANY dt,
+        so the marginal wind matches the constant sampler and tau alone controls
+        how fast it moves. The Euler form would inflate the variance at large
+        dt/tau. Magnitude is re-capped exactly as ``sample_wind_capped`` does
+        (scaled down, never rotated) so the tail behaves the same way.
+
+        tau == 0 returns immediately WITHOUT touching the RNG -- the constant-wind
+        runs stay bit-identical, the same contract ``model_err.scale == 0`` has.
+        """
+        me = self.cfg.model_err
+        tau = me.wind_tau_s
+        if tau <= 0.0 and me.wind_gust_model == "dryden" and me.scale > 0.0:
+            r = self._gust_rho
+            self._wind_gust = (self._wind_gust * r.unsqueeze(-1)
+                               + (self._gust_sigma * torch.sqrt((1.0 - r * r).clamp(min=0.0))).unsqueeze(-1)
+                               * torch.randn_like(self._wind_gust))
+            self._wind_xy = self._wind_mean + self._wind_gust
+            return
+        if tau <= 0.0 or me.scale <= 0.0:
+            return
+        sigma = me.wind_std * me.scale
+        a = math.exp(-self.cfg.sim.dt / tau)
+        if me.wind_gust_frac > 0.0:
+            g = (self._wind_gust * a + me.wind_gust_frac * sigma
+                 * math.sqrt(max(0.0, 1.0 - a * a)) * torch.randn_like(self._wind_gust))
+            self._wind_gust = g
+            w = self._wind_mean + g
+        else:
+            w = self._wind_xy * a + sigma * math.sqrt(max(0.0, 1.0 - a * a)) * torch.randn_like(self._wind_xy)
+        cap = me.wind_max * me.scale
+        mag = torch.linalg.norm(w, dim=-1, keepdim=True)
+        self._wind_xy = w * torch.clamp(cap / mag.clamp(min=1e-6), max=1.0)
+
+    def _nominal_impact(
+        self,
+        pos_xy: torch.Tensor,
+        vel_xy: torch.Tensor,
+        vel_z: torch.Tensor,
+        altitude: torch.Tensor,
+    ) -> torch.Tensor:
+        """THE nominal CCIP prediction. Every predictor call site must go through
+        here -- the policy's observation, the release gate, the scripted
+        baselines, the metrics. One entry point is the only thing that stops the
+        predictor and the plant from drifting apart again (Rule 30/31).
+
+        Three things this does that a bare ``ballistic_impact`` call does not:
+
+        1. **Models the release latency by propagating the state**, not by adding
+           horizontal carry. The plant now really holds the drop for
+           ``release_delay`` seconds (see ``_step_release_latency``), during
+           which the drone keeps moving AND keeps descending. Advancing position
+           and altitude together is exact for constant velocity, where the old
+           ``(v + w) * (t_fall + tau)`` term silently assumed the altitude did
+           not change. Only the NOMINAL mean is modelled: the per-episode
+           deviation is unobservable and is exactly what the residual must learn.
+
+        2. **Uses the payload's fall geometry, not the drone's.** The payload
+           hangs ``payload_mount_z`` below the body and the plant latches its
+           impact at ``payload_ground_z + payload_land_eps``, so the real fall is
+           0.24 m shorter than "drone altitude to zero".
+
+        3. **Includes drag on the payload's own inherited velocity.** Worth about
+           1 m of range at 6 m/s. This is not wind and not an unknown -- the
+           drone measures its own velocity -- so a model that omits it is simply
+           deficient. See ``DroneAirdropDropCfg.payload_drag_coef_nominal``.
+
+        With all three, the nominal error at ``model_err.scale == 0`` is p50
+        0.015 m (was 0.439 m), so the zero point of the DR_SCALE sweep is a real
+        zero and everything above it is the randomization talking.
+
+        Deliberately does NOT know the wind or the true ballistic coefficient --
+        those are the residual's job. For the ground truth (T3 oracle), use
+        ``math_utils.integrate_payload_impact`` instead.
+        """
+        dc = self.cfg.drop
+        tau = self.cfg.model_err.release_delay_mean
+        if tau > 0.0:
+            pos_xy = pos_xy + vel_xy * tau
+            altitude = altitude + vel_z * tau
+        fall_alt = altitude + self.cfg.payload_mount_z - (
+            self.cfg.payload_ground_z + self.cfg.payload_land_eps)
+        drag = torch.full_like(altitude, dc.payload_drag_coef_nominal)
+        return ballistic_impact(
+            pos_xy, vel_xy, vel_z, fall_alt,
+            0.0,  # latency already applied by propagating the state above
+            dc.gravity, drag, torch.zeros_like(pos_xy),
+        )
+
+    @property
+    def payload_bc_over_m(self) -> torch.Tensor:
+        """Per-env ballistic coefficient k/m of the released payload, in 1/m.
+
+        Free flight depends on the drag constant and the mass ONLY through this
+        ratio, so this is the single physical parameter of the payload's fall
+        and the single number a predictor needs. ``_payload_bc_scale`` (1.0
+        unless dyn_dr) randomizes it, which is equivalent to randomizing the
+        payload mass without writing to PhysX (Rule 19).
+
+        Read this from any impact predictor (see
+        ``math_utils.integrate_payload_impact``); do not rebuild it from
+        ``cfg.payload_phys_drag_k / cfg.payload_phys_mass``, or the predictor
+        and the plant can drift apart the way the CCIP vz term did.
+        """
+        return (self.cfg.payload_phys_drag_k * self._payload_bc_scale) / self.cfg.payload_phys_mass
+
+    def oracle_impact_residual(self, pos_xy, vel_xy, alt, vz, res_scale: float,
+                               wind_only: bool = False, wind_xy=None):
+        """The PRIVILEGED impact-point residual — the exact quantity a learned
+        residual approximates, computed from this episode's true wind, true
+        ballistic coefficient and true release latency.
+
+        Emitted on the same action channel and clamped to the same +-1, so it is
+        subject to the same ``residual.scale`` authority as the learned one and
+        saturates in the same regime.
+
+        ``real`` is INTEGRATED, not predicted: same ODE, same k/m, same wind,
+        same dt as ``_step_payload_physics``, started at the payload's carry
+        height and stopped at the plant's own latch plane, so the oracle is
+        exact by construction (Rule 31).
+
+        ``wind_xy`` ([N,2], optional) replaces this episode's TRUE wind with a
+        caller-supplied one. With ``wind_only=True`` and an ESTIMATED wind this
+        is the analytic wind -> impact-point conversion of the wind-regression
+        arm (``play.py --wind_residual``): nothing privileged is read. ``None``
+        (the default) keeps the true wind, i.e. the oracle.
+
+        ``_drag_coef`` is deliberately NOT read: it drives a ``ballistic_impact``
+        term with no counterpart in the payload plant, so an oracle reading it
+        would claim knowledge of a parameter that does not act on the outcome.
+
+        Lives here rather than in ``baseline_drop.py`` because BOTH the scripted
+        T3 arm and ``play.py --oracle_residual`` (learned flight + perfect aim
+        correction = the ceiling for L1) have to use one definition.
+        """
+        dc = self.cfg.drop
+        wind = self._wind_xy if wind_xy is None else wind_xy
+        nominal = self._nominal_impact(pos_xy, vel_xy, vz, alt)
+        if bool(getattr(self.cfg, "payload_physics_enabled", False)):
+            if wind_only:
+                # FAIR ceiling. The release latency and the ballistic coefficient
+                # are drawn per episode and revealed only AFTER the drop, so no
+                # residual -- learned or otherwise -- can know them; an oracle
+                # that does overstates what a residual could ever reach. This
+                # variant knows only the WIND, which a vehicle can in principle
+                # estimate from its own attitude/tracking bias, and uses the
+                # NOMINAL latency and coefficient like the predictor does.
+                tau_s = torch.full_like(alt, self.cfg.model_err.release_delay_mean)
+                bc = torch.full_like(alt, self.cfg.payload_phys_drag_k
+                                     / self.cfg.payload_phys_mass)
+            else:
+                # Privileged: knows this episode's ACTUAL latency and coefficient.
+                tau_s = self._release_delay
+                bc = self.payload_bc_over_m
+            tau = tau_s.unsqueeze(-1)
+            pos_rel = pos_xy + vel_xy * tau
+            alt_rel = alt + vz * tau_s
+            real = integrate_payload_impact(
+                pos_rel, vel_xy, vz, alt_rel + self.cfg.payload_mount_z, wind,
+                bc, dc.gravity,
+                ground_z=self.cfg.payload_ground_z + self.cfg.payload_land_eps,
+                dt=self.cfg.sim.dt,
+            )
+        else:
+            real = ballistic_impact(pos_xy, vel_xy, vz, alt, 0.0, dc.gravity,
+                                    self._drag_coef, wind)
+        drift = real - nominal
+        if res_scale <= 0.0:
+            return torch.zeros_like(drift)
+        # SIGN: the residual makes the PREDICTION track the REAL impact
+        # (pred + residual*scale == real) -- that is the quantity the release
+        # gate tests. The other sign fires where the payload does NOT land.
+        return torch.clamp(drift / res_scale, -1.0, 1.0)
+
+    def request_release(self, fire: torch.Tensor) -> None:
+        """Command a payload release. The payload does NOT detach on this call.
+
+        Real release mechanisms (servo, solenoid, electromagnet) take time to let
+        go, and that latency is both non-zero and not perfectly repeatable. So a
+        drop command arms a countdown of ``_release_delay`` seconds
+        (``N(release_delay_mean, release_delay_std * DR_SCALE)``, sampled per
+        episode) and ``_step_release_latency`` detaches when it expires.
+
+        Before 2026-08-27 ``release_delay`` was a constant inside the prediction
+        formula with no counterpart in the plant -- the payload detached the same
+        step the command was issued -- which injected ~0.5 m of phantom carry
+        into every prediction and made the "delay" untestable. Now the plant owns
+        the latency and the predictor models only its mean, so the deviation is a
+        genuine, unobservable model error that grows with release speed.
+
+        Idempotent: rows that already have a pending release, or whose payload is
+        already free or gone, are ignored.
+        """
+        armable = fire & (self._release_pending < 0.0) & self._payload_attached & (~self._payload_free)
+        if bool(armable.any()):
+            self._release_pending = torch.where(armable, self._release_delay, self._release_pending)
+            v = self._robot.data.root_lin_vel_w
+            alt = self._robot.data.root_pos_w[:, 2] - self.scene.env_origins[:, 2]
+            self._release_speed_xy = torch.where(
+                armable, torch.linalg.norm(v[:, :2], dim=-1), self._release_speed_xy)
+            self._release_vz = torch.where(armable, v[:, 2], self._release_vz)
+            self._release_alt = torch.where(armable, alt, self._release_alt)
+
+    def _step_release_latency(self, dt: float) -> torch.Tensor:
+        """Tick the pending-release countdowns by one physics step and detach the
+        payloads whose latency has expired. Returns the boolean mask of rows that
+        detached on THIS tick (empty mask if none).
+
+        The countdown is stored in seconds rather than steps so the behaviour is
+        invariant to the physics rate.
+        """
+        pending = self._release_pending >= 0.0
+        if not bool(pending.any()):
+            return torch.zeros_like(pending)
+        self._release_pending = torch.where(pending, self._release_pending - dt, self._release_pending)
+        fired = pending & (self._release_pending <= 0.0)
+        if bool(fired.any()):
+            self._payload_attached = self._payload_attached & (~fired)
+            self._payload_free = self._payload_free | fired
+            self._release_pending = torch.where(fired, torch.full_like(self._release_pending, -1.0),
+                                                self._release_pending)
+        return fired
 
     def _step_payload_physics(self):
         """v16: carry the payload under the drone until release, then let it fall
@@ -723,6 +1573,11 @@ class DroneAirdropEnv(DirectRLEnv):
         _payload_free is flipped True by the env's release logic on the drop step.
         """
         origins = self.scene.env_origins
+
+        # Tick pending release latencies FIRST, so a payload whose latency
+        # expires this tick stops being re-seated under the drone below and
+        # starts falling from exactly where it was let go.
+        self._step_release_latency(self.cfg.sim.dt)
 
         # carried (attached, not yet released): kinematically ride the drone.
         carried = self._payload_attached & ~self._payload_free
@@ -745,19 +1600,34 @@ class DroneAirdropEnv(DirectRLEnv):
                                  self._wind_xy[:, 1] - v[:, 1],
                                  -v[:, 2]], dim=-1)
             speed = torch.linalg.norm(v_air, dim=-1, keepdim=True)
-            f = self.cfg.payload_phys_drag_k * speed * v_air
+            # _payload_bc_scale (1.0 unless dyn_dr) randomizes the ballistic
+            # coefficient k/m — equivalent to randomizing the payload MASS, since
+            # free flight depends on the pair only through this ratio. No PhysX
+            # mass write, so the authored plant stays exactly as spawned.
+            # k/m is the ONLY free-flight parameter, so it is defined once in
+            # payload_bc_over_m and multiplied back up to a force here. Any
+            # predictor that wants the real trajectory must read that property
+            # rather than re-deriving it from cfg (Rule 30).
+            f = (self.payload_bc_over_m.unsqueeze(-1) * self.cfg.payload_phys_mass) * speed * v_air
             forces[:, 0, :] = torch.where(active.unsqueeze(-1), f, torch.zeros_like(f))
-        self._payload.set_external_force_and_torque(forces, torch.zeros_like(forces))
+        # is_global=True: `f` above is assembled from world-frame wind and
+        # world-frame payload velocity, so it is a world-frame vector. The API
+        # defaults to is_global=False, i.e. "interpret this in the body's link
+        # frame" — which silently rotated the drag by the payload's attitude
+        # (inherited from a drone tilting up to 35 deg). Fixed 2026-08-26.
+        self._payload.set_external_force_and_torque(forces, torch.zeros_like(forces), is_global=True)
         self._payload.write_data_to_sim()
 
         # landing: local-frame z at/below the ground plane.
         if active.any():
             z_local = self._payload.data.root_pos_w[:, 2] - origins[:, 2]
-            newly = active & (z_local <= self.cfg.payload_ground_z)
+            newly = active & (z_local <= self.cfg.payload_ground_z + self.cfg.payload_land_eps)
             if newly.any():
                 self._payload_impact_xy[newly] = (
                     self._payload.data.root_pos_w[newly, :2] - origins[newly, :2])
                 self._payload_landed[newly] = True
+                self._last_miss_xy[newly] = self._payload_impact_xy[newly] - self._target_xy[newly]
+                self._miss_count[newly] += 1.0
                 idx = newly.nonzero(as_tuple=False).squeeze(-1)
                 self._payload.write_root_velocity_to_sim(
                     torch.zeros((idx.numel(), 6), device=self.device), idx)
@@ -781,10 +1651,57 @@ class DroneAirdropEnv(DirectRLEnv):
         quat_w = self._robot.data.root_quat_w
         ang_vel_b = self._robot.data.root_ang_vel_b
 
+        # Per-env gain scales (all 1.0 unless cfg.dyn_dr.enabled) model a
+        # controller that is not perfectly tuned for THIS airframe.
+        kp_vel = self._kp_vel_scale.unsqueeze(-1)
+
+        if c.mode == "px4":
+            thrust_dir_w, thrust_mag = self._px4_thrust(v_filt, vel_w)
+        else:
+            thrust_dir_w, thrust_mag = self._p_thrust(v_filt, vel_w, quat_w, kp_vel)
+        self._attitude_rate_and_apply(thrust_dir_w, thrust_mag, v_filt, vel_w, quat_w, ang_vel_b)
+
+    def _px4_thrust(self, v_filt: torch.Tensor, vel_w: torch.Tensor):
+        """PX4 v1.15.4 velocity PID -> (desired body-up dir, thrust N). See math_utils.px4_velocity_control."""
+        c = self.cfg.controller
+        dt = self.cfg.sim.dt
+        s = self._kp_vel_scale.unsqueeze(-1)
+        gp = torch.tensor([c.px4_vel_xy_pid[0], c.px4_vel_xy_pid[0], c.px4_vel_z_pid[0]], device=self.device) * s
+        gi = torch.tensor([c.px4_vel_xy_pid[1], c.px4_vel_xy_pid[1], c.px4_vel_z_pid[1]], device=self.device) * s
+        gd = torch.tensor([c.px4_vel_xy_pid[2], c.px4_vel_xy_pid[2], c.px4_vel_z_pid[2]], device=self.device) * s
+        self._vel_dot = lowpass_derivative(vel_w, self._vel_prev, self._vel_dot, dt, c.px4_veld_lp_hz)
+        self._vel_prev = vel_w.clone()
+        hover = self._ctrl_mass * 9.81 / self._max_thrust_env
+        vel_sp = v_filt[:, :3]
+        thr, self._vel_int = px4_velocity_control(
+            vel_sp, vel_w, self._vel_int, self._vel_dot, hover, dt,
+            math.radians(self.cfg.asset.tilt_clamp_deg), gp, gi, gd,
+            c.px4_thr_min, c.px4_thr_max, c.px4_thr_xy_marg)
+        n = torch.linalg.norm(thr, dim=-1, keepdim=True).clamp(min=1e-6)
+        # PX4 commands the collective |thr_sp| along the ACTUAL body z (no projection)
+        return thr / n, torch.minimum(n.squeeze(-1) * self._max_thrust_env, self._max_thrust_env)
+
+    def seed_px4_controller(self, env_ids: torch.Tensor, vel_w: torch.Tensor):
+        """Handoff state for the PX4 loop: derivative filter at rest at the current velocity,
+        integrator holding the steady drag compensation (see ControllerCfg.px4_seed_integrator)."""
+        self._vel_prev[env_ids] = vel_w
+        self._vel_dot[env_ids] = 0.0
+        self._vel_int[env_ids] = 0.0
+        if self.cfg.controller.px4_seed_integrator and self.cfg.wind_force_enabled:
+            v_air = torch.zeros_like(vel_w)
+            v_air[:, :2] = self._wind_xy[env_ids] - vel_w[:, :2]
+            f = self.cfg.wind_drag_k * torch.linalg.norm(v_air, dim=-1, keepdim=True) * v_air
+            self._vel_int[env_ids, :2] = -f[:, :2] / self._ctrl_mass[env_ids].unsqueeze(-1)
+
+    def _p_thrust(self, v_filt, vel_w, quat_w, kp_vel):
+        """Original P-only velocity loop (training default)."""
+        from isaaclab.utils.math import matrix_from_quat
+        c = self.cfg.controller
         vel_err_xy = v_filt[:, :2] - vel_w[:, :2]
         vel_err_z = v_filt[:, 2] - vel_w[:, 2]
-        accel_des_xy = torch.clamp(c.kp_vel_xy * vel_err_xy, min=-c.accel_xy_clamp, max=c.accel_xy_clamp)
-        accel_des_z = torch.clamp(c.kp_vel_z * vel_err_z, min=-c.accel_z_clamp, max=c.accel_z_clamp)
+        accel_des_xy = torch.clamp(c.kp_vel_xy * kp_vel * vel_err_xy, min=-c.accel_xy_clamp, max=c.accel_xy_clamp)
+        accel_des_z = torch.clamp(
+            c.kp_vel_z * self._kp_vel_scale * vel_err_z, min=-c.accel_z_clamp, max=c.accel_z_clamp)
 
         # desired total force in WORLD frame: mass*(accel_cmd + gravity comp)
         f_des = torch.zeros_like(vel_w)
@@ -808,7 +1725,14 @@ class DroneAirdropEnv(DirectRLEnv):
 
         body_z_w = matrix_from_quat(quat_w)[:, :, 2]  # current body-up in world
         # rotor thrust magnitude = projection of desired force onto current body-up
-        thrust_mag = torch.clamp((f_des * body_z_w).sum(dim=-1), min=0.0, max=self._max_thrust)
+        thrust_mag = torch.minimum((f_des * body_z_w).sum(dim=-1).clamp(min=0.0), self._max_thrust_env)
+        return thrust_dir_w, thrust_mag
+
+    def _attitude_rate_and_apply(self, thrust_dir_w, thrust_mag, v_filt, vel_w, quat_w, ang_vel_b):
+        """Attitude P -> rate P -> torque, plus airframe wind drag; shared by both velocity loops."""
+        from isaaclab.utils.math import matrix_from_quat
+        c = self.cfg.controller
+        body_z_w = matrix_from_quat(quat_w)[:, :, 2]
 
         # attitude error: rotate current body-up toward desired thrust dir.
         # axis*angle is a WORLD-frame rotation vector; convert to BODY frame
@@ -820,10 +1744,17 @@ class DroneAirdropEnv(DirectRLEnv):
         rot_err_b = quat_apply_inverse_pure(quat_w, rot_err_w)
 
         rate_sp = torch.zeros_like(ang_vel_b)
-        rate_sp[:, 0] = c.k_att_rp * rot_err_b[:, 0]
-        rate_sp[:, 1] = c.k_att_rp * rot_err_b[:, 1]
+        rate_sp[:, 0] = self._k_att * self._k_att_rate_scale * rot_err_b[:, 0]
+        rate_sp[:, 1] = self._k_att * self._k_att_rate_scale * rot_err_b[:, 1]
         # yaw-rate is commanded directly (body z); roll/pitch attitude-controlled
         rate_sp[:, 2] = v_filt[:, 3]
+        if c.mode == "px4":
+            # The real vehicle holds the approach heading (drone_controller /drone/cmd/yaw):
+            # PX4 yaw P on the heading error, on top of any commanded yaw rate.
+            w, x, y, z = quat_w.unbind(-1)
+            yaw = torch.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+            e = torch.atan2(torch.sin(self._yaw_ref - yaw), torch.cos(self._yaw_ref - yaw))
+            rate_sp[:, 2] = rate_sp[:, 2] + c.yaw_p * e
 
         # rate loop outputs a desired ANGULAR ACCELERATION (k_rate has units
         # 1/s); the applied torque is inertia * angular_accel (tau = I*alpha).
@@ -831,8 +1762,33 @@ class DroneAirdropEnv(DirectRLEnv):
         # airframe's ~0.022 kg.m^2 that is a ~46x over-torque that instantly
         # spins the drone past the attitude limits.
         rate_err = rate_sp - ang_vel_b
-        ang_accel_des = self._k_rate * rate_err
+        kp = self._k_rate * self._k_att_rate_scale.unsqueeze(-1)
+        if c.mode == "px4":
+            # PX4 RateControl: P on the error, I with a clamped integrator, D on the
+            # filtered measured rate (not on the error), yaw torque low-passed.
+            dt = self.cfg.sim.dt
+            self._rate_dot = lowpass_derivative(ang_vel_b, self._rate_prev, self._rate_dot, dt, c.rate_dterm_lp_hz)
+            self._rate_prev = ang_vel_b.clone()
+            ang_accel_des = kp * rate_err + self._rate_int - self._rate_dp * self._rate_dot
+            # ponytail: no allocator-saturation feedback to the integrator (PX4 stops it
+            # on saturation); the clamp bounds the windup. Add if G1 shows overshoot.
+            self._rate_int = torch.maximum(torch.minimum(
+                self._rate_int + self._rate_ip * rate_err * dt, self._rate_lim), -self._rate_lim)
+            a_yaw = dt / (dt + 1.0 / (2.0 * math.pi * c.yaw_torque_lp_hz))
+            self._yaw_acc_f = self._yaw_acc_f + a_yaw * (ang_accel_des[:, 2] - self._yaw_acc_f)
+            ang_accel_des = torch.cat([ang_accel_des[:, :2], self._yaw_acc_f.unsqueeze(-1)], dim=-1)
+        else:
+            ang_accel_des = kp * rate_err
         torque_b = self._inertia_diag * ang_accel_des
+
+        if c.motor_model:
+            # PX4 Quad X allocation -> per-rotor saturation -> rotor lag -> realised wrench
+            wrench = torch.cat([thrust_mag.unsqueeze(-1), torque_b], dim=-1)
+            t_cmd = torch.minimum((wrench @ self._alloc_inv.T).clamp(min=0.0),
+                                  (self._max_thrust_env / 4.0).unsqueeze(-1))
+            self._motor_T = motor_lag_step(self._motor_T, t_cmd, self._motor_a_up, self._motor_a_dn)
+            wrench = self._motor_T @ self._alloc.T
+            thrust_mag, torque_b = wrench[:, 0], wrench[:, 1:]
 
         forces_b = torch.zeros(self.num_envs, 1, 3, device=self.device)
         forces_b[:, 0, 2] = thrust_mag  # body +Z
@@ -903,11 +1859,72 @@ class DroneAirdropEnv(DirectRLEnv):
         dropout = torch.rand_like(conf) < (vc.dropout_prob / edge_factor.clamp(min=0.1))
         detected = visible & ~dropout
 
+        # Stash the FRESH detection (raw noisy pixel, pre-hold-buffer) for the
+        # Singer-KF target tracker: hold-buffer repeats are stale copies of an
+        # old measurement, so feeding them to the filter would double-count.
+        self._fresh_detected = detected
+        self._fresh_u_px = u_px
+        self._fresh_v_px = v_px
+
         fresh_uv_conf = torch.stack([u_px, v_px, conf], dim=-1)
         u_out, v_out, conf_out, self._held_uv_conf, self._hold_remaining = hold_buffer_update(
             detected, fresh_uv_conf, self._held_uv_conf, self._hold_remaining, vc.hold_frames,
         )
         return u_out, v_out, conf_out
+
+    # ------------------------------------------------------------------
+    # Target tracker (Singer/Gauss-Markov KF over YOLO detections)
+    # ------------------------------------------------------------------
+    def _update_target_tracker(self, pos_local: torch.Tensor, quat_w: torch.Tensor):
+        """One tracker tick, run every policy step (from _get_observations,
+        right after _update_vision): Singer-KF predict, then a measurement
+        update on envs with a FRESH detection this step. The measurement is
+        the noisy detection pixel back-projected to the ground plane — the
+        same pixel the observation shows, so the tracker sees exactly what a
+        real YOLO+camera stack would. Envs without a fresh detection coast on
+        the prediction (covariance grows), which is precisely what lets the
+        policy keep an aim estimate through dropout/occlusion."""
+        tr = self.cfg.tracker
+        vc = self.cfg.vision
+
+        # predict (all initialized envs)
+        x_pred, P_pred = kf_predict(self._kf_x, self._kf_P, self._kf_F, self._kf_Q)
+        init_mask = self._kf_valid
+        self._kf_x = torch.where(init_mask.unsqueeze(-1), x_pred, self._kf_x)
+        self._kf_P = torch.where(init_mask.unsqueeze(-1).unsqueeze(-1), P_pred, self._kf_P)
+
+        # measurement: fresh detections back-projected to the ground plane
+        z_xy, backproj_ok = pixel_to_ground_xy(
+            self._fresh_u_px, self._fresh_v_px, pos_local, quat_w,
+            vc.fx, vc.fy, vc.cx, vc.cy,
+        )
+        meas = self._fresh_detected & backproj_ok
+
+        # range-dependent measurement noise: one pixel of noise spans
+        # ~ slant/fx metres on the ground (near-nadir), floored so a
+        # point-blank detection never claims impossible precision.
+        rel = z_xy - pos_local[:, :2]
+        slant = torch.sqrt((rel * rel).sum(dim=-1) + pos_local[:, 2] ** 2)
+        sigma = (vc.pixel_noise_std * slant / vc.fx).clamp(min=tr.meas_std_floor)
+        r_var = sigma * sigma
+
+        # first fresh detection of the episode initializes the filter
+        init_now = meas & ~self._kf_valid
+        if bool(init_now.any()):
+            x0 = torch.zeros_like(self._kf_x)
+            x0[:, 0:2] = z_xy
+            self._kf_x = torch.where(init_now.unsqueeze(-1), x0, self._kf_x)
+            self._kf_P = torch.where(
+                init_now.unsqueeze(-1).unsqueeze(-1),
+                self._kf_P0.expand_as(self._kf_P), self._kf_P)
+            self._kf_valid = self._kf_valid | init_now
+
+        # standard update on already-initialized envs with a fresh detection
+        upd = meas & ~init_now & self._kf_valid
+        if bool(upd.any()):
+            x_new, P_new = kf_update_position(self._kf_x, self._kf_P, z_xy, r_var)
+            self._kf_x = torch.where(upd.unsqueeze(-1), x_new, self._kf_x)
+            self._kf_P = torch.where(upd.unsqueeze(-1).unsqueeze(-1), P_new, self._kf_P)
 
     # ------------------------------------------------------------------
     # Observations
@@ -940,8 +1957,26 @@ class DroneAirdropEnv(DirectRLEnv):
             u_norm.unsqueeze(-1), v_norm.unsqueeze(-1), conf_clamped.unsqueeze(-1),
             rel_dx.unsqueeze(-1), rel_dy.unsqueeze(-1),
         ], dim=-1)
+
+        if self.cfg.target_kf_obs:
+            # Singer-KF tracker estimate (obs[14:21]): relative estimated
+            # target position (2), estimated target velocity (2), estimated
+            # target acceleration (2), validity (1). Same normalization
+            # conventions as the base dims (rel = drone - target, pos_scale/
+            # vel_scale); all-zero until the first fresh detection, so a
+            # blind policy sees an explicit "no track" signal rather than a
+            # stale estimate.
+            self._update_target_tracker(pos, quat_w=self._robot.data.root_quat_w)
+            tr = self.cfg.tracker
+            valid = self._kf_valid.unsqueeze(-1).float()
+            kf_rel = torch.clamp(
+                (pos[:, 0:2] - self._kf_x[:, 0:2]) / oc.pos_scale, -1.0, 1.0) * valid
+            kf_vel = torch.clamp(self._kf_x[:, 2:4] / oc.vel_scale, -1.0, 1.0) * valid
+            kf_acc = torch.clamp(self._kf_x[:, 4:6] / tr.acc_obs_scale, -1.0, 1.0) * valid
+            obs = torch.cat([obs, kf_rel, kf_vel, kf_acc, valid], dim=-1)
+
         obs = torch.nan_to_num(obs, nan=0.0)
-        return {"policy": obs}
+        return {"policy": self._perturb_obs(obs)}
 
     def _current_d_xy(self) -> torch.Tensor:
         pos = self._robot.data.root_pos_w - self.scene.env_origins
@@ -962,11 +1997,12 @@ class DroneAirdropEnv(DirectRLEnv):
         if self.cfg.moving_target_enabled:
             dt = self.cfg.sim.dt * self.cfg.decimation  # policy-step period (0.1 s @ 10 Hz)
             pc = self.cfg.phase_cfg
-            noise = torch.randn_like(self._target_vel_xy)
-            self._target_vel_xy = step_target_velocity(
-                self._target_vel_xy, pc.target_vel_theta, pc.target_vel_sigma, dt, noise
+            self._target_xy, self._target_vel_xy = step_target_motion(
+                self._target_xy, self._target_vel_xy,
+                self._target_acc_xy, self._target_omega, dt,
+                pc.target_motion_model,
+                theta=pc.target_vel_theta, sigma=pc.target_vel_sigma,
             )
-            self._target_xy = self._target_xy + self._target_vel_xy * dt
 
         if self.cfg.release_enabled:
             self._evaluate_release()
@@ -1014,7 +2050,7 @@ class DroneAirdropEnv(DirectRLEnv):
         vel_xy = vel[:, :2]
         altitude = pos[:, 2]
 
-        pred_impact = predict_impact_nominal(pos_xy, vel_xy, altitude, dc.release_delay, dc.gravity)
+        pred_impact = self._nominal_impact(pos_xy, vel_xy, vel[:, 2], altitude)
         aim_err = torch.linalg.norm(pred_impact - self._target_xy, dim=-1)
         self._aim_err_min = torch.minimum(self._aim_err_min, aim_err)
         self._aim_err_last = aim_err
@@ -1024,6 +2060,9 @@ class DroneAirdropEnv(DirectRLEnv):
             & (altitude > pc.min_release_altitude)
             & (aim_err <= dc.release_tolerance)
         )
+        # feasible release window (see _window_steps): fire already
+        # excludes already-released envs, so this is exactly 'admissible now'.
+        self._window_steps += fire.float()
         if self.cfg.release_terminal:
             # Stage B: the fire event terminates the episode via _get_dones.
             # (_advance_phase_dynamics zeroed _just_released at the top of
@@ -1038,7 +2077,8 @@ class DroneAirdropEnv(DirectRLEnv):
         # semantic parity with the Phase-2 path (impact_err is always the
         # real-physics miss).
         real_impact = ballistic_impact(
-            pos_xy, vel_xy, altitude, dc.release_delay, dc.gravity, self._drag_coef, self._wind_xy
+            pos_xy, vel_xy, vel[:, 2], altitude, dc.release_delay, dc.gravity,
+            self._drag_coef, self._wind_xy,
         )
         real_err = torch.linalg.norm(real_impact - self._target_xy, dim=-1)
 
@@ -1069,11 +2109,11 @@ class DroneAirdropEnv(DirectRLEnv):
         altitude = pos[:, 2]
 
         # On-board prediction: nominal CCIP + learned residual (metres).
-        pred_nominal = predict_impact_nominal(pos_xy, vel_xy, altitude, dc.release_delay, dc.gravity)
+        pred_nominal = self._nominal_impact(pos_xy, vel_xy, vel[:, 2], altitude)
         pred_impact = apply_ccip_residual(pred_nominal, self._residual_action, pc.residual_scale)
 
         # Aim point = target position at the predicted impact time (lead).
-        t_impact = time_to_fall(altitude, dc.gravity) + dc.release_delay
+        t_impact = time_to_fall(altitude, vel[:, 2], dc.gravity) + self.cfg.model_err.release_delay_mean
         target_at_impact = self._target_xy + self._target_vel_xy * t_impact.unsqueeze(-1)
 
         aim_err = torch.linalg.norm(pred_impact - target_at_impact, dim=-1)
@@ -1094,12 +2134,16 @@ class DroneAirdropEnv(DirectRLEnv):
             & (altitude > pc.min_release_altitude)
             & (aim_err <= pc.release_tolerance)
         )
+        # feasible release window (see _window_steps): fire already
+        # excludes already-released envs, so this is exactly 'admissible now'.
+        self._window_steps += fire.float()
         if not bool(torch.any(fire)):
             return
 
         # Real drop under domain-randomized physics -> true impact error.
         real_impact = ballistic_impact(
-            pos_xy, vel_xy, altitude, dc.release_delay, dc.gravity, self._drag_coef, self._wind_xy
+            pos_xy, vel_xy, vel[:, 2], altitude, dc.release_delay, dc.gravity,
+            self._drag_coef, self._wind_xy,
         )
         real_err = torch.linalg.norm(real_impact - target_at_impact, dim=-1)
 
@@ -1347,25 +2391,125 @@ class DroneAirdropEnv(DirectRLEnv):
         self._just_released[env_ids] = False
         self._release_impact_err[env_ids] = 0.0
         self._release_aim_xy[env_ids] = 0.0
+        self._release_speed_xy[env_ids] = 0.0
+        self._release_vz[env_ids] = 0.0
+        self._release_alt[env_ids] = 0.0
 
         # v16 physical-payload flags. Position needs no reset: _step_payload_physics
         # re-seats a carried payload under the drone on the next physics tick.
         self._payload_free[env_ids] = False
         self._payload_landed[env_ids] = False
+        self._release_pending[env_ids] = -1.0
         self._payload_impact_xy[env_ids] = 0.0
         self._release_target_xy[env_ids] = 0.0
         self._aim_err_min[env_ids] = float("inf")
         self._aim_err_last[env_ids] = float("inf")
+        self._window_steps[env_ids] = 0.0
 
         self._action_sat_sum[env_ids] = 0.0
 
-        # Domain randomization (model mismatch) is active only in Phase 2+;
-        # the moving-target velocity only in Phase 3. Off -> identity (zero),
-        # so Phase 1 reduces to the drag-free/wind-free stationary-target task.
+        # ---- A GROUP: the model-error axes, and the ONLY ones DR_SCALE scales.
+        # Sampled here for every lineage (there is no second wind sampler
+        # anywhere; the old per-version v14_dr block was removed 2026-08-27).
+        # scale == 0 gives exact identity without drawing RNG, so the zero point
+        # of the sweep is a clean deterministic control.
+        me = self.cfg.model_err
+        me_on = me.scale > 0.0
+        if me.wind_speed_dist == "uniform":
+            self._wind_xy[env_ids] = sample_wind_uniform(n, device, me.wind_speed_max * me.scale, me_on)
+        else:
+            self._wind_xy[env_ids] = sample_wind_capped(
+                n, device, me.wind_std * me.scale, me.wind_max * me.scale, me_on)
+        self._wind_mean[env_ids] = self._wind_xy[env_ids]
+        self._wind_gust[env_ids] = 0.0
+        rho, sig = sample_dryden_gust(
+            self._wind_xy[env_ids], self.cfg.sim.dt, me.dryden_h_ref_m, me.dryden_intensity,
+            me_on and me.wind_gust_model == "dryden" and me.wind_tau_s <= 0.0)
+        self._gust_rho[env_ids] = rho
+        self._gust_sigma[env_ids] = sig
+        self._payload_bc_scale[env_ids] = sample_scale(n, device, me.payload_bc_rel * me.scale, me_on)
+        # Release latency: the MEAN is modelled by the predictor (so it is not
+        # itself an error), the deviation is not. Clamped at 0 -- a negative
+        # latency would release before the command.
+        if me.release_delay_model == "measured":
+            self._release_delay[env_ids] = sample_release_delay_composite(
+                n, device, me.release_mech_samples_s, me.release_mech_widen, me.release_mech_jitter_s,
+                me.release_link_max_s, me.release_px4_max_s, me.release_pwm_max_s,
+                me.release_servo_max_s, me.scale, me_on)
+        else:
+            self._release_delay[env_ids] = torch.clamp(
+                me.release_delay_mean
+                + sample_bias(n, 1, device, me.release_delay_std * me.scale, me_on).squeeze(-1),
+                min=0.0)
+        # _drag_coef is NOT randomized any more. It is the predictor's calibrated
+        # first-order drag constant (cfg.drop.payload_drag_coef_nominal), applied
+        # in _nominal_impact; the plant's drag comes from payload_bc_over_m.
+        self._drag_coef[env_ids] = 0.0
+
         pc = self.cfg.phase_cfg
-        self._drag_coef[env_ids] = sample_drag_coefficient(pc, n, device, self.cfg.dr_enabled)
-        self._wind_xy[env_ids] = sample_wind(pc, n, device, self.cfg.dr_enabled)
-        self._target_vel_xy[env_ids] = sample_target_velocity(pc, n, device, self.cfg.moving_target_enabled)
+        moving = self.cfg.moving_target_enabled
+        self._target_vel_xy[env_ids] = sample_target_velocity(pc, n, device, moving)
+        # Per-episode motion-model parameters. Sampled only for the model
+        # that reads them (others get the zero identity) so cross-model runs
+        # consume identical RNG streams for the shared samplers above.
+        self._target_acc_xy[env_ids] = sample_target_accel(
+            pc, n, device, moving and pc.target_motion_model == "ca")
+        self._target_omega[env_ids] = sample_target_turn_rate(
+            pc, n, device, moving and pc.target_motion_model == "ct")
+
+        # P0 dynamics/sensing DR (plant-controller mismatch + two-timescale
+        # noise). Every sampler is identity-without-RNG when dyn_dr is off, so
+        # the pre-P0 versions keep their exact random streams.
+        dd = self.cfg.dyn_dr
+        on = dd.enabled
+        self._ctrl_mass[env_ids] = self._ctrl_mass_nominal * sample_scale(n, device, dd.ctrl_mass_rel, on)
+        self._kp_vel_scale[env_ids] = sample_scale(n, device, dd.kp_vel_rel, on)
+        self._k_att_rate_scale[env_ids] = sample_scale(n, device, dd.k_att_rate_rel, on)
+        self._obs_bias[env_ids] = sample_bias(n, self._obs_bias.shape[-1], device, dd.obs_bias_std, on)
+        self._act_bias[env_ids] = sample_bias(n, 4, device, dd.act_bias_std, on)
+
+        # Plant axes (C group: fixed across the DR_SCALE sweep). Identity when off:
+        # nominal thrust and rotor constants, zero link latency.
+        c = self.cfg.controller
+        dt = self.cfg.sim.dt
+        u = lambda lo, hi: lo + torch.rand(n, device=device) * (hi - lo)  # noqa: E731
+        if on:
+            k_t = u(1.0 - dd.thrust_scale_down, 1.0 + dd.thrust_scale_up)
+            tau_up = u(*dd.motor_tau_up_range)
+            tau_dn = tau_up * u(*dd.motor_tau_down_ratio_range)
+            d_cmd = u(0.0, dd.cmd_delay_max_s)
+            # stochastic rounding to whole 10 ms steps keeps the mean latency right
+            self._cmd_delay_steps[env_ids] = torch.clamp(
+                torch.floor(d_cmd / dt + torch.rand(n, device=device)).long(), 0, self._cmd_buf.shape[0] - 1)
+            self._obs_delay_p[env_ids] = (u(0.0, dd.obs_delay_max_s) / dt).clamp(max=1.0)
+            self._detect_delay[env_ids] = u(*dd.detect_delay_range_s)
+            self._vel_obs_bias[env_ids] = (torch.rand(n, 3, device=device) * 2.0 - 1.0) * dd.vel_bias_mps
+        else:
+            k_t = torch.ones(n, device=device)
+            tau_up = torch.full((n,), c.motor_tau_up_s, device=device)
+            tau_dn = tau_up * c.motor_tau_down_ratio
+            self._cmd_delay_steps[env_ids] = 0
+            self._obs_delay_p[env_ids] = 0.0
+            self._detect_delay[env_ids] = 0.0
+            self._vel_obs_bias[env_ids] = 0.0
+        self._max_thrust_env[env_ids] = self._max_thrust * k_t
+        self._motor_a_up[env_ids] = (1.0 - torch.exp(-dt / tau_up)).unsqueeze(-1)
+        self._motor_a_dn[env_ids] = (1.0 - torch.exp(-dt / tau_dn)).unsqueeze(-1)
+        self._motor_T[env_ids] = self._ctrl_mass_nominal * 9.81 / 4.0  # spawn at hover thrust
+        self._rate_int[env_ids] = 0.0
+        self._rate_prev[env_ids] = 0.0
+        self._rate_dot[env_ids] = 0.0
+        self._yaw_acc_f[env_ids] = 0.0
+        self._kin_prev_ok[env_ids] = False  # never show the previous episode's state
+        self._yaw_ref[env_ids] = yaw  # a task reset that sets its own heading overwrites this
+
+        # Target tracker: fully forget the previous episode's track (the
+        # target teleported at reset — coasting the old state through would
+        # feed the policy a confidently wrong estimate until re-detection).
+        self._kf_x[env_ids] = 0.0
+        self._kf_P[env_ids] = 0.0
+        self._kf_valid[env_ids] = False
+        self._fresh_detected[env_ids] = False
 
         d_xy0 = torch.linalg.norm(spawn_xy - target_xy, dim=-1)
         self._d_xy_prev[env_ids] = d_xy0
@@ -1396,15 +2540,49 @@ class DroneAirdropEnv(DirectRLEnv):
             "episode_sums": {k: v[env_ids].clone() for k, v in self._episode_sums.items()},
             "final_pos_xy": pos[:, :2].clone(),
             "final_vel_xy": vel[:, :2].clone(),
+            # ENU vertical velocity — required by the full-vz CCIP closed form
+            # (see math_utils.ballistic_impact HISTORY). Snapshotted alongside
+            # the horizontal pair so the post-reset prediction reflects the
+            # terminated episode's real descent rate, not an assumed hover.
+            "final_vel_z": vel[:, 2].clone(),
             "final_alt": pos[:, 2].clone(),
             "target_xy": self._target_xy[env_ids].clone(),
             "drag_coef": self._drag_coef[env_ids].clone(),
             "wind_xy": self._wind_xy[env_ids].clone(),
+            # The two A-group parameters that actually decide where the payload
+            # lands and that the policy cannot observe. Recorded per episode so a
+            # DR_SCALE sweep can be analysed against what was really sampled.
+            "payload_bc_scale": self._payload_bc_scale[env_ids].clone(),
+            "release_delay": self._release_delay[env_ids].clone(),
             "released": self._released[env_ids].clone(),
             "release_impact_err": self._release_impact_err[env_ids].clone(),
+            "release_speed_xy": self._release_speed_xy[env_ids].clone(),
+            "release_vz": self._release_vz[env_ids].clone(),
+            "release_alt": self._release_alt[env_ids].clone(),
             "release_aim_xy": self._release_aim_xy[env_ids].clone(),
             "release_target_xy": self._release_target_xy[env_ids].clone(),
             "aim_err_min": self._aim_err_min[env_ids].clone(),
+            "target_vel_xy": self._target_vel_xy[env_ids].clone(),
+            "kf_valid": self._kf_valid[env_ids].clone(),
+            "kf_est": self._kf_x[env_ids].clone(),
+            # Delivery time = episode start -> the event that scores the drop.
+            # Both drop mechanisms END the episode on that event (analytic:
+            # release-terminal; physical: payload landing), so the terminated
+            # episode's step count IS the delivery time — no extra state needed.
+            # This is the agility metric ("throw duration" in the aerial-throwing
+            # literature); without it a hover-then-drop policy looks optimal.
+            "deliver_time_s": (
+                self.episode_length_buf[env_ids].float() * self.cfg.sim.dt * self.cfg.decimation
+            ).clone(),
+            "delivered": (self._released[env_ids] | self._payload_landed[env_ids]).clone(),
+            "landed": self._payload_landed[env_ids].clone(),
+            "feasible_window_s": (
+                self._window_steps[env_ids] * self.cfg.sim.dt * self.cfg.decimation
+            ).clone(),
+            # Which global env slots this snapshot batch belongs to — eval
+            # harnesses need it to attribute episodes to a fixed slot (paired
+            # evaluation), since a reset batch is only the envs that just ended.
+            "env_ids": env_ids.clone(),
         }
 
     def _predicted_impact_from_snapshot(self, snap: dict) -> torch.Tensor:
@@ -1417,8 +2595,8 @@ class DroneAirdropEnv(DirectRLEnv):
         implementation."""
         dc = self.cfg.drop
         impact = ballistic_impact(
-            snap["final_pos_xy"], snap["final_vel_xy"], snap["final_alt"],
-            dc.release_delay, dc.gravity, snap["drag_coef"], snap["wind_xy"],
+            snap["final_pos_xy"], snap["final_vel_xy"], snap["final_vel_z"], snap["final_alt"],
+            0.0, dc.gravity, snap["drag_coef"], snap["wind_xy"],
         )
         if dc.residual_enabled:
             # Phase-2 only: the residual conditions on the terminal
@@ -1445,6 +2623,11 @@ class DroneAirdropEnv(DirectRLEnv):
         ).float().mean().item()
 
         log["Episode_Metric/action_sat_frac"] = snap["action_sat_frac"].mean().item()
+
+        delivered = snap["delivered"]
+        if bool(delivered.any()):
+            log["Episode_Metric/deliver_time_s"] = snap["deliver_time_s"][delivered].mean().item()
+        log["Episode_Metric/feasible_window_s"] = snap["feasible_window_s"].mean().item()
 
         if self.cfg.release_enabled:
             # Phase 2/3: report the REAL (DR-physics) impact error measured at
@@ -1476,6 +2659,20 @@ class DroneAirdropEnv(DirectRLEnv):
             impact_error = torch.linalg.norm(impact - snap["target_xy"], dim=-1)
             log["Episode_Metric/drop_impact_error_terminal_m"] = impact_error.mean().item()
 
+        if self.cfg.target_kf_obs:
+            # Tracker quality at episode end: how far the Singer-KF estimate
+            # was from the true target state (position/velocity), over the
+            # envs that ever acquired a track this episode.
+            kv = snap["kf_valid"]
+            log["Episode_Metric/kf_track_rate"] = kv.float().mean().item()
+            if bool(kv.any()):
+                kf_pos_err = torch.linalg.norm(
+                    snap["kf_est"][kv, 0:2] - snap["target_xy"][kv], dim=-1)
+                kf_vel_err = torch.linalg.norm(
+                    snap["kf_est"][kv, 2:4] - snap["target_vel_xy"][kv], dim=-1)
+                log["Episode_Metric/kf_pos_err_m"] = kf_pos_err.mean().item()
+                log["Episode_Metric/kf_vel_err_mps"] = kf_vel_err.mean().item()
+
         aim_min = snap["aim_err_min"]
         finite_aim = torch.isfinite(aim_min)
         log["Episode_Metric/aim_err_min_m"] = (
@@ -1489,3 +2686,17 @@ class DroneAirdropEnv(DirectRLEnv):
         log["Episode_Metric/d_xy_min"] = d_xy_min[torch.isfinite(d_xy_min)].mean().item() if torch.isfinite(d_xy_min).any() else 0.0
         for k, v in snap["episode_sums"].items():
             log[f"Episode_Reward/{k}"] = v.mean().item()
+
+        # Per-clause release-gate occupancy (task envs only). Reports the mean
+        # number of pre-release steps each individual gate condition held, so a
+        # release rate stuck at zero names its own blocking clause.
+        clauses = getattr(self, "_gate_clause_steps", None)
+        if clauses is not None:
+            for k, v in clauses.items():
+                log[f"Episode_Gate/{k}_steps"] = v[env_ids].mean().item()
+            live = self._live_steps[env_ids].clamp(min=1.0)
+            log["Episode_Gate/mean_alt_m"] = (self._alt_sum[env_ids] / live).mean().item()
+        rmag = getattr(self, "_residual_mag_sum", None)
+        if rmag is not None:
+            rsteps = self._residual_steps[env_ids].clamp(min=1.0)
+            log["Episode_Metric/residual_mag_m"] = (rmag[env_ids] / rsteps).mean().item()

@@ -1,5 +1,6 @@
 ---
 date: 2026-04-14
+updated: 2026-09-25
 tags: [index, dashboard]
 status: active
 type: index
@@ -7,228 +8,173 @@ type: index
 
 # 드론 정밀 투하 연구 — Obsidian 대시보드
 
-> **프로젝트:** CCIP 기반 잔차 강화학습 활용 드론 정밀 투하
-> **스택:** ROS 2 Humble · Docker · PX4 SITL · SAC (SB3) · Gazebo Harmonic · L4 GPU
+> **프로젝트:** 바람 속 정밀 투하 — 비행은 강화학습(L0), 조준 보정은 착탄점 공간의 잔차 지도학습(GRU-S + EMA)
+> **스택:** Isaac Sim 5.1 · Isaac Lab 2.3 · rsl_rl PPO · GCP L4 · 컨테이너 `isaac-verify` · Obsidian + graphify
+> **구식 노트**는 각 폴더의 `legacy/`에 있다(§legacy). 이 페이지는 현행 문서만 가리킨다.
 
 ---
 
-## 현재 상태 (2026-07-06)
+## 현재 상태 (2026-09-25)
 
-- **병행 트랙 — Isaac Lab: exp_018 Stage B — 릴리스-종단 구조로 release_rate 5.5% → 100% (Rule 23).** 근접 종단(d_xy≤0.8)을 릴리스-발화 종단으로 교체(`release_terminal` cfg, 실패 게이트·타임아웃 불변) + aim_err 보상 nominal-전용 고정(residual 채굴 차단 명문화). **종단 교체 단독(B0, 보상=Stage A v1 그대로): 학습 내 release_rate 23→99.6% 단조 상승**(Stage A의 단조 하락 반전 — Rule 22a 인과 확정), det 200-ep **100.00%**, drop err **0.125 m**(max 0.198), 호버-드롭 프로파일(종단 속도 med 0.11 m/s). 보상 스윕(단일 노브): w_aim 0/1.0/1.5 전부 100%(aim 항 사실상 잉여 — 자동 발화 referee가 노이즈를 +100 샘플러로 전환), knee 0.75만 근소 열화(98.5%). 적대 검증이 done-flag alias 버그 사전 발견(eval success 0% 위험, `.clone()` 수정, Rule 23d). 구조 요인 3종(잘림/노이즈/할인) 전부 해소·역전. **Stage C(DR+residual, 별도 지시) warm-start = `exp018_B0_final.pt`.** → [[experiments/exp_018_release_terminal]] / [[research/release_terminal_stageB]] / Rule 23
-- **(이전) exp_017 Stage A — 밀집 CCIP 조준 보상(보상-변경-단독)은 release_rate를 못 올림 → 판정 (b)·Rule 22.** exp_016의 6% 갭에 대한 1차 개입: `w_aim·(1-tanh(aim_err/s))` dense 항(referee와 동일 aim_err, cfg 기본 off, 5-lens 적대 검증 후 학습). **HEAD 6-dim P1 기준선 신규 학습**(exp_015는 스모크만·exp_014 ckpt는 4-dim): 학습 내 release_rate 12→3.7% **단조 하락**(근접 최적화가 릴리스 능력을 능동 파괴), det 2.5%. v1(w=1/knee 0.5): det **5.5%**, aim_err_min med 1.15→**0.89 m**, speed 3.35→**2.72 m/s**(방향 실재, n=200 p≈0.13). v2(w=2/knee 1.0, 600 it): **회귀**(3.5%/1.10 m/3.45 m/s) — σ 1.55 폭등, 수동 소득화. 구조 원인 3종(γ-할인 완주 보너스·CCIP 노이즈 증폭 ×1.5 s·성공 조기 종단) → **릴리스는 Phase 2 종단 구조로**(w_aim은 Phase 2+에 그대로 이월 금지 — residual 채굴 경로). 체크포인트 3종 분리 보존(+호스트 `/opt/drone-airdrop/checkpoints/exp017/`), farm 시그니처 0. → [[experiments/exp_017_stageA_aim_reward]] / [[research/ccip_aim_reward_stageA]] / Rule 22
-- **(이전) exp_016 — "success 100% vs drop_impact_error 4.59 m" 디커플링 규명·수정 (Rule 21).** Phase 1엔 릴리스 트리거가 없었고(`DropCfg.release_tolerance=0.2` 정의만·미사용), `drop_impact_error_m`이 **d_xy-성공 종단 스냅샷**(잔여속도 ~3.0 m/s 포함)의 탄도 예측 = **속도 캐리 3.0×1.53 s ≈ 4.6 m**(투하 오차 아님). 수정: 스크립티드 CCIP referee(≤0.2 m 최초 충족 시 래치, **지표 전용 — 보상/종단 bit-identical**) + `drop_impact_error_m`=릴리스 시점 재정의(구 지표는 `_terminal_m` 보존) + `release_rate`/`aim_err_min` 신설. **A2 200-ep 재평가: 발화 시 0.137 m, 단 release_rate 6%(10 Hz)/11.5%(100 Hz) — CCIP 스윕 최근접 med 0.755 m ≈ d_xy_min 0.665 m(경로 cross-track 지배).** 근접 학습 정책은 릴리스 능력이 없다 → exp_015 Phase 2 몫. exp_013의 24 m도 동일 의미론(디커플링은 exp_012 도입부터 구조적). → [[experiments/exp_016_ccip_release_reeval]] / [[research/ccip_release_decoupling]] / Rule 21
-- **(이전) exp_015 — Phase별 순차 커리큘럼 코드 완료(미학습) (`feat/isaac-env-migration`).** 이미지 3단계(접근/nominal → CCIP+Residual/정지타겟 → 이동타겟)를 완전 구현. action 4→6(δx/δy CCIP residual), `phase` 단일 노브+파생 플래그, 릴리스 이벤트(nominal CCIP+δ 예측 트리거 → 실제 DR 낙하 착탄오차 터미널 보상), drag/wind 도메인랜덤화, Gauss-Markov 이동타겟+lead 보상, `train.py --phases 1,2,3` 서브프로세스 오케스트레이터(6-dim 고정 → `runner.load()` warm-start 무손실). **로컬 `py_compile` 12파일 통과**, `pytest`(+8 신규)·본 학습은 L4/컨테이너 대기(dev 박스 torch 없음). Phase 1 = exp_014 baseline과 동작 동일. → [[experiments/exp_015_phased_curriculum]] / [[research/phased_curriculum]] / Rule 20
-- **(이전) exp_014 완료 — plant 수정 + 비전 거리감쇠 → deterministic 200-ep eval 100.0% (202/202), d_xy_min 0.665 m (exp_013: 36%/1.4 m).**
-  - **plant 수정 3종** (커밋 `cd0c617`/`7d0e9b6`): ①속도킥 → 스폰타임 `UsdPhysics.MassAPI` authoring (`--zero-actions` 11.9 m FAIL→0.2 m PASS) ②로터 ±200 rad/s 리셋 재주입 제거 ③**inertia 대반전** — `set_inertias`는 solver에 전파되고 있었음(`_diag_inertia.py` 계측): **exp_013은 rate loop ~1300× 저토크 plant에서 학습**, 구 정책은 plant-overfit(재평가 bad_att 68%) → [[research/isaac_inertia_ctrl_mismatch]] / Rule 19 신설.
-  - **exp_014 A2** (감쇠 ON, `v3qk07pg`): R_alt(300-400)=**0.0000**, success 99.85%, noise_std 0.80 안정(폭주 없음 — Rule 18b 재해석: σ 폭주도 plant 아티팩트). climb 창발(iter 150-199, 27.8%) 후 50 iter 내 완전 기각. **A0′** (감쇠 OFF 대조, `azoc1xp0`): R_alt 0.0365, success 96.5% → **지배 요인 = plant 일관성, 감쇠 = 잔여 꼬리 제거 + YOLO parity(유지)**. 상세: [[experiments/exp_014_A2_visionrange]].
-  - 실 YOLO 캘리브레이션은 컨테이너 annotator 버그로 차단(하네스는 수리 완료, 커브는 분석값 — calibration-pending). reward_success·entropy_coef 불변(다음 페이즈, [[research/isaac_ppo_tuning_recommendations]]).
-- (이전) **exp_013 — 첫 프로덕션 PPO 학습 완주 + 진단 완료 (2026-07-03).** 2048 envs×1000 iters(65.5M steps, 43분, wandb `wcjklw7a`) → **deterministic 200-ep eval = 36%**, d_xy_min 1.4m plateau. 시작 직후 **비전 사멸 버그**(env-origin 프레임 혼용, [[errors/err_20260703_vision_env_origin_frame]]) 발견·수정 후 재기동. 실패 원인 3종 규명: ①analytic conf 거리감쇠 누락→고도 상승 farming(max_alt 33%, Rule 17) ②farmer(+225)>finisher(+121) 보상 불균형(Rule 18a) ③noise_std 0.8→3.92 폭주(Rule 18b). **07-04 forensics 재정정: 리셋 속도킥은 프로세스당 1회(첫 물리 substep, m_eff=0.02504kg 계측 확정)로 실증 — 학습 오염 사실상 없음, max_alt 27-43%는 iter ~200 창발 학습된 attractor(비전 farming 1차 가설 복권), 36% 수치 유효.** entropy 실측: 실행 속도 궤적 σ-불변(vel-Δ σ3.9/det=1.01×) → 공짜 entropy 확정. **다음: exp_014 = conf 거리감쇠 + reward_success 300 + entropy_coef 0 + 킥 위생수정, fresh ([[research/exp014_ablation_protocol]] 참조).** 온보딩 문서 3종(`isaac_lab_reward_tuning`/`wandb_guide`/`experiment_workflow`) 신설. 상세: [[experiments/exp_013_wcjklw7a_isaac_ppo_first_training]] / [[research/isaac_ppo_tuning_recommendations]].
-- **메인 트랙 — SAC (jekyun 브랜치, Gazebo/PX4):**
+**본 방법 확정: L0 + GRU-S + EMA α=0.3.** 단일 방법 원칙 — 동률이거나 열세인 변형(잔차 RL, OU 학습, 실현 라벨, 분산 헤드, 시간 일관성 손실, 게이트 손실)은 논문·코드에서 제외하고 실험 노트에만 남겼다.
 
-## 현재 상태 (2026-07-01)
+| 조건 (n=600) | L0 | **본 방법** | 오라클 |
+|---|---|---|---|
+| 정상 바람 DR 1.5 — CEP50 / CEP90 / succ@0.5 | 0.305 / 0.596 / 78.8% | **0.204 / 0.403 / 90.8%** | 0.188 |
+| 현실 돌풍 A(20%, τ10) / B(30%, τ3) — CEP50 | 0.301 / 0.305 | **0.201 / 0.219** | 0.193 / 0.198 |
+| DR 0 → 2.5 — 본 방법 vs L0 | | +8.8% → −39.4% | |
 
-- **알고리즘:** SAC, `net_arch=[256,256]`, L4 GPU
-- **현재 학습:** ▶️ `rl_yolo_v15_bc_stable` — **Fresh 0→300K 진행 중** (tmux `rl_train`, wandb online). wobble 교정(B+C 보상 댐핑 + LPF 0.4) 적용. Fresh Start가 v14 5체크포인트 삭제 → **`rl_checkpoints/v14_backup/`에 백업**(195K 포함).
-- **이번 세션 (2026-07-01) — RL wobble 진단·교정:** 사용자 관찰(10 m 핸드오프 후 RL 인수하나 wobble). eval `deterministic=True`라 **탐험 노이즈 아님 = 학습된 bang-bang 정책.** LPF A/B: PX4 수신 속도명령 **jerk RMS 2.92→1.61(−45%)**, 평균 속력 1.13×(안 느려짐) → **smoothness-control 문제 확정.** 교정: (B) 근접-게이팅 속도 댐핑 `w_vel=0.15/R=4`, (C) `w_ang_vel 0.05→0.15`·`w_action_smooth 0.05→0.20`, 로직 LPF `velocity_lpf_alpha=0.4`(학습==배포). dry-run PASS → v15 fresh 기동. → [[experiments/exp_011_wobble_lpf_reward_damping]] / [[research/control_smoothness_wobble]] / Rule 15
-- **이전 학습:** ⏸️ `rl_yolo_v14_softreset` (byxyaf4d) — 196.5K/500K에서 SIGINT stop, `rl_checkpoints/v14_backup/`에 보존. v13(iyhfy5ps 157.7K)는 `rl_checkpoints/archive/v13_iyhfy5ps_157k_20260622`에 백업.
-- **이번 세션 (2026-06-23) — v14 195K eval = 65%(13/20):** plateau(70K부터 reward 평탄) 확인 후 stop → clean 20-ep deterministic eval **65%** (v13 80% 대비 회귀). 실패 7 전부 final-approach stagnation(0.5–0.8m, 0.50m gate 직전), EKF 귀책 0. **Soft reset 장기검증 ✅**(3096 resets, soft ~91%, EKF bounded, no teleport) → Rule 14 검증완료. 회귀=정책 미성숙(39% budget). 비디오 3/3 success 캡처(`rl_eval_results/v14_195k_flight_annotated.mp4`+`_raw.mp4`). v14 commit 결정 대기. → [[experiments/exp_010_byxyaf4d_v14_195k_eval]]
-- **이번 세션 (2026-06-22) — 리셋 처리량 ~3.9× (soft reset):**
-  - 문제: v14 fps≈2, ETA ~2.5일. 에피소드마다 CRUISE timeout(~42s) + full restart(~22s).
-  - **근본원인 규명:** teleport+disarm 후 PX4 **EKF 추정기 재수렴** 대기(`pre_flight_checks_pass=False`). fresh restart도 동일.
-  - **EKF2_GPS_CHECK 0 A/B = 음성**(COM_ARM_WO_GPS라 GPS는 게이트 아님; 실제 게이트=EKF 수렴, 바이패스 param 없음). param/timeout 레버 고갈.
-  - **Soft reset(teleport 회피) = 성공:** flyable이면 날아서 출발점 복귀 후 FSM만 재시작. **throughput 0.93→3.61/min(~3.9×), fps 2→9, reset 65s→11s, soft 100%(32/32), EKF d_xy 안정 4.5–5.8m(발산 없음).** ETA ~2.5일→~15h.
-  - **코드 미커밋**, full run으로 장기 검증 중(EKF drift bounded? fallback율?).
-  - 상세: [[experiments/exp_009_softreset_throughput]] / [[research/reset_throughput_bottleneck]] / Rule 14
-- **이전 (2026-06-22) — 핸드오프 윈도우 확장:**
-  - 사용자 요청: "X마커가 늦게(거의 머리 위) 탐지돼 RL 핸드오프 후 학습 윈도우가 짧다." 가설 = 순항 고도↑.
-  - **고도만 10 m(v1 dry-run): 실패.** clean 핸드오프 여전히 d_xy 2.7 m(베이스라인 동급) + 순항-시작 spurious(conf=0.00, d_xy≈11 m) → health gate abort. 원인: 마커 apparent size 절반(YOLO 늦게 lock) + 200 px 필터가 핸드오프를 머리 위로 클립. **고도는 레버 아님.**
-  - **10 m + 탐지 게이트 수정(v2): 성공.** `vision_callback` conf 게이트(`min_detection_conf=0.5`) + 공간 필터 200→300 px(`detection_pixel_radius`). **핸드오프 2.7→5.0 m(윈도우 ~2배), spurious 0, EKF-drift 0.** VISION 로그: FP conf 0.29–0.45 reject / real 0.73–0.95 accept.
-  - **코드 변경 미커밋**(사용자 직접 커밋 예정). 보상 공식 아님(기하+탐지) → fresh 필수 아니나 초반 재적응 예상.
-  - 상세: [[experiments/exp_008_dryrun_alt10_handoff_window]] / [[research/detection_gate_vs_altitude]] / Rule 13
-- **이전 세션 (2026-06-20) — v13 정책 평가:**
-  - 학습 점검: 157.7K(~32%), **ep_rew_mean ~100 plateau(80K부터 평탄), success ~82%, target_lost 0**, fps≈0(restart 병목).
-  - plateau 확인 → eval 위해 학습 SIGTERM stop → deterministic eval(`sac_drop_preempt.zip`, 20-ep 요청/13 실행).
-  - **정책 양호:** 깨끗하게 시작한 ep 1–3 전부 0.8m 성공(reward 126/114/132, step 41–72; 평균 124 > 학습 ~100).
-  - **eval EKF divergence 흡수 루프:** ep 4–13 전부 step1 `d_xy≈11.9m`(=home→target) → −15 truncation. 카메라는 마커 봄(TRACKING OK)이나 EKF position만 발산. 연속 full-restart가 EKF 수렴 못 시킴 → 자체 회복 불가. **정책 아님, 시작 상태 결함** (06-17 EKF 재수렴과 동일 뿌리).
-  - **harness 결함 2종:** `evaluate.py` miss-distance/CEP=NaN(env 미emit 키); v13 env는 0.8m 종료(탄도 투하 없음) → CEP 비실재.
-  - **다음:** 에피소드 시작 EKF↔카메라 health gate(drift면 retry) + `evaluate.py` 지표(success-rate/step) 교체 후 재평가.
-  - 상세: [[experiments/exp_007_iyhfy5ps_v13_eval]] / [[research/eval_terminal_env_metrics]] / Rule 12
+- 표·그림 완료: [[research/final_tables_v6]] · `notes/figures/fig{1,2,3}.png`
+- EMA α=0.3: 오프라인 기준(예측 스텝 변화 ≈ 정답 변화)으로 정하고, 닫힌 루프 [0.1, 0.4]는 정상·현실 돌풍 3조건 모두 둔감(무필터만 +17%/+92%): [[experiments/exp_041_ema_alpha_sweep]] §5
+- **다음 (10-03 확정):** 트랙 A sim2real — [[research/sim2real_strategy]]. −1단계(법규 서면 질의, 풍속 구간별 이득 계산, 후보지 풍황) → 구매 → SysID → 재학습 → SITL → 실기. YOLO는 트랙 B(다른 담당)로 병렬
+- **하드웨어 (10-25):** F450 조립·점검 중(이륙 실측 1,658 g + 미측정 약 60 g, 추정 T/W 2.1–2.3). Pixhawk·GPS(GPS2 포트, 3D fix)·텔레메트리(TELEM1, 양방향) 정상. 모터 스텝 응답 측정 → [[experiments/exp_044_f450_motor_step_response]]
 
-### 이전 세션 (2026-06-17) — v13 처리량 병목 진단 & 수정
-- **이번 세션 (2026-06-17) — v13 처리량 병목 진단 & 수정:**
-  - v13(46y4xtiw) ~10h에 29.9K(6%)뿐, fps≈0.83, ETA ~6.5일. 지배적 싱크 = `PX4 not armed after 10s` bail.
-  - **진단(armdiag dry-run, xgzum51v):** 컨트롤러에 `PREFLIGHT-PASS` dt 계측 추가 + `arm_bail_timeout=25s`.
-    EKF 재수렴이 **bimodal — 0.0s(7/12) 또는 13–16s(5/12 ≈ 42%)**. 25s 창에서 **bail 0 / SUCCESS 4**.
-  - **결론:** v12의 `arm_bail_timeout=10s`가 복구(13–16s) 직전에 멀쩡한 PX4를 단두대질 → full restart 강제.
-    stuck-EKF는 *full-restart-only가 아니라 recoverable-with-time*.
-  - **Fix:** `hyperparams_v13.yaml` `arm_bail_timeout: 10.0 → 20.0`.
-  - **⚠️ 인시던트:** armdiag dry-run이 **YAML 중복 `checkpoint_dir` 키**로 메인 dir에서 실행 → v13 30K 체크포인트 파괴(복구 불가). → fresh 재시작(iyhfy5ps). [[errors/err_20260617_dryrun_clobbered_v13_checkpoints]]
-  - **프로덕션 검증(iyhfy5ps):** bail 0, late-EKF 14.1/14.8/15.5s ×3 전부 회복(구 10s면 bail).
-  - 상세: [[experiments/exp_006_xgzum51v_armdiag_dryrun]] / [[research/cruise_timeout_arming]] / Rule 11
-  - ⚠️ **여전히 OPEN:** YOLO `target_lost_rate` ~29%; teleport 후 EKF 13–16s 재수렴 자체 (별도 과제)
+- **(12-07) 외부 비교 방법 후보군:** [[research/external_baseline_candidates]] — 후보 13개(바람 인지 CCIP, PX4 bottle_drop, NMPC 투하 팔, RMA식, E2E 등), T2는 AeroThrow 판정 규칙만 반영. 비교 대상 결정 대기. 로컬 실행 환경 복원·재현 확인: [[sessions/session_2026-12-07]]
 
-### 이전 세션 (2026-06-16)
-- **방식:** Vision 기반 — YOLO X마커 탐지 → TRACKING, RL이 시각 서보잉 학습
-- **이번 세션 (2026-06-16) — v12 정체 진단 + v13 종단 보상 재설계:**
-  - v12(93K): ep_rew≈-20.5(추세 없음), ep_len 40→16, success **0회**, d_xy~1.0m는 잘 도달
-  - 근본 원인: **종단 overshoot 트랩** — 정하방 카메라(commit 24135e9)로 핸드오프가 ~1m가 되면서
-    overshoot 가드가 step 1부터 무장 + 8 m/s 액추에이터가 0.5m 성공원을 지나침 → 매 에피소드 -20
-  - v11→v12 회귀 (v11은 전방 카메라로 접근 활주로 확보 → 404 successes)
-  - **v13 수정 (config-only, Fresh Start 필요):** overshoot threshold 1.5→0.6, success_radius 0.5→0.8,
-    action vx/vy 8/5→4/3, w_proximity 0.3→0.6, radius 5→2 → `hyperparams_v13.yaml`
-  - 상세: [[research/terminal_overshoot_trap]] / Rule 10
-  - ⚠️ **여전히 OPEN:** YOLO `target_lost_rate` ~29% bimodal — 미해결
-- **선행 (2026-06-15):** Arming throughput fix — teleport 후 stale EKF arm 거부 수정 → [[research/cruise_timeout_arming]]
-- **Phase 1 계획:** CCIP 기반 자율 접근 비행 제어기 → [[research/phase1_plan]]
-
----
-
-## 실험 현황
-
-| # | Run ID | Steps | 상태 | 비고 |
-|---|--------|-------|------|------|
-| 001 | 8otphxy8 | 114K | ✅ 완료 | 선형 보상 + CRUISE retry |
-| 002 | — | 0 | ✅ 완료 | 보상 패치 적용 (학습 없음) |
-| 003 (dry-run) | mtx7ud6o/x8jq9fsy/u8w3xn0w | 5500×3 | ✅ 완료 | RTF 1/2/4 비교 → RTF=2 최적 |
-| 004 | esmtny0a | 33K+ | ✅ 폐기 | Vision YOLO 접근 + EKF East 버그 수정 → [[experiments/exp_004_rl_yolo_debug_vision]] |
-| 005 | rl_yolo_v12_arm_fix | 0→500K | ⛔ 중단 | Arming fix는 작동하나 종단 overshoot 트랩으로 success 0 → v13으로 대체 → [[research/terminal_overshoot_trap]] |
-| 006 | rl_yolo_v13_terminal_reward (46y4xtiw→iyhfy5ps) | 0→500K | 🔄 fresh 재시작 | 종단 보상 재설계. 46y4xtiw 30K에서 처리량 진단 위해 stop → ⚠️ armdiag dry-run이 30K 체크포인트 파괴 → **fresh 재시작 iyhfy5ps (arm_bail=20)** → [[research/terminal_overshoot_trap]] / [[errors/err_20260617_dryrun_clobbered_v13_checkpoints]] |
-| 006b (dry-run) | v13_armdiag_dryrun (xgzum51v) | 1000 | ✅ 완료 | arm_bail 진단: EKF 재수렴 bimodal(0s/13–16s), 25s에서 bail 0. **Fix: arm_bail_timeout 10→20** → [[experiments/exp_006_xgzum51v_armdiag_dryrun]] / Rule 11 |
-| 007 (eval) | iyhfy5ps (157.7K 평가) | 13 ep | ✅ 완료 | deterministic eval. 유효 3-ep 100% 성공(reward 124>학습 ~100); ep 4–13 EKF divergence 흡수 루프(시작 상태 결함). harness: evaluate.py NaN, v13 탄도 투하 없음 → [[experiments/exp_007_iyhfy5ps_v13_eval]] / [[research/eval_terminal_env_metrics]] / Rule 12 |
-| 008 (dry-run) | dryrun_alt10 (uqy7lmny / _gated, offline) | 1500×2 | ✅ 완료 | 핸드오프 윈도우↑. 고도만 10 m=실패(레버 아님), 10 m+탐지 게이트(conf 0.5 + 200→300 px)=성공(핸드오프 2.7→5.0 m, spurious 0). 미커밋 → [[experiments/exp_008_dryrun_alt10_handoff_window]] / [[research/detection_gate_vs_altitude]] / Rule 13 |
-| 009 | EKF A/B + softreset (byxyaf4d) | proto+full | ✅ 완료 | 리셋 처리량 ~3.9×. EKF param A/B=음성, **soft reset(teleport 회피)=성공**(0.93→3.61 handoffs/min, fps 2→9, reset 65s→11s, soft 100%, EKF 안정). → [[experiments/exp_009_softreset_throughput]] / [[research/reset_throughput_bottleneck]] / Rule 14 |
-| 010 (eval) | rl_yolo_v14_softreset (byxyaf4d, 195K) | 20 ep | ✅ 완료 | **195K eval = 65%(13/20)**, v13 80% 대비 회귀(실패 전부 final-approach stagnation). EKF 귀책 0. **Soft reset 장기검증 ✅**(3096 resets, soft ~91%, EKF bounded) → Rule 14 검증완료. 비디오 3/3 success 캡처. commit 결정 대기. → [[experiments/exp_010_byxyaf4d_v14_195k_eval]] |
-| 011 | wobble A/B + v15_bc_stable | eval×2 + dry-run + 0→300K | ▶️ 학습 중 | **RL wobble = smoothness-control 문제 확정.** LPF A/B: 속도명령 jerk RMS 2.92→1.61(−45%), 평균 속력 불변. 교정(B 근접 속도 댐핑 + C smoothness↑ + LPF 0.4) dry-run PASS → v15 fresh 기동(v14 백업). → [[experiments/exp_011_wobble_lpf_reward_damping]] / [[research/control_smoothness_wobble]] / Rule 15 |
-| 012 | isaac_migration_phase2 (`feat/isaac-env-migration`) | 코드만 (미학습) | ✅ 코드 완료 | **Isaac Lab env+PPO 이식.** `isaac_lab/` 신설, v13/v15 obs·action·리워드·터미네이션 상수 그대로 포팅(parity 표 포함), SAC→PPO(rsl_rl), target/spawn 랜덤화 신규, vision=analytic+YOLO-eval 이원화. `pytest test_math.py` 29/29 통과. L4 VM 미기동 → env 스모크 미실행. → [[experiments/exp_012_isaac_migration_phase2]] / [[research/isaac_velocity_controller]] |
-| 013 | exp013_v2_visionfix (wcjklw7a, Isaac PPO) | 65.5M steps (2048 envs×1000 iters) | ✅ 완료 | **Isaac 첫 완주 학습 + 200-ep deterministic eval = 36%.** v1은 비전 사멸 버그(env-origin 프레임 혼용)로 중단·수정 후 재기동. 곡선 plateau(iter ~700), d_xy_min 1.4m 정체. 실패 분해: max_altitude 33%(analytic conf 거리감쇠 누락 → 상승 farming, Rule 17) + crash 27%; farmer>finisher 보상 불균형(Rule 18a); noise_std 0.8→3.92 폭주(Rule 18b); **사후 --zero-actions FAIL(11.9m) → 리셋 속도킥이 run 전체 오염(§4d, 1차 용의자).** **다음: exp_014 = 0순위 킥 수정 → conf 거리감쇠+success 300+entropy 0, fresh.** → [[experiments/exp_013_wcjklw7a_isaac_ppo_first_training]] / [[research/isaac_ppo_tuning_recommendations]] / [[errors/err_20260703_vision_env_origin_frame]] |
-| 014 | exp014 A2 (v3qk07pg) + A0′ (azoc1xp0), Isaac PPO | 각 26.2M steps (2048 envs×400 iters) | ✅ 완료 | **plant 수정(킥·로터·inertia) + 비전 거리감쇠 → deterministic 200-ep eval = 100.0% (202/202)**, d_xy_min 0.665m. A2 R_alt=0.0000(창발-기각), A0′ 대조로 귀속 분리(지배=plant 일관성). → [[experiments/exp_014_A2_visionrange]] / [[research/isaac_inertia_ctrl_mismatch]] |
-| 015 | isaac_phased_curriculum (`feat/isaac-env-migration`) | 코드만 (미학습) | ✅ 코드 완료 | **Phase별 순차 커리큘럼 구현.** 이미지 3단계(접근/nominal → CCIP+Residual/정지 → 이동타겟) 완전 구현: action 4→6(δ residual), phase 단일 노브+파생 플래그, 릴리스 이벤트(nominal CCIP+δ 트리거 → 실제 DR 낙하 착탄오차 터미널 보상), drag/wind DR, Gauss-Markov 이동타겟, lead 보상, `train.py --phases 1,2,3` 서브프로세스 오케스트레이터(6-dim 고정 → warm-start 무손실). `py_compile` 12파일 통과, pytest는 L4/컨테이너 대기. → [[experiments/exp_015_phased_curriculum]] / [[research/phased_curriculum]] / Rule 20 |
-| 016 | exp016_ccip_release_reeval (eval-only, A2 ckpt) | 200-ep deterministic eval | ✅ 완료 | **4.59 m 디커플링 규명 = 지표 의미론 버그(Rule 21).** 릴리스 트리거 부재 → 지표가 성공-종단 잔여속도(3.0 m/s)의 탄도 캐리 측정. CCIP referee(≤0.2 m) 수정 후: 발화 시 0.137 m, release_rate 6%/11.5%(10/100 Hz), aim_err_min med 0.755 m ≈ d_xy_min(cross-track 지배). 구 지표 4.649 m 재현 ✓. 보상/종단 bit-identical(지표 전용). → [[experiments/exp_016_ccip_release_reeval]] / [[research/ccip_release_decoupling]] |
-| 017 | exp017 Stage A (750gpldr/6z0gpnhy/fv5qqmtz, Isaac PPO) | 3 runs × 26–39M steps | ✅ 완료 — 판정 (b) | **밀집 CCIP 조준 보상(보상-변경-단독)은 release_rate 못 올림.** P1 6-dim 기준선 신규 학습(det 2.5%, 학습 내 12→3.7% 단조 하락 — 근접 최적화가 릴리스 능력 파괴). v1(w=1): det 5.5%·aim 0.89 m·speed 2.72(방향 실재, p≈0.13). v2(w=2/knee 1.0): 회귀. 원인 3종=γ-할인 완주 보너스·CCIP 노이즈 증폭·성공 조기 종단 → 릴리스=Phase 2 종단 구조 몫. ckpt 3종 분리 보존. → [[experiments/exp_017_stageA_aim_reward]] / [[research/ccip_aim_reward_stageA]] / Rule 22 |
-| 018 | exp018 Stage B (xt0hrr1c/0ns10yso/4vaodj0o/kk06wsbx, Isaac PPO) | 4 runs × 400 iters (v1 warm-start) | ✅ 완료 | **릴리스-종단 구조 → det release_rate 100.00%, drop err 0.125 m.** 종단 교체 단독으로 5.5%→100%(학습 내 23→99.6% 단조 상승 — Rule 22a 인과 확정). aim 보상 노브 불감(w 0/1.0/1.5 전부 100%; knee 0.75만 98.5%) — 자동 발화 referee가 노이즈를 +100 샘플러로 전환. done-flag alias 버그 사전 수정(Rule 23d). 호버-드롭 수렴. Stage C warm-start=B0. → [[experiments/exp_018_release_terminal]] / [[research/release_terminal_stageB]] / Rule 23 |
-
-## 에러 현황
-
-| 파일 | 상태 | 요약 |
-|------|------|------|
-| [[errors/err_20260703_vision_env_origin_frame]] | ✅ 해결 | Isaac `_update_vision` env-origin 프레임 혼용 → 벡터화 학습에서 비전 채널 완전 사멸(conf≡0). num_envs=1 검증으론 구조적으로 못 잡음 |
-| [[errors/err_20260617_dryrun_clobbered_v13_checkpoints]] | ✅ 해결 | armdiag dry-run이 YAML 중복 키로 v13 30K 체크포인트 파괴. 재발방지: startup `Checkpoints:` 로그로 격리 검증 |
-| [[errors/err_20260615_cruise-timeout-arming]] | ✅ 해결 | CRUISE 타임아웃 = teleport 후 PX4 arm 거부 (stale EKF) |
-| [[errors/err_20260320_physics_explosion]] | ✅ 해결 | ODE 물리 폭발 3중 방어 |
-| [[errors/err_20260319_ode_aabb_crash]] | ✅ 해결 | 드론 스폰 고도 ODE AABB 크래시 |
+최근 일지: [[daily/daily_2026-11-28]] · [[daily/daily_2026-10-03]] · [[daily/daily_2026-09-25]] · [[daily/daily_2026-09-24]] · 세션: [[sessions/session_2026-09-24]]
 
 ---
 
 ## 빠른 참조
 
-| 주제 | 파일 |
-|------|------|
-| Guacamole/VNC 설정·접속 | `notes/Environment/README.md` |
-| 자주 쓰는 명령어 | `notes/sessions/commands.md` |
-| RL 규칙 | `notes/research/rl_rules.md` |
-| VM 완전 복구 가이드 | `notes/Environment/README.md` |
-| 보상 함수 설계 | `notes/research/reward_design.md` |
-| 전체 시스템 아키텍처 (Gazebo/PX4/ROS2, `jekyun`) | `notes/research/system_overview.md` |
-| 전체 시스템 아키텍처 (Isaac Lab, `feat/isaac-env-migration`) | `notes/research/isaac_lab_architecture.md` |
-| Isaac Lab 다른 연구자용 온보딩 (보상/하이퍼파라미터/WandB/실험 절차) | `notes/research/isaac_lab_reward_tuning.md` · `notes/research/isaac_lab_wandb_guide.md` · `notes/research/isaac_lab_experiment_workflow.md` |
+| 무엇 | 어디 |
+|---|---|
+| 논문 개요 | [[research/paper_outline_v6]] |
+| **논문 초안(LaTeX, 12-01)** | `paper/main.tex` (IROS 양식, 한국어, [[sessions/session_2026-12-01]]) |
+| **논문 4절 구조 개편(12-02)** | `paper/sections/04_experiments.tex` 소절 8 → 6개, 설정/결과 분리, 하드웨어 실험 골격 ([[sessions/session_2026-12-02]]) |
+| 방법 설명 (5단계) | [[research/l1_sl_pipeline]] |
+| 코드 위치 (함수·줄) | [[research/code_map]] |
+| 파일별 역할·데이터 흐름 | [[research/isaac_lab_architecture]] |
+| 실행 명령 | [[sessions/commands]] |
+| **전체 노트 목차** | [[00_toc]] |
+| 규칙 (Rule 1~46) | [[research/rl_rules]] |
+| 실험 이력 허브 | [[experiments/training_history]] |
+| 보상·MDP | [[research/reward_design]] |
 
 ---
 
 ## 폴더 구조
 
-| 폴더 | 용도 | 네이밍 규칙 |
-|------|------|------------|
-| `research/` | 이론·설계·아키텍처 | `{topic_slug}.md` |
-| `experiments/` | 학습 실험 (WandB 연동) | `exp_{NNN}_{wandb_id}_{title}.md` |
-| `errors/` | 에러 해결 기록 | `err_{YYYYMMDD}_{slug}.md` |
-| `sessions/` | 세션별 작업 일지 | `session_{YYYY-MM-DD}.md` |
-| `references/` | 논문·문서 메모 | `ref_{slug}.md` |
-| `Environment/` | 인프라 설정 백업 | `{service}.{ext}` |
+```
+notes/
+├── 00_index.md            이 문서 (대시보드)
+├── 00_toc.md              전체 노트 목차 (python3 notes/_make_toc.py 로 재생성)
+├── research/              연구 노트(현행)   ├── legacy/  Gazebo·이식·커리큘럼·팀원 트랙·구 계획서
+├── experiments/           exp_025~ (논문 단계) ├── legacy/  exp_001~024
+├── errors/                에러 해결 기록
+├── daily/, sessions/      일지·세션 기록 (시간순, 이동하지 않음)
+├── figures/               논문 그림
+└── Environment/           VM·접속 가이드
+```
 
 ---
 
 ## 노트 인덱스
 
 ### 연구 (research/)
-- [[research/vision_obs_refactor]] — Vision 기반 obs 리팩토링 (GPS 제거, YOLO 전환)
-- [[research/phase1_plan]] — Phase 1 CCIP 기반 자율 접근 연구 계획 (8주, 5/8-6/30)
-- [[research/reward_design]] — 4-layer 보상 함수 (LaTeX 수식)
-- [[research/architecture]] — Method A (1-World-4-Payload) 아키텍처
-- [[research/system_overview]] — 전체 시스템 (패키지, 토픽, 좌표계, 브리지) — `jekyun`(Gazebo/PX4/ROS2) 브랜치
-- [[research/isaac_lab_architecture]] — Isaac Lab 전체 구조 (`isaac_lab/` 레이아웃, 데이터 흐름, Gazebo 대비 구조 차이) — `feat/isaac-env-migration` 브랜치
-- [[research/rl_rules]] — RL 실험 규칙, WandB 메트릭, Known Failure Modes
-- [[research/ekf_east_reversal]] — ⚠️ RETRACTED: "EKF East 반전"은 오진이었음 (실제 PX4 East=+Gazebo East). 정정: [[coordinate-frames]] / [[daily/daily_2026-06-14]]
-- [[research/rtf_fps_analysis]] — RTF vs FPS 분석. RTF=2 최적, Python 루프 병목 규명
-- [[research/cruise_timeout_arming]] — CRUISE 타임아웃 = teleport 후 EKF 재수렴 bimodal(0s/13–16s). **06-17 정정: v12의 10s 컷이 복구 직전 단두대질 → arm_bail 10→20s** (Rule 11).
-- [[research/terminal_overshoot_trap]] — v12 종단 정체 = overshoot 해자 트랩 (정하방 카메라 핸드오프 ~1m). v13 보상 재설계.
-- [[research/eval_terminal_env_metrics]] — v13 eval EKF divergence 흡수 루프 + evaluate.py 지표 비정합 (탄도 투하 없음 → CEP 비실재). 시작 health gate 필요 (Rule 12).
-- [[research/detection_gate_vs_altitude]] — 핸드오프 윈도우의 진짜 레버 = 탐지 게이트(conf + 공간 필터), 고도 아님. 고도↑는 마커 가시성 깎아 역효과 (Rule 13).
-- [[research/reset_throughput_bottleneck]] — 리셋 병목 = teleport 후 EKF 재수렴(param으론 못 고침). soft reset(teleport 회피)으로 ~3.9× (Rule 14).
-- [[research/control_smoothness_wobble]] — RL 인수 후 wobble = smoothness-control 문제(정책, 탐험 아님). LPF+근접 속도댐핑+smoothness 가중 (Rule 15).
-- [[research/isaac_velocity_controller]] — Isaac Lab 캐스케이드 속도 컨트롤러, PX4 게인 매핑. **PX4 대비 미검정**(게인 초기값) — 7-포인트 스텝응답 검정 계획.
-- [[research/isaac_lab_reward_tuning]] — Isaac Lab 보상·하이퍼파라미터 레퍼런스 (다른 연구자용 온보딩). cfg 필드별 의미·튜닝 시 주의(overshoot moat, fresh-start 판단 등).
-- [[research/isaac_lab_wandb_guide]] — Isaac Lab WandB 메트릭 가이드. `Episode_Termination/*`·`Episode_Reward/*` 등 신규 네임스페이스, Gazebo 트랙과 대조표. 첫 실 학습 전이라 rsl_rl 표준 키(§5)는 미검증 표시.
-- [[research/isaac_lab_experiment_workflow]] — Isaac Lab 실험 실행 절차 (dry-run 사다리, fresh/resume 판단, WandB run 관리, 실험 로깅).
-- [[research/isaac_ppo_tuning_recommendations]] — exp_013 결론: 무엇을 바꿔야 하는가 (conf 거리감쇠·reward_success 300·entropy 0 우선; 스폰 고도는 유지). Rule 17·18의 근거 문서.
-- [[research/exp014_ablation_protocol]] — exp_014 ablation 설계(07-04): 킥 vs attractor 원인 분리 arms/임계값/무학습 probes. 07-05 실행 완료 — probe 수렴으로 A1 생략, A2+A0′ 실행.
-- [[research/isaac_inertia_ctrl_mismatch]] — **(07-05) set_inertias는 solver에 전파된다(계측 ×1031) — exp_013은 rate loop ~1300× 저토크 plant에서 학습.** 구 정책 plant-overfit 실증(bad_att 68%), 런타임 물리 오버라이드 금지 + 토크 응답 게이트 (Rule 19).
-- [[research/phased_curriculum]] — **(07-05) Phase별 순차 커리큘럼 설계·수식.** 6-dim 고정 action으로 warm-start 무손실, 릴리스/model-mismatch residual 보정, Gauss-Markov 이동타겟·lead, 서브프로세스 오케스트레이션 (Rule 20).
-- [[research/ccip_release_decoupling]] — **(07-05) success 100% vs drop_impact_error 4.59 m의 실체 = 지표 의미론 버그.** 릴리스 트리거 부재 → 성공-종단 잔여속도 탄도 캐리(3.0 m/s×1.53 s). CCIP referee 수정 + aim_err_min 진단, 근접 성공 ≠ 릴리스 능력 (Rule 21).
-- [[research/ccip_aim_reward_stageA]] — **(07-06) Stage A: 밀집 CCIP 조준 보상 실패 분석.** dense 사이드 보상은 γ-할인 완주 보너스·CCIP 노이즈 증폭(×1.5 s)·성공 조기 종단을 못 이김 — 릴리스는 종단 구조(Phase 2)로. 5-lens 사전 적대 검증·farm 경제 계산 포함 (Rule 22).
-- [[research/release_terminal_stageB]] — **(07-06) Stage B: 릴리스-종단 구조로 5.5%→100%.** 종단 교체 단독이 지배 요인(Rule 22a 인과 확정); 자동 발화 referee가 탐험 노이즈를 발견 메커니즘으로 전환; aim shaping은 종단 구조에서 잉여; done-flag alias 함정 (Rule 23).
+- [[research/external_baseline_candidates]] — 🔎 **(12-07) 외부 비교 방법 후보군** — 규칙·모델 기반 6, 비RL 학습 3, RL 4; T2와 AeroThrow 대조표, NMPC 재구현 설계, 현재 L0 보상과 E2E 보상 각색안
+- [[research/paper_outline_v6]] — 📄 **논문 개요 v6** — 바람 속 투하: 비행 RL + 착탄점 잔차 지도학습, 단일 방법(GRU-S + EMA), 절별 표·ablation·한계
+- [[research/final_tables_v6]] — 📊 **최종 표 5개 + 그림 3장** — Table 1 · DR 스윕 · 바람 조건 · 미지 사거리 · ablation
+- [[research/research_architecture]] — ⭐ **연구 아키텍처 v6 요약 블록(09-25)** + v4/v5 설계 기록 — 주장·비교 팔·버린 것·다음 단계
+- [[research/l1_sl_pipeline]] — 📘 **본 방법 파이프라인(GRU-S)** — 수집·입력·학습·내보내기·주입 5단계, 성능, 채택하지 않은 시도, 제어기 의존성
+- [[research/code_map]] — 🗺 **코드 지도** — τ의 뜻, 바람 모델 함수·줄, L0 학습·GRU 학습·평가 코드 위치, 결과 JSON 경로
+- [[research/isaac_lab_architecture]] — 🧩 **`isaac_lab/` 파일별 역할과 데이터 흐름(09-25)**
+- [[research/reward_design]] — 현재 보상 함수 + MDP 정의(관측 26 · 행동 7 · 종료), `TaskRewardCfg` 기준
+- [[research/rl_rules]] — RL·잔차 실험 규칙 Rule 1~46 (누적)
+- [[research/release_gate_jitter]] — 첫 교차 게이트 앞에서 예측 요동은 계통 편향이 된다 → EMA (Rule 38), α 민감도(§3b)
+- [[research/residual_observability]] — 관측이 바람을 담고 있는가 — 지도 회귀 $R^2$ 사다리, 제어기 의존성 (Rule 37)
+- [[research/residual_ceiling]] — 잔차의 상한선(오라클) 실측과 왜 착탄점 공간·지도학습인가 (§7)
+- [[research/residual_policy_coupling]] — 잔차가 기저 정책에 결합된다 → 게인 무관 특징으로 해소 (Rule 39)
+- [[research/residual_label_efficiency]] — 라벨 1,000개면 이득의 96% (Rule 40)
+- [[research/residual_wind_stationarity]] — 잔차는 바람의 준정상성을 전제한다, 경계 τ≈3 s (Rule 42)
+- [[research/residual_rl_exploration_collapse]] — 결과 공간 잔차의 PPO 탐험은 스스로 소멸 (Rule 44, 잔차 RL 불채택 근거)
+- [[research/l1_rl_preflight]] — 잔차 RL 파일럿 전 수정 6건 (exp_032·033의 전제, 미채택 경로)
+- [[research/paper_metrics]] — 논문 지표 확정: CEP50·CEP90·succ@0.5·배달 시간·배달률
+- [[research/training_seed_protocol]] — 학습 시드 vs 평가 시드, 몇 개를 돌리나
+- [[research/error_budget_l0]] — L0 착지 오차는 어디서 오는가
+- [[research/t3_oracle_entrainment]] — 오라클 재정의(즉시 엔트레인먼트 가정 폐기), 지배 오차는 자기속도 항력 (Rule 31)
+- [[research/ccip_vz_omission]] — CCIP 수직속도 누락 수정 — 잔차가 배우던 것은 공식 결손이었다 (Rule 30)
+- [[research/reward_operating_point]] — `w_time`이 정하는 운용점(정지 투하 vs 통과 투하 무차별점)
+- [[research/handoff_generalization_p0]] — 고정 초기조건은 표현을 암기시킨다, 랜덤화 축 분류 (Rule 27)
+- [[research/agility_ceiling]] — 급기동 천장 4중 구조(인지 기하가 순항 속도를 못박음)
+- [[research/sim2real_strategy]] — 🛫 **(10-03) sim2real 전략(트랙 A) 최종본** — X500 V2(약 1.4 kg) + PX4 v1.15 offboard 속도 + RPi 5, 실외 자연풍 원 스케일, 실측 SysID → Isaac 재설정 → L0 미세조정·GRU 재적합 → Gazebo SITL → 실기. 법규·효과 관문 먼저
+  - ✅ **결정(10-03): 실외 X500 + 자연풍 기록.** 효과 관문: 2–4 m/s −41%, 4–6 m/s −48%, 2 m/s 미만 −4% → 2 m/s 이상 팔당 40회 목표 ([[research/sim2real_indoor_vs_outdoor]] §6). 원 스케일 유지, 부지 약 65 × 40 m, RTK 필수, 페이로드 100 g Ø10×6 cm (§7)
+  - 🔍 재학습 유발 요인 전수 점검: [[research/sim2real_retrain_audit]] — 17개 항목. 지금 1회(PID·수직 클램프·가드 3.8 rad/s·지연 DR·X500 추정 공칭+DR, 가능하면 서보 지연·페이로드 실측) L0 처음부터, 하드웨어 후엔 GRU만 재적합
+  - 🎛 제어기 정합: [[research/sim2real_controller_alignment]] — PX4 펌웨어를 넣는 게 아니라 루프 수식(I·D·포화)만 torch로, L0는 처음부터가 아니라 미세조정, SITL은 검증용(진짜 PX4)
+  - 🛒 구매 목록·가격·무게 예산: [[research/sim2real_bom]] — 장소 서울대 대운동장(108 × 65 m), 관악구 R-75 → 드론원스톱 사전 비행승인 필요, 총 약 430–440만 원(최소안)
+  - 실내 대 실외·풍동·실내 측위: [[research/sim2real_indoor_vs_outdoor]] — 바람 없는 실험은 잔차 이득을 못 보여 줌(DR 0에서 +8.8%), KOCED 용인 대형 풍동(12 × 2.5 × 40 m, 0.3–12 m/s, 드론 시험 명시)이 실내 축소 + 통제 바람에 적합
+  - 보완(우선): [[research/sim2real_indoor_legal_scale]] — 투하 금지는 "위험 우려 있는 낙하물" 한정, 실내 통제 환경이 가장 안전, 실측 서보 σ가 작으면 실내 축소 실증 성립, 기하가 바뀌면 L0 처음부터 재학습(약 1시간)
+  - 근거: [[research/sim2real_hardware_spec]] · [[research/sim2real_prior_hw_experiments]] · [[research/sim2real_scale_wind_retrain]] · [[research/sim2real_firmware_stack]] · 검토 [[research/sim2real_strategy_review]]
+- [[research/perception_integration_survey]] — 🔎 **(10-03) 표적을 참값 → YOLO로 바꿀 때 선행연구는 재학습하나?** 실제 검출기를 학습 루프에 넣은 연구 없음. 참값 학습 → 배포 시 검출기, 차이는 오차 모델 반영(Swift 미세조정)
+- [[research/f450_motor_dynamics]] — (10-25) F450 로터 응답 가속 τ ≈ 80 ms, 감속 65–95 ms: Gazebo 기본값보다 느림 → SITL 모터 시정수는 벤치 실측으로 (Rule 48)
+- [[research/sim2real_field_feasibility_f450]] — (10-11) 하한 5 m·F450 기준 부지(고정 방위 76×36 m, 버퍼 10 m)·추력 여유(T/W 2.2–2.5)·실기 오차 예산(CEP50 0.3–0.4 m 예상)·성공 가능성
+- [[research/sim2real_hardware_f450]] — (10-16) **기체 구성 확정**: F450·Pixhawk 6C Mini·Jetson Orin Nano Super·4S 3000 mAh·모터당 1 kg → 이륙 1.60 kg, T/W 2.5, 관성 (0.0175, 0.0175, 0.024), 팩당 2비행; T/W·물리 질량·관성은 DR 대상 아님(제어기 불일치로 등가), 명령 지연·모터 지연 없음; 시뮬 반영값 표
+- [[reports/강화학습 sim2real DR 설계 조사]] — (10-16) **sim2real DR 설계 조사 보고서**: 실기 ablation 1순위 = 지연·모터·저수준 제어기, DR은 SysID 중심으로 좁게; L0 재학습 전 설정 10항목(명령 지연 버퍼·모터 1차 지연·추력 배율·Dryden 돌풍 학습 투입)과 SysID 후 GRU 덤프 재중심화; 정정(Learning to Throw 서지·AeroThrow=NMPC·§V-A 미검증·학습 시 바람 돌풍 꺼짐)
+- [[research/release_altitude_task_difficulty]] — (10-11) 정책은 투하 고도 하한에 붙는다; 난이도는 속도로(항력 ∝ v²), 하한은 운용 제약으로 유지; 선행 13편의 기체·고도·기동; F450 전환 방향
+- [[research/related_work_survey]] — 선행연구 조사(CARP 계보·학습 투척·바람 하 RL·TossingBot), 겹치는 주장 없음
+- [[research/sim2real_gap]] — 시뮬레이터에 없는 것(로터 유입류·모터 지연·게인 실측)과 실기 계획의 전제
+- [[research/physical_payload_attach]] — 물리 페이로드 kinematic weld 패턴 (Rule 24)
+- [[research/isaac_velocity_controller]] — 캐스케이드 속도 제어기, PX4 게인 매핑
+- [[research/interim_report_isaac]] — 중간보고서 개요·초고·요약본 통합본 (09-07 수치, GRU-S 확정 이전)
 
-### 실험 (experiments/)
-- [[experiments/training_history]] — 전체 WandB 학습 히스토리
-- [[experiments/exp_001_8otphxy8_linear_reward]] — 선형 거리 보상 + CRUISE retry
-- [[experiments/exp_002_reward_shaping_patches]] — 보상 패치 Fresh Training (대기 중)
-- [[experiments/exp_003_rtf_dryrun]] — RTF 1/2/4 dry-run 비교. RTF=2 최적 확정.
-- [[experiments/exp_004_rl_yolo_debug_vision]] — Vision YOLO TRACKING + EKF East 좌표 버그 수정.
-- [[experiments/exp_005_rl_yolo_v12_arm_fix_arming-throughput-fix]] — Arming-rejection throughput fix. v11 분석 + 수정 3종 + dry-run 검증.
-- [[experiments/exp_006_xgzum51v_armdiag_dryrun]] — arm_bail 진단. EKF 재수렴 bimodal 계측 → 10s 컷이 진짜 병목. Fix: arm_bail 10→20s.
-- [[experiments/exp_007_iyhfy5ps_v13_eval]] — v13 deterministic eval. 유효 3-ep 100% 성공(reward 124); ep 4–13 EKF divergence 흡수 루프. harness 지표 비정합 발견.
-- [[experiments/exp_008_dryrun_alt10_handoff_window]] — 핸드오프 윈도우↑ dry-run. 고도↑ 실패→탐지 게이트 수정(conf+300 px)으로 핸드오프 2.7→5.0 m. 미커밋.
-- [[experiments/exp_009_softreset_throughput]] — 리셋 처리량. EKF param A/B(음성) + soft reset 프로토(~3.9×, EKF 안정). full run 검증 중.
-- [[experiments/exp_010_byxyaf4d_v14_195k_eval]] — v14 195K eval 65%(13/20, v13 회귀, final-approach stagnation) + soft reset 장기검증(3096 resets, Rule 14 완료) + 비디오 산출물.
-- [[experiments/exp_011_wobble_lpf_reward_damping]] — RL wobble = smoothness-control 문제 확정. LPF A/B(jerk RMS −45%) + 보상 댐핑(B+C) → v15 fresh 기동.
-- [[experiments/exp_012_isaac_migration_phase2]] — Isaac Lab env+PPO 이식. v13/v15 상수 parity 이식, `pytest test_math.py` 29/29 통과, L4 VM 미기동.
-- [[experiments/exp_013_wcjklw7a_isaac_ppo_first_training]] — Isaac 첫 완주 PPO(65.5M steps) + eval 36%. 비전 사멸 버그 수정, 상승-farming attractor·보상 불균형·noise_std 폭주 규명 → Rule 17·18.
-- [[experiments/exp_014_A2_visionrange]] — **(07-05) plant 수정(킥·로터·inertia) + 비전 거리감쇠 → eval 100.0%(202/202).** A2 R_alt=0.0000(창발-기각 시그니처), A0′ 대조로 귀속 분리(지배=plant 일관성, 감쇠=꼬리 제거+parity). noise_std 안정 → Rule 18b 재해석.
-- [[experiments/exp_015_phased_curriculum]] — **(07-05) Phase별 순차 커리큘럼 구현(코드).** action 4→6 residual, 릴리스 이벤트+DR 착탄오차 터미널 보상, Gauss-Markov 이동타겟+lead, `train.py --phases` 오케스트레이터. py_compile 통과, 학습은 L4 대기 (Rule 20).
-- [[experiments/exp_016_ccip_release_reeval]] — **(07-05) 4.59 m 디커플링 규명·수정 + A2 200-ep 재평가.** 릴리스 트리거 부재(지표 의미론 버그) → CCIP referee 수정: 발화 시 0.137 m, release_rate 6%/11.5%, aim_err_min ≈ d_xy_min(cross-track 지배). Rule 21.
-- [[experiments/exp_017_stageA_aim_reward]] — **(07-06) Stage A: 밀집 CCIP 조준 보상 3-run(기준선/w=1/w=2).** det release_rate 2.5→5.5→3.5% — 판정 (b) 정체. P1 6-dim 기준선·warm-start 체인(399→1399)·det eval 전표·ckpt 아티팩트 경로. Rule 22.
-- [[experiments/exp_018_release_terminal]] — **(07-06) Stage B: 릴리스-종단 4-run(B0 종단만/B1 w↑/B2 knee↑/B3 aim 제거).** det 100/100/98.5/100%, drop err ~0.13 m, 학습 내 단조 상승. 호버-드롭 수렴, Stage C warm-start=B0. Rule 23.
+### 실험 (experiments/) — 논문 단계
+- [[experiments/training_history]] — 전체 학습·평가 히스토리 허브
+- [[experiments/exp_047_l0_s2r5_5m_floor_3seed]] — ⚠️ **(11-15) 하한 5 m·3.8 rad/s, 3 seed × 1500: DR 1.0 CEP50 0.402 m, succ@0.5 61.9%, 배달 97.3%, 자세 붕괴 0. seed 편차 큼(0.333–0.474 m) → 쓰지 않는 차원 std 정리 후 재학습 검토**
+- [[sessions/migration_to_local_2026-12-03]] — **(12-03) 서버 → 로컬 PC 이전 안내**: 백업 압축의 구성, 로컬 환경 재구성 순서, Claude Code 메모리 복원
+- [[experiments/exp_048_l0_s2r6_level_release_3seed]] — **(11-17) 시작 6–8 m·수평 투하, 3 seed × 2000: model_500 DR 1.0 CEP50 0.332 m·succ@0.5 67.2%(seed 0.318–0.356), 최종 0.464 m. std 폭주로 결정론 성능 비단조 → L0 = model_500 후보, 다음 GRU-S**
+- [[experiments/exp_049_l0_s2r7_std_fix_3seed]] — ⚠️ **(11-26) std 고정 재학습: seed 1·2 최종 DR 1.0 CEP50 0.400 m·succ@0.5 61.4%(exp_048 최종 0.464 m), seed 3은 학습 실패(추락 100%), 검증 곡선 비단조 지속**
+- [[experiments/exp_064_sitl_rmr_finetune_drag_mismatch]] — ✅ **(11-30) 항력 불일치 SITL에서 미세조정**: Isaac RMR −20.8%(유의하지 않음, x +0.28 m 치우침) → L0 비행 100회 미세조정 −50.0% [−62.1, −20.4], 50회 평균 기준 유의, 20회 유의하지 않음
+- [[daily/daily_2026-11-30]] — **(11-30) exp_063 재실행**: 항력을 맞춘 SITL 무작위 50개에서 Isaac RMR −38.6% [−52.2, −13.1](재적합 없음), 미세조정 100회 동급·20회 악화
+- [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] — ✅ **(11-30) L0 변형 8개**: 지연 없이 학습 0.897 m, 모터 모델 없이 학습 배달 80%(P 제어기 68%); 학습 DR 0 / 0.5 / 1.5는 L0 단독을 개선하지 않음; RMR은 전 변형에서 −31 ~ −51%
+- [[experiments/exp_063_sitl_rmr_gazebo_px4_matrix]] — ⚠️ **(11-28) Gazebo + PX4 SITL 120회**: L0 30 / 30 착지·중앙값 0.226 m(옮겨 감), Isaac 적합 RMR 0.283 m(이득 없음, 진행 방향 과보정) → 대상 플랜트에서 재적합·미세조정 필요
+- [[experiments/exp_059_s2r_gru_rows_and_transfer]] — ✅ **(11-28) GRU 행(EMA 없음)·전이 시험**: GRU DR 1.0 0.249 m 대 RMR 0.212 m; 공용 RMR 0.216 m(개별과 동급), 처음 보는 L0에는 일반화 안 됨(하나 빼기 0.276 m); 소량 미세조정 N=100으로 −11 ~ −34%
+- [[experiments/exp_058_s2r_rmr_part_ablations]] — ✅ **(11-28) RMR 부품 ablation**: 이득의 대부분은 L0 관측 경로(관측만 0.224 m, 게이트만 0.325 m, 둘 다 0.212 m); 드리프트 정답은 이득 0.5에서도 0.274 m; 정답 수 30개는 L0보다 나쁘고 1,000개 0.235 m; 적합 seed 편차 0.210–0.217 m
+- [[experiments/exp_062_sitl_rmr_port_prep]] — 🔧 **(11-28) SITL 이식 준비 완료**: ROS 패키지를 새 L0 + RMR로, 상수 10건 수정, Gazebo 기체 F450화, T0·T2 팔 추가, 오프라인 테스트 13/13 — SITL 실행은 Isaac 작업 뒤
+- [[experiments/exp_061_s2r_bootstrap_ci_final_tables_v7]] — ✅ **(11-28) 신뢰구간·최종 표 v7([[research/final_tables_v7]])·그림 5장**: DR 1.0 RMR − L0 −38.7% [−42.2, −34.7], RMR − GRU −16.4% [−20.0, −12.4]; 풍속이 셀수록 이득 증가(−22 / −42 / −53%)
+- [[experiments/exp_057_s2r_rmr_cross_injection]] — ✅ **(11-28) A9 교차 주입: 잔차는 자기 L0에서 −36 ~ −41%, 비행 방식이 다른 L0에 넣으면 +6 ~ +62%로 악화** → L0별 재적합 필수; 손 설계 잔차 이름 **RMR** 확정
+- [[experiments/exp_056_s2r_hand_features_grid]] — ✅ **(11-28) 손 설계 누적 특징 + MLP가 14조건 전부에서 GRU-S보다 좋음**(DR 1.0 0.212 대 0.253 m, 돌풍만 손해도 절반 이하); EMA 없음
+- [[experiments/exp_055_s2r_baselines_unseen_dr_matched_gru]] — ✅ **(11-28) 새 플랜트 기준선: DR 1.0 CEP50 T0 0.489 · T2 0.401 · L0 0.345 · L0 + GRU-S 0.253**, 미학습 DR 2.0·2.5 이득 −36% / −29%, 크기 맞춘 GRU 0.248(손 설계 특징 0.222 우위 유지), EMA 무효
+- [[experiments/exp_054_s2r_wind_conditions]] — ✅ **(11-28) 새 플랜트 바람 조건: 정상 −38%, 현실 돌풍 A −36%, B −29%**(3 seed 전부 개선); 돌풍만 τ ≤ 3 s는 +7 ~ +12% 손해 — 이전과 같은 경계
+- [[experiments/exp_053_s2r_ablations_ema_label_features]] — ⚠️ **(11-28) 새 플랜트 제거 실험: 손 설계 누적 특징 + MLP(0.222 m)가 GRU-S(0.253 m)보다 좋고, EMA는 무관** — 이전 Table 5 두 행 재현 안 됨. 본 방법 구조 결정 필요
+- [[experiments/exp_052_grus_s2r_miss_label_3seed]] — ✅ **(11-28) 본 검증: 정답을 L0 잔여 실제 착지 오차로 재정의 → 3 seed DR 1.0 CEP50 0.345 → 0.253 m, CEP90 0.897 → 0.546 m, succ@0.5 66.4 → 84.6%**, 전 조건·전 seed 개선, 계수 없음 (Rule 50)
+- [[experiments/exp_051_grus_s2r_gain05_3seed_quick]] — ✅ **(11-28) 새 L0 3 seed + GRU-S×0.5: CEP50 0.345 → 0.284 m, CEP90 0.897 → 0.656 m, succ@0.5 66.4 → 77.2% (DR 1.0, 1800 ep)**; 오라클 ×0.5 이득의 70–90% 회수. 다음 = 라벨 재정의 후 전체 격자
+- [[experiments/exp_050_grus_s2r_dryrun_l0_self_compensation]] — ⚠️ **(11-26) 새 L0는 바람 표류의 약 45%를 스스로 보정 → 전량 라벨 잔차·오라클은 과보정으로 악화, 오라클 ×0.5는 CEP50 −12%·CEP90 −23%. 잔차 라벨 재정의 필요**
+- [[experiments/exp_046_l0_s2r_px4_plant_3m_floor]] — ⚠️ **(11-14) PX4 플랜트 L0 seed 1·2: DR 1.0 CEP50 0.25–0.28 m, succ@0.5 79–82%. 하한 3 m·2 rad/s로 학습된 참고 기준(하한 5 m·3.8 rad/s 누락), 하한 결정 후 3 seed 재학습**
+- [[experiments/exp_045_isaac_px4_plant_dryrun]] — ✅ **(11-11) Isaac 플랜트를 PX4 경로(각속도 PID·믹서·로터 지연)와 실측 상수로 교체. 이득 12/4.5, dry-run 학습 진행 확인 (Rule 49)**
+- [[experiments/exp_044_f450_motor_step_response]] — ⚠️ **(10-25) F450 단일 모터 스텝 응답(모터 2·3): 가속 τ ≈ 80 ms, 감속 65–95 ms, 명령→PWM 5 ms. Gazebo `x500_drop` 0.08/0.08 s로 변경**
+- [[experiments/exp_043_gazebo_px4_sim2sim]] — ✅ **(10-11) Isaac 정책을 ROS 2 노드로 이식, Gazebo + 진짜 PX4 SITL에서 12/12 착지. L0 6/6 0.5 m 이내(중앙값 0.20 m), 장착 −0.140 m 정상. GRU는 PX4 재적합 전까지 불리**
+- [[experiments/exp_042_px4_controller_noretrain]] — ⛔ **(10-03) PX4 속도 PID에서 재학습 없이: L0는 강건(0.279), GRU 잔차는 붕괴(0.338, L0보다 +21%) → GRU 재적합 필수 (Rule 47)**
+- [[experiments/exp_041_ema_alpha_sweep]] — ✅ EMA α 민감도(정상 + 현실 돌풍 A·B): [0.1, 0.4] 평탄, 무필터만 유의 악화 → **α=0.3 유지, 논문 당위성 §5**
+- [[experiments/exp_040_consistency_final]] — 🟰 시간 일관성 GRU 최종 비교, 12조건 전부 동률 → 본 방법 = GRU-S + EMA 유지
+- [[experiments/exp_039_gate_aware_stage23]] — ⛔ 게이트를 손실에 결합: 악화 또는 유의차 없음
+- [[experiments/exp_038_gate_aware_stage1]] — 평활 항(λ≥20)은 EMA 없이 동률 (원리상 등가)
+- [[experiments/exp_037_relative_shrink_realistic_wind]] — ⭐⭐ 현실 바람(평균풍+돌풍)에서 이득 유지 −33%/−28% → **본 방법 = GRU-S**
+- [[experiments/exp_036_uncertainty_head]] — 평균+분산 헤드: 스트레스 τ 손해 절반, 현실 조건 동률 (미채택)
+- [[experiments/exp_035_realised_label]] — 실현 라벨: 스트레스 τ 개선, 정상 유지 (미채택)
+- [[experiments/exp_034_learned_temporal_filter]] — ✅ 수제 누적 특징 → GRU 시간 필터 대체 (0.204 vs 0.209); OU 라벨 병목 (Rule 45)
+- [[experiments/exp_033_tog7jqs5_l1rl_fixed_std_pilot]] — ⛔ 잔차 RL(std 고정): 반대 방향 성장 +18.2% (Rule 44)
+- [[experiments/exp_032_icpj8p4r_l1rl_zero_pilot]] — ⛔ 잔차 RL(0 초기화): std 소멸, −1.9% (Rule 44)
+- [[experiments/exp_031_ou_wind]] — 시변(OU) 바람 ablation 60 run — 준정상성 전제의 경계
+- [[experiments/exp_030_gain_invariant_residual]] — ⭐⭐ 게인 무관 특징으로 정책 결합 해소 + Table 1 시드 정렬
+- [[experiments/exp_029_l1_sl_generalization]] — 일반화 감사: 미지 사거리 ✅ / 정책 전이 ⛔ / 라벨 1,000개면 96%
+- [[experiments/exp_028_l1_sl_pilot]] — ⭐ L1-SL 파일럿: PPO 없이 CEP50 −31.4%, EMA 발견 (Rule 38)
+- [[experiments/exp_027_seen_unseen_3seed]] — seen/unseen + Table 1 3 seed + 잔차 상한선
+- [[experiments/exp_026_release_rate_100hz]] — 릴리즈 판정 100 Hz + 성공 반경 0.5 m (T1≡T2)
+- [[experiments/exp_025_dr_scale_sweep_gate]] — DR 스윕 유효성 게이트(무학습): 오라클 갭 단조 증가
 
-### 에러 (errors/)
-- [[errors/err_20260703_vision_env_origin_frame]] — Isaac `_update_vision` world/env-local 프레임 혼용 → 벡터화 학습 비전 완전 사멸. "정확히 0.0000인 보상 성분 = 채널 사멸 신호" 규칙.
-- [[errors/err_20260617_dryrun_clobbered_v13_checkpoints]] — armdiag dry-run이 YAML 중복 `checkpoint_dir` 키로 v13 30K 체크포인트 파괴. fresh-start 삭제 footgun + 격리 검증 규칙.
-- [[errors/err_20260615_cruise-timeout-arming]] — CRUISE 타임아웃 = teleport 후 PX4 arm 거부 (stale EKF). arm 게이팅 + early-bail.
-- [[errors/err_20260320_physics_explosion]] — Gazebo ODE 물리 폭발 3중 방어
-- [[errors/err_20260319_ode_aabb_crash]] — 드론 스폰 고도 ODE AABB 크래시
+### 에러 · 일지 · 세션 · 환경
+전체 목록은 목차 [[00_toc]]에 있다. 최근: [[errors/err_20261011_offboard_yaw_nan]] · [[errors/err_20261003_yolo_eval_camera]] · [[daily/daily_2026-09-25]] · [[daily/daily_2026-09-24]] · [[sessions/session_2026-09-24]] · [[errors/err_20260827_free_exit_termination]]
 
-### 연구 일지 (daily/)
-- [[daily/daily_2026-07-06]] — exp_017 Stage A(보상 단독 정체, Rule 22) + exp_018 Stage B(릴리스-종단 → 100%, Rule 23): 같은 날 문제 확정과 해결. 5-lens/4-lens 적대 검증, alias 버그 사전 수정
-- [[daily/daily_2026-07-05]] — plant 수정 실행 + inertia 대반전(Rule 19) + exp_014 A2/A0′: eval 36%→100%, R_alt 0, noise_std 안정. 캘리브레이션은 이미지 버그로 차단
-- [[daily/daily_2026-07-04]] — exp_013 forensics: 킥=프로세스당 1회 확정(m_eff 계측), max_alt=학습된 attractor 재귀속, entropy σ-불변 실측, eval 8ep 해명, exp_014 ablation 설계
-- [[daily/daily_2026-07-03]] — Isaac Lab migration Phase 2: env+PPO 코드 이식, 워크트리 분리, test_math.py 29/29 통과, Rule 16 신규
-- [[daily/daily_2026-06-23]] — v14 plateau stop @196.5K → 195K eval 65%(v13 회귀, final-approach stagnation) + soft reset 장기검증(Rule 14 완료) + 비디오 캡처
-- [[daily/daily_2026-06-22]] — 핸드오프 윈도우 확장: 고도↑(10 m) 실패 → 탐지 게이트(conf 0.5 + 200→300 px)로 핸드오프 2.7→5.0 m
-- [[daily/daily_2026-06-20]] — v13 정책 평가: 유효 ep 100% 성공(정책 양호) + eval EKF divergence 흡수 루프 + harness 지표 비정합
-- [[daily/daily_2026-06-16]] — v12 정체 진단(종단 overshoot 트랩) + v13 종단 보상 재설계 prep
-- [[daily/daily_2026-06-14]] — 06-12 이후 종합: 보상 함수 재설계(v9) + YOLO hold(v9b) + throughput 최적화(v9c·v9d)
-- [[daily/daily_2026-06-12]] — EKF East 반전 수정 + proximity trigger 정상화 + rl_yolo fresh start
-- [[daily/daily_2026-05-30]] — Isaac Sim migration Phase 1 인프라 구축 (Dockerfile·startup·deploy 재작성)
-- [[daily/daily_2026-04-26]] — Vision obs 리팩토링 계획 + 카메라 파이프라인 복원
-- [[daily/daily_2026-04-23]] — Spot VM 이전 완료 (startup.sh + watchdog CF + create_spot_vm.sh) + IP 변경 대응
-- [[daily/daily_2026-04-17]] — Phase 1 코드 전체 구현 (변경 1-10, obs 15→17, CCIP auto-drop)
-- [[daily/daily_2026-04-16]] — WandB 연결 + RTF dry-run 실험 + 인프라 고장 해결
-- [[daily/daily_2026-04-14]] — Guacamole HTTPS + Obsidian 설치 + wikilink 정비
+---
 
-### 세션 (sessions/)
-- [[sessions/session_2026-04-16]] — RTF dry-run, docker commit, airframe 수정
-- [[sessions/session_2026-04-14]] — Obsidian 시스템 초기화 + 파일 간소화
+## legacy — 구식 노트 (참고용, 현행 아님)
 
-### 환경 설정 (Environment/)
-- [[Environment/README]] — VM 완전 복구 가이드
-- [[Environment/docker-compose.yml]] — guacd + guacamole + postgres + nginx
-- [[Environment/nginx.conf]] — WebSocket 리버스 프록시 설정
-- [[Environment/vncserver.service]] — TigerVNC systemd 유닛
+**research/legacy/** (37편): Gazebo/PX4/ROS2·SAC 시기(`system_overview`, `architecture`, `phase1_plan`, `rtf_fps_analysis`, `cruise_timeout_arming`, `reset_throughput_bottleneck`, `detection_gate_vs_altitude`, `terminal_overshoot_trap`, `eval_terminal_env_metrics`, `control_smoothness_wobble`, `ekf_east_reversal`(철회)),
+Isaac 이식·커리큘럼 시기(`isaac_lab_reward_tuning`, `isaac_lab_wandb_guide`, `isaac_lab_experiment_workflow`, `isaac_ppo_tuning_recommendations`, `isaac_inertia_ctrl_mismatch`, `exp014_ablation_protocol`, `phased_curriculum`, `curriculum_phase_convergence`, `ccip_release_decoupling`, `ccip_aim_reward_stageA`, `release_terminal_stageB`, `moving_target_models`),
+팀원 트랙(`*_junsang`, `00_index_junsang`), 상위 문서로 대체된 계획서(`paper_research_plan`, `research_overview_for_paper`).
+→ [[research/legacy/system_overview]] · [[research/legacy/phased_curriculum]] · [[research/legacy/00_index_junsang]]
+
+**experiments/legacy/** (37편): exp_001~024 — Gazebo SAC 학습, Isaac 이식 첫 학습(exp_013), plant 수정(exp_014), 커리큘럼(exp_015), 릴리스 종단(exp_018), 물리 페이로드(exp_019·020), 이동 표적(exp_021), v20 env·P0(exp_022), Table 1 1차(exp_023·024).
+→ [[experiments/legacy/exp_013_wcjklw7a_isaac_ppo_first_training]] · [[experiments/legacy/exp_022_p0_handoff_dyn_dr]]
+
+규칙(Rule 1~29)과 학습 이력의 해당 행은 [[research/rl_rules]]·[[experiments/training_history]]에 그대로 남아 legacy 노트를 가리킨다.
