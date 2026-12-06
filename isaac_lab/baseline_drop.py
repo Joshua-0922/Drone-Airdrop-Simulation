@@ -59,8 +59,10 @@ from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="Rule-based release baselines (T0-T3).")
 parser.add_argument("--arm", type=str, default="argmin",
-                    choices=["hover", "ccip", "argmin", "oracle"],
-                    help="Release rule: T0 hover / T1 ccip / T2 argmin / T3 oracle.")
+                    choices=["hover", "ccip", "argmin", "oracle",
+                             "windccip", "bottledrop", "hoverwind"],
+                    help="Release rule: T0 hover / T1 ccip / T2 argmin / T3 oracle; wind-aware "
+                         "external arms (baseline_wind.py): windccip / bottledrop / hoverwind.")
 parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Task-v0")
 parser.add_argument("--wind_tau", type=float, default=None, metavar="SEC",
                     help="Ornstein-Uhlenbeck correlation time of the wind, seconds. "
@@ -132,6 +134,30 @@ parser.add_argument("--moving_target", action="store_true")
 parser.add_argument("--target_motion", type=str, default=None, choices=["gm", "cv", "ca", "ct"])
 parser.add_argument("--no_handoff_dr", action="store_true")
 parser.add_argument("--no_dyn_dr", action="store_true")
+# --- wind-condition parity with play.py (no effect when absent) ---
+parser.add_argument("--wind_gust", type=float, default=None, metavar="FRAC",
+                    help="Realistic wind: keep the per-episode mean wind and add an OU gust of "
+                         "FRAC x the wind std with correlation time --wind_tau (mirrors play.py).")
+parser.add_argument("--model_err_set", nargs="+", default=None, metavar="KEY=VAL",
+                    help="Override model_err cfg fields at evaluation (mirrors play.py), e.g. "
+                         "wind_gust_model=none wind_std=2.449 wind_max=8.165 wind_speed_dist=gaussian.")
+# --- wind-aware arms (baseline_wind.py) ---
+parser.add_argument("--wind_source", type=str, default="est", choices=["est", "true", "zero"],
+                    help="Wind fed to the wind-aware arms. est = onboard estimator (the arm). "
+                         "true = the env's true wind (PRIVILEGED, DIAGNOSTIC ONLY). zero = no wind.")
+parser.add_argument("--wind_lpf_tau", type=float, default=None, metavar="SEC",
+                    help="Low-pass time constant of the wind estimate (default: baseline_wind.WIND_LPF_TAU_S).")
+parser.add_argument("--wind_lpf_domain", type=str, default=None, choices=["wind", "accel"],
+                    help="Where the estimator's low-pass sits (default: baseline_wind.WIND_LPF_DOMAIN).")
+parser.add_argument("--wind_drag_M", type=float, default=None,
+                    help="Airframe linear drag coefficient, 1/s (default: identified value).")
+parser.add_argument("--wind_drag_c", type=float, default=None,
+                    help="Airframe quadratic drag coefficient, 1/m (default: identified value).")
+parser.add_argument("--wind_id_dump", type=str, default=None, metavar="PATH",
+                    help="Run the wind estimator passively on ANY arm and dump (velocity, drag "
+                         "specific force) samples for calm-air identification of the drag model.")
+parser.add_argument("--bd_no_wind_profile", action="store_true",
+                    help="bottledrop ablation: uniform wind instead of the source's log profile.")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 
@@ -142,6 +168,7 @@ import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
+import baseline_wind  # noqa: E402
 import drone_bombard  # noqa: F401,E402
 import eval_harness  # noqa: E402
 from drone_bombard.math_utils import (  # noqa: E402
@@ -217,7 +244,17 @@ class BaselineController:
         elif args_cli.pass_speed is not None:
             self.pass_speed = float(args_cli.pass_speed)
         else:
-            self.pass_speed = 0.0 if self.arm == "hover" else float(args_cli.approach_speed)
+            self.pass_speed = (0.0 if self.arm in ("hover", "hoverwind")
+                               else float(args_cli.approach_speed))
+
+        # Wind-aware arms (and the passive identification dump) -- baseline_wind.py.
+        self.wind = None
+        if self.arm in baseline_wind.ARMS or args_cli.wind_id_dump:
+            self.wind = baseline_wind.WindArm(
+                u, self.arm, lin_m=args_cli.wind_drag_M, quad_c=args_cli.wind_drag_c,
+                tau_s=args_cli.wind_lpf_tau, domain=args_cli.wind_lpf_domain,
+                wind_source=args_cli.wind_source,
+                id_dump=args_cli.wind_id_dump, bd_wind_profile=not args_cli.bd_no_wind_profile)
 
     # -------- privileged residual (T3 only) --------
     def _oracle_residual(self, pos_xy, vel_xy, alt, vz):
@@ -235,10 +272,12 @@ class BaselineController:
         def err_of(impact):
             return torch.linalg.norm(impact + residual * self.res_scale - aim_xy, dim=-1)
 
-        if self.arm == "hover":
+        if self.arm in ("hover", "hoverwind"):
             # T0: over the target and stopped. CCIP at rest reduces to "am I
             # above it", so this is the classical detect -> hover -> drop.
-            d_xy = torch.linalg.norm(aim_xy - pos_xy, dim=-1)
+            # hoverwind: same test against the upwind-shifted hover point.
+            hover_xy = aim_xy - self.wind.hover_offset if self.arm == "hoverwind" else aim_xy
+            d_xy = torch.linalg.norm(hover_xy - pos_xy, dim=-1)
             return ((d_xy <= args_cli.hover_radius) & (speed_xy <= args_cli.hover_speed)
                     & (vz.abs() <= 1.0))
 
@@ -246,6 +285,15 @@ class BaselineController:
         if self.arm == "ccip":
             # T1: first admissible instant.
             return err_of(nominal) <= self.gate_radius
+        if self.arm == "bottledrop":
+            # PX4 bottle_drop: drop when distance_real < precision AND
+            # distance_real < future_distance, the latter one loop period ahead
+            # at the current ground velocity (here: one policy step). The env
+            # gate then resolves the instant at 100 Hz on the same distance.
+            # (Holding the pickle on the precision test alone fired on the first
+            # 10 Hz step of the correction, ~1.4 m out -- tried, see report.)
+            now = err_of(nominal)
+            return (now <= self.gate_radius) & (now < err_of(nominal + vel_xy * self.dt))
 
         # T2/T3: fire when the predicted-impact error is at its horizon minimum
         # NOW (AeroThrow Alg. 1) and that minimum is admissible.
@@ -268,6 +316,9 @@ class BaselineController:
 
         residual = (self._oracle_residual(pos_xy, vel_xy, alt, vz) if self.arm == "oracle"
                     else torch.zeros(u.num_envs, 2, device=u.device))
+        if self.wind is not None:
+            # Returns zeros in passive (identification-dump) mode.
+            residual = residual + self.wind.step(pos_xy, vel_xy, alt, vz)
 
         # --- approach: P-control toward the target, capped at approach_speed.
         # Before acquisition the marker position is not observable, so hold the
@@ -282,6 +333,11 @@ class BaselineController:
             # marker coincide. Both halves are needed; either alone is worse
             # than doing nothing.
             steer_xy = aim_xy - residual * self.res_scale
+        elif self.arm in ("windccip", "bottledrop"):
+            # Same two-halves argument as the oracle, with the ESTIMATED drift.
+            steer_xy = aim_xy - residual * self.res_scale
+        elif self.arm == "hoverwind":
+            steer_xy = aim_xy - self.wind.hover_offset
         to_target = steer_xy - pos_xy
         if self.pass_speed > 0.0:
             # Constant-speed delivery pass: hold speed along the bearing to the
@@ -321,7 +377,8 @@ class BaselineController:
 
 
 ARM_NAMES = {"hover": "T0_hover_drop", "ccip": "T1_ccip_threshold",
-             "argmin": "T2_predictive_argmin", "oracle": "T3_model_oracle_residual"}  # not "wind": drag on the payload's OWN velocity dominates
+             "argmin": "T2_predictive_argmin", "oracle": "T3_model_oracle_residual",
+             **baseline_wind.ARM_NAMES}  # not "wind": drag on the payload's OWN velocity dominates
 
 
 def main():
@@ -343,6 +400,17 @@ def main():
         env_cfg.model_err.scale = args_cli.dr_scale
     if args_cli.wind_tau is not None:
         env_cfg.model_err.wind_tau_s = args_cli.wind_tau
+    if args_cli.wind_gust is not None:
+        env_cfg.model_err.wind_gust_frac = args_cli.wind_gust
+    for kv in args_cli.model_err_set or []:
+        k, v = kv.split("=", 1)
+        old = getattr(env_cfg.model_err, k)  # AttributeError on a typo
+        setattr(env_cfg.model_err, k, type(old)(v))
+        print(f"[baseline] model_err.{k}: {old} -> {getattr(env_cfg.model_err, k)}")
+    if args_cli.arm in baseline_wind.ARMS:
+        # Same authority as the oracle arm and the supervised residual (2.0 m),
+        # so the correction saturates in the same regime as the learned arms.
+        env_cfg.residual.scale = env_cfg.residual.oracle_scale
     if args_cli.arm == "oracle":
         # The oracle keeps the wider authority it was measured with; tightening
         # the LEARNED residual's range must not silently saturate T3 and move
@@ -378,6 +446,14 @@ def main():
           f"profile={'p_control' if ctrl.pass_speed <= 0.0 else f'pass@{ctrl.pass_speed:.1f}m/s'} "
           f"gate_radius={ctrl.gate_radius:.2f} residual_scale={ctrl.res_scale:.2f} "
           f"{'(PRIVILEGED wind/drag)' if args_cli.arm == 'oracle' else ''}", flush=True)
+    wind_priv = args_cli.arm in baseline_wind.ARMS and args_cli.wind_source == "true"
+    wind_meta = {}
+    if ctrl.wind is not None:
+        wind_meta = {"wind_source": args_cli.wind_source, "wind_drag_M": ctrl.wind.lin_m,
+                     "wind_drag_c": ctrl.wind.quad_c, "wind_lpf_tau": ctrl.wind.tau_s, "wind_lpf_domain": ctrl.wind.domain,
+                     "bd_wind_profile": not args_cli.bd_no_wind_profile}
+        print(f"[baseline] wind arm: {wind_meta} "
+              f"{'(PRIVILEGED true wind, DIAGNOSTIC)' if wind_priv else ''}", flush=True)
 
     eval_harness.run_and_report(
         env, ctrl,
@@ -385,14 +461,17 @@ def main():
         episodes=args_cli.episodes,
         paired=not args_cli.unpaired,
         meta={"task": args_cli.task, "seed": args_cli.seed, "learned": False,
-              "privileged": args_cli.arm == "oracle",
+              "privileged": args_cli.arm == "oracle" or wind_priv,
               "approach_speed": args_cli.approach_speed,
               "release_alt": args_cli.release_alt, "horizon": args_cli.horizon,
               "pass_speed": ctrl.pass_speed,
               "flight_profile": "p_control" if ctrl.pass_speed <= 0.0 else "constant_speed_pass",
-              "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed},
+              "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed,
+              **wind_meta},
         out_json=args_cli.out_json,
     )
+    if ctrl.wind is not None:
+        ctrl.wind.finish(args_cli.out_json)
     env.close()
 
 
