@@ -6,6 +6,8 @@
 
 # 1. Current State
 
+**2026-12-07 (로컬 환경 복원, 외부 비교 후보)** — 컨테이너 없이 네이티브 Isaac Lab 2.3.2로 평가 파이프라인 복원: 백업의 컨테이너 `/tmp`를 `~/yoonho_ws/isaac_verify_restore/tmp/`에 풀고 래퍼 `il.sh`로 실행. 단위테스트 108 통과, T2는 서버 결과와 에피소드 단위 일치(최대 0.3 mm), L0·RMR은 집계값만 근사(seed 3000: L0 0.345 대 0.350 m, RMR 0.215 대 0.208 m) → 새 비교에서는 학습 팔도 로컬 재실행. 600 에피소드 약 45초. 외부 비교 방법 후보 13개 조사(바람 인지 CCIP 1순위, T2는 AeroThrow 판정 규칙만 반영), 비교 대상·보상 변경은 사용자 결정 대기. → [[notes/sessions/session_2026-12-07]] · [[notes/research/external_baseline_candidates]]
+
 **2026-12-02 (논문 4절)** — `paper/sections/04_experiments.tex`를 사용자 지시에 따라 재구성: 소절 8 → 6개(Experimental Setup / Main Results / Robustness to Unseen Conditions / Ablation Study / Transfer across Policies and Simulators / Hardware Experiments), 절·소절 제목 영어, 설정과 결과 분리, 하드웨어 실험은 계획 골격만(수치 없음). 수치는 위치만 이동(토큰 비교로 확인), 11쪽 컴파일. 다음: 소절별 문장 수정, 하드웨어 소절의 미정 항목 확정. → [[notes/sessions/session_2026-12-02]]
 
 **2026-10-25** — F450 하드웨어 점검: Pixhawk 6C mini(PX4 v1.16.2)·GPS(GPS2, 3D fix)·텔레메트리(TELEM1 433 MHz, 양방향) 정상. 이륙 실측 1,658 g(+미측정 약 60 g), ML2212 추력표 기준 T/W 약 2.1–2.3. exp_044 모터 스텝 응답(모터 2·3): 가속 τ ≈ 80 ms, 감속 65–95 ms → Gazebo `x500_drop` 모터 시정수 0.0125/0.025 → 0.08/0.08 s (Rule 48). 측정 코드·데이터 `hardware/bench/motor_step/`. → [[notes/experiments/exp_044_f450_motor_step_response]]

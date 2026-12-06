@@ -29,6 +29,8 @@ type: index
 - **다음 (10-03 확정):** 트랙 A sim2real — [[research/sim2real_strategy]]. −1단계(법규 서면 질의, 풍속 구간별 이득 계산, 후보지 풍황) → 구매 → SysID → 재학습 → SITL → 실기. YOLO는 트랙 B(다른 담당)로 병렬
 - **하드웨어 (10-25):** F450 조립·점검 중(이륙 실측 1,658 g + 미측정 약 60 g, 추정 T/W 2.1–2.3). Pixhawk·GPS(GPS2 포트, 3D fix)·텔레메트리(TELEM1, 양방향) 정상. 모터 스텝 응답 측정 → [[experiments/exp_044_f450_motor_step_response]]
 
+- **(12-07) 외부 비교 방법 후보군:** [[research/external_baseline_candidates]] — 후보 13개(바람 인지 CCIP, PX4 bottle_drop, NMPC 투하 팔, RMA식, E2E 등), T2는 AeroThrow 판정 규칙만 반영. 비교 대상 결정 대기. 로컬 실행 환경 복원·재현 확인: [[sessions/session_2026-12-07]]
+
 최근 일지: [[daily/daily_2026-11-28]] · [[daily/daily_2026-10-03]] · [[daily/daily_2026-09-25]] · [[daily/daily_2026-09-24]] · 세션: [[sessions/session_2026-09-24]]
 
 ---
@@ -70,6 +72,7 @@ notes/
 ## 노트 인덱스
 
 ### 연구 (research/)
+- [[research/external_baseline_candidates]] — 🔎 **(12-07) 외부 비교 방법 후보군** — 규칙·모델 기반 6, 비RL 학습 3, RL 4; T2와 AeroThrow 대조표, NMPC 재구현 설계, 현재 L0 보상과 E2E 보상 각색안
 - [[research/paper_outline_v6]] — 📄 **논문 개요 v6** — 바람 속 투하: 비행 RL + 착탄점 잔차 지도학습, 단일 방법(GRU-S + EMA), 절별 표·ablation·한계
 - [[research/final_tables_v6]] — 📊 **최종 표 5개 + 그림 3장** — Table 1 · DR 스윕 · 바람 조건 · 미지 사거리 · ablation
 - [[research/research_architecture]] — ⭐ **연구 아키텍처 v6 요약 블록(09-25)** + v4/v5 설계 기록 — 주장·비교 팔·버린 것·다음 단계
