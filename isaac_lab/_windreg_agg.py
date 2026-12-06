@@ -36,10 +36,17 @@ def load(arm, t):
         if not os.path.isfile(f):
             return None
         r = json.load(open(f))["episodes"]
-        e.append(np.array([np.nan if x is None else x for x in r["release_impact_err"]], float))
-        land.append(np.asarray(r["landed"], bool))
-        tm.append(np.array([np.nan if x is None else x for x in r["deliver_time_s"]], float))
-        wind.append(np.asarray(r["wind_speed"], float))
+        # eval_harness writes episodes in COMPLETION order. Each env slot draws its
+        # (payload_bc_scale, release_delay) before any action, so that pair is the
+        # scenario id (as in _stat10_boot.py): sort by it to align arms.
+        key = list(zip(np.round(r["payload_bc_scale"], 7), np.round(r["release_delay"], 7)))
+        assert len(set(key)) == len(key), f"scenario id not unique: {f}"
+        o = sorted(range(len(key)), key=key.__getitem__)
+        num = lambda k: np.array([np.nan if x is None else x for x in r[k]], float)[o]  # noqa: E731
+        e.append(num("release_impact_err"))
+        land.append(np.asarray(r["landed"], bool)[o])
+        tm.append(num("deliver_time_s"))
+        wind.append(np.array([key[i] for i in o], float))
     return dict(e=np.concatenate(e), land=np.concatenate(land), t=np.concatenate(tm),
                 w=np.concatenate(wind))
 
@@ -58,7 +65,7 @@ def stats(d):
 def paired(d, r, rng):
     """arm - ref on episodes both delivered: dCEP50, dCEP90 with 95% paired bootstrap CI,
     and the median per-episode difference."""
-    assert np.allclose(d["w"], r["w"], atol=1e-5), "arms did not see the same scenarios"
+    assert np.array_equal(d["w"], r["w"]), "arms did not see the same scenarios"
     m = d["land"] & r["land"]
     x, y = d["e"][m], r["e"][m]
     idx = rng.integers(0, len(x), (a.boot, len(x)))
