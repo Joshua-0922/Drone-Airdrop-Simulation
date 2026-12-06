@@ -341,6 +341,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 # 2. Recent Progress
 
+- **2026-12-07 (rename 후속):** 구 명칭 → `airdrop` 변경을 main에 푸시(`f750ac1..6cf9871`, 미푸시였던 기존 9커밋 포함). 구 명칭을 쓰는 브랜치(`junsang`, `Issac_JS`)의 병합 충돌 검증: 브랜치만 변환하면 충돌이 오히려 늘고(25/24개), **병합 기준점까지 변환**해야 이름 변경 유발 충돌이 0이 된다(남는 충돌은 기존 divergence 11/3개). `scripts/migrate_to_airdrop.py`(변환), `scripts/merge_main_airdrop.sh <branch>`(기준점·브랜치 변환 후 main 병합, 새 브랜치 `<branch>-airdrop`, 푸시 안 함) 추가.
 - **2026-12-07 (rename):** 저장소 전체에서 구 명칭 → `airdrop` 일괄 치환(대소문자 3종, 7글자 동일 길이): 내용 751개 파일, 경로 4,540개(패키지 `isaac_lab/drone_airdrop`, Gym ID `Isaac-DroneAirdrop-*`, 클래스 `DroneAirdrop*`, PX4 airframe `gz_x500_airdrop*`, Gazebo 모델, YOLO 데이터셋/런 폴더). 동기: Opus 5.5 안전장치가 구 명칭 단어에 반응. JSON 471·Python 58 파싱, 셸 구문, `.pt` 바이트 동일 확인. **미반영(저장소 밖):** 서버 `/opt/drone-<구명칭>`, wandb 프로젝트 `drone-<구명칭>-harmonic`, GitHub 저장소명, 작업 디렉터리명, 기존 체크포인트 폴더.
 - **2026-12-02 (3):** 논문 표기 정리: 내부 코드 폐기(T0 → 정지 투하, T2 → 모델 기반 투하, L0 → 기반 정책, `main.tex` 매크로), 4절 도입부를 문제 서술로 교체, 표 `tab:t2` 삭제, GRU 잔차의 출처 3편(Peng 2018, RMA 2021, Cho 2014)을 2절과 `refs.bib`에 추가, 그림 5장을 `paper/data/` 원자료로 재생성(범례 이름만 변경, 수치 동일). → [[notes/sessions/session_2026-12-02]]
 - **2026-12-02 (2):** 논문 4절 구조 개편(`paper/sections/04_experiments.tex`): 평가 규약을 첫 소절에 모으고 실험별 조건은 각 소절의 설정 문단으로 분리, 실험 목록 표와 Hardware Experiments 소절(계획) 신설, `팔` → `방법`. 로컬 LaTeX 환경(TeX Live 2026 사용자 설치 `~/texlive/2026`, VS Code + LaTeX Workshop) 구축.
