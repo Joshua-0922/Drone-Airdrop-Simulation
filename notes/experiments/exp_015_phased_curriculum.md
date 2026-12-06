@@ -26,7 +26,7 @@ exp_014까지의 Phase 1(접근/nominal release, 정지타겟)은 eval 100%로 �
   동일해야 `runner.load()` warm-start가 **무손실**. Phase 1은 env가 `action[4:6]`을 무시
   (`residual_enabled=False`)해 exp_014 접근 태스크와 동작 동일. (기존 4-dim exp_014
   체크포인트는 6-dim으로 대체 — Phase 1 from scratch 재학습.)
-- **페이즈는 `DroneBombardEnvCfg.phase`(1/2/3) 단일 노브**로 제어, 파생 플래그
+- **페이즈는 `DroneAirdropEnvCfg.phase`(1/2/3) 단일 노브**로 제어, 파생 플래그
   (`residual_enabled`/`dr_enabled`/`moving_target_enabled`/`release_enabled`)를 phase에서 유도
   (cfg `__post_init__` + env `__init__` 양쪽 — train.py가 cfg 생성 후 phase를 세팅하므로
   env에서 재유도).
@@ -52,13 +52,13 @@ exp_014까지의 Phase 1(접근/nominal release, 정지타겟)은 eval 100%로 �
 
 ## 3. 코드 변경 (커밋 예정)
 
-- `isaac_lab/drone_bombard/math_utils.py`: `time_to_fall`, `predict_impact_nominal`,
+- `isaac_lab/drone_airdrop/math_utils.py`: `time_to_fall`, `predict_impact_nominal`,
   `apply_ccip_residual`, `step_target_velocity`(OU/Gauss-Markov), `impact_terminal_reward`,
   `lead_prediction_reward` 신설. `ccip_residual` zero-stub는 하위호환 유지.
-- `isaac_lab/drone_bombard/mdp/domain_rand.py`: `sample_drag_coefficient`/`sample_wind`에
+- `isaac_lab/drone_airdrop/mdp/domain_rand.py`: `sample_drag_coefficient`/`sample_wind`에
   `enabled` 플래그(Phase 2+ 비영), `sample_target_velocity` 신설(Phase 3).
-- `isaac_lab/drone_bombard/drone_bombard_env.py`: `action_space=6`, `phase` + 파생 플래그 +
-  `DroneBombardPhaseCfg`, 6-dim 액션 파이프라인(속도 rate-limit/LPF + residual 분리),
+- `isaac_lab/drone_airdrop/drone_airdrop_env.py`: `action_space=6`, `phase` + 파생 플래그 +
+  `DroneAirdropPhaseCfg`, 6-dim 액션 파이프라인(속도 rate-limit/LPF + residual 분리),
   `_advance_phase_dynamics`/`_evaluate_release`(릴리스), 이동타겟 GM 적분, `_get_dones`/
   `_get_rewards` 페이즈별 종단·보상, `_reset_idx` DR/타겟속도/릴리스 버퍼, 로깅
   (`release_rate`·릴리스 실제 `drop_impact_error_m`·`lead_error_m`).
@@ -107,7 +107,7 @@ exp_014까지의 Phase 1(접근/nominal release, 정지타겟)은 eval 100%로 �
 
 ```bash
 # 1) 스모크 (phase 1, 2 iters)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py \
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
   --phase 1 --headless --num_envs 16 --max_iterations 2
 # 2) 페이즈별 스모크 (릴리스/DR/이동 경로 점검)
 ./isaaclab.sh -p .../train.py --phase 2 --headless --num_envs 16 --max_iterations 2

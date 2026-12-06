@@ -94,7 +94,7 @@ reward:
   truncation_penalty: -15.0
 
 wandb:
-  project: "drone-bombard-sac"
+  project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
   run_name: "rl_yolo_v12_arm_fix"
   tags: ["sac", "spot-vm", "l4-gpu", "east-sign-fix", "cam-pitch-down", "yolo-primary-trigger", "proximity-1.5m", "fresh-start", "prox-bonus", "no-orient", "no-target-lost", "yolo-hold-1s", "sim-2x"]

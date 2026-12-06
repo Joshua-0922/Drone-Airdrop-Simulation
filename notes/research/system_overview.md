@@ -76,7 +76,7 @@ TAKEOFF → CRUISE → TRACKING → DROP
 ## 페이로드 투하 메커니즘
 
 1. `rl_navigation` → `/payload/drop_cmd` (Empty)
-2. `ros_gz_bridge` → `/x500_bombard/drop` → `DetachableJoint` 물리 해제
+2. `ros_gz_bridge` → `/x500_airdrop/drop` → `DetachableJoint` 물리 해제
 3. `rl_navigation` → `/drone/payload/drop_cmd_raw` (Bool=False) → `drop_calculator` 신호
 4. `drop_calculator`: payload z ≤ 0.04 m 도달 시 → `/rl/drop_error` 발행 (단위: m)
 
@@ -91,17 +91,17 @@ TAKEOFF → CRUISE → TRACKING → DROP
 | gz 토픽 | ROS2 토픽 | 방향 |
 |---------|----------|------|
 | `/clock` | `/clock` | GZ→ROS |
-| `/x500_bombard/down_camera/image_raw` | `/camera/rgb/image_raw` | GZ→ROS |
+| `/x500_airdrop/down_camera/image_raw` | `/camera/rgb/image_raw` | GZ→ROS |
 | `/model/payload_cylinder/odometry` | `/drone/payload/position` | GZ→ROS |
-| `/payload/drop_cmd` | `/x500_bombard/drop` | ROS→GZ |
+| `/payload/drop_cmd` | `/x500_airdrop/drop` | ROS→GZ |
 | `/imu/data` | `/imu/data` | GZ→ROS (diagnostics) |
 
 ---
 
 ## YOLO 모델
 
-- 컨테이너 경로: `/workspace/ros2_ws/yolo_workspace/runs/train/drone_bombard_train2/weights/best.pt`
-- 레포 루트 복사본: `drone_bombard_best.pt`
+- 컨테이너 경로: `/workspace/ros2_ws/yolo_workspace/runs/train/drone_airdrop_train2/weights/best.pt`
+- 레포 루트 복사본: `drone_airdrop_best.pt`
 - YOLOv8n, X-marker 학습, mAP@0.5 = 99.5%, 10 Hz 추론
 
 ---

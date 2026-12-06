@@ -47,7 +47,7 @@ class RLNavigationNode(Node):
         if self.target_visible and not self.has_dropped:
             self.get_logger().warn("🎯 TARGET DETECTED! Dropping Payload...")
 
-            # Triggers DetachableJoint via ros_gz_bridge → gz /x500_bombard/drop
+            # Triggers DetachableJoint via ros_gz_bridge → gz /x500_airdrop/drop
             self.detach_pub.publish(Empty())
 
             # Signals drop_calculator and mission_manager via Bool(False)

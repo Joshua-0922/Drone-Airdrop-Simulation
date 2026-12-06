@@ -1,6 +1,6 @@
 # 시스템 아키텍처 (System Architecture)
 
-Drone Bombard System의 전체 시스템 구조와 패키지 간 통신 방식을 설명하는 문서입니다.
+Drone Airdrop System의 전체 시스템 구조와 패키지 간 통신 방식을 설명하는 문서입니다.
 
 ## 📋 목차
 
@@ -12,7 +12,7 @@ Drone Bombard System의 전체 시스템 구조와 패키지 간 통신 방식�
 
 ## 🎯 시스템 개요
 
-Drone Bombard System은 카메라 기반 지상 타겟 인식 후 투하 지점을 계산하여 시뮬레이션 환경에서 투하 임무를 수행하는 자율비행 시스템입니다.
+Drone Airdrop System은 카메라 기반 지상 타겟 인식 후 투하 지점을 계산하여 시뮬레이션 환경에서 투하 임무를 수행하는 자율비행 시스템입니다.
 
 **주요 기능:**
 - 카메라 이미지에서 X자 표식(X-marker) 실시간 탐지

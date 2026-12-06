@@ -1,7 +1,7 @@
 ================================================================================
- Drone-Bombard-Simulation 작업 정리 (회의용) — 2026-05-22
+ Drone-Airdrop-Simulation 작업 정리 (회의용) — 2026-05-22
  세션 기간 : 2026-05-22 (이전 세션 2026-05-20~21 의 연속)
- 작업 환경 : drone-bombard-harmonic Docker 컨테이너 (로컬 전용, GitHub push 안 함)
+ 작업 환경 : drone-airdrop-harmonic Docker 컨테이너 (로컬 전용, GitHub push 안 함)
  직전 노트 : /home/juns/meeting_notes_2026-05-20.txt
  핵심 변화 : N1 안건이 D(관찰)→B 선도입으로 전환, B 가 v1(w=5,k=0.05)에서 16k 검증 후
               v2(w=8,k=0.03)로 격상, 200k online 모드로 진행 중 (8k 시점 7 drops 확인).
@@ -205,7 +205,7 @@ dry-run v2  (1k, OFFLINE 정상)
   - N1=D 와 N1=B 비교가 필요해질 경우 출발선 보존
 
 200k 본 학습 시작 (사용자 직접 실행, tmux `train` 세션)
-  docker exec -it drone-bombard-harmonic bash
+  docker exec -it drone-airdrop-harmonic bash
   source /root/ros2_ws/install/setup.bash
   source /workspace/ros2_ws/install/setup.bash
   export WANDB_MODE=offline
@@ -440,7 +440,7 @@ reward (이번 세션 최종 — v2 격상 후):
   # (참고) v1 16k step 데이터에서 mean_rew_impact=0.567 로 메커니즘 작동 확인됨
 
 wandb:
-  project            : "drone-bombard-sac"
+  project            : "drone-airdrop-sac"
   entity             : "nayoonho0922-seoul-national-university"   # 이전 세션 변경
   log_freq           : 1000
   mode               : online   # ← v2 시작 시 사용자 선택 (이전 offline 에서 변경)
@@ -459,7 +459,7 @@ train_sac.py (callback 추가):
 200k 본 학습이 회의 시점에 진행 중일 것으로 가정. 회의에서 wandb 대시보드를
 함께 보면서 아래 항목 확인.
 
-대시보드 :  https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+대시보드 :  https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 
 핵심 지표 (대시보드에서 보일 것)
   - env/mean_rew_impact      ↑ 시간 따라 증가 추세  ← B 가 효과 내고 있다는 증거
@@ -562,7 +562,7 @@ evaluate.py 로 deterministic 5 episodes 측정:
     측 구조적 결함 가능성
   - 사용자가 다른 branch 에서 동일 코드 정상 동작 확인했다고 함
   - branch 후보 정리 후 사용자 확인 → origin/jekyun_v2 (https://github.com/
-    Joshua-0922/Drone-Bombard-Simulation/tree/jekyun_v2)
+    Joshua-0922/Drone-Airdrop-Simulation/tree/jekyun_v2)
 
 branch fetch 트랩 발견
   - origin remote fetch refspec 이 `+refs/heads/main:refs/remotes/origin/main`

@@ -55,7 +55,7 @@ reward:
   penalty_target_lost: -10.0
 
 wandb:
-  project: "drone-bombard-sac"
+  project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
   run_name: "dryrun-RTF2-2026-04-16"
   tags: ["dryrun", "rtf-comparison", "rtf2"]

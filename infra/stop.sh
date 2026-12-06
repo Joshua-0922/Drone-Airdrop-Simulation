@@ -10,7 +10,7 @@
 # 또는 SSH로:
 #   gcloud compute ssh g2-standard-16-nvidia-l4-dev \
 #     --zone=us-central1-a --project=charming-league-481306-d8 \
-#     -- 'bash /opt/drone-bombard/Drone-Bombard-Simulation/infra/stop.sh'
+#     -- 'bash /opt/drone-airdrop/Drone-Airdrop-Simulation/infra/stop.sh'
 
 PROJECT="charming-league-481306-d8"
 ZONE="us-central1-a"
@@ -30,13 +30,13 @@ log "메타데이터 설정 완료. Watchdog은 이 VM을 재시작하지 않습
 log "학습 프로세스에 SIGTERM 전송 (체크포인트 저장 중)..."
 gcloud compute ssh "$INSTANCE" --zone="$ZONE" --project="$PROJECT" \
   --command='
-    PID_FILE=/opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws/train_sac.pid
+    PID_FILE=/opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws/train_sac.pid
     # train_sac.pid는 컨테이너 volume mount 경로에 저장됨
-    if docker exec drone-bombard-harmonic test -f /workspace/ros2_ws/train_sac.pid 2>/dev/null; then
-      TRAIN_PID=$(docker exec drone-bombard-harmonic cat /workspace/ros2_ws/train_sac.pid 2>/dev/null)
+    if docker exec drone-airdrop-harmonic test -f /workspace/ros2_ws/train_sac.pid 2>/dev/null; then
+      TRAIN_PID=$(docker exec drone-airdrop-harmonic cat /workspace/ros2_ws/train_sac.pid 2>/dev/null)
       if [ -n "$TRAIN_PID" ]; then
         echo "학습 PID $TRAIN_PID 에 SIGTERM 전송..."
-        docker exec drone-bombard-harmonic kill -SIGTERM "$TRAIN_PID" 2>/dev/null
+        docker exec drone-airdrop-harmonic kill -SIGTERM "$TRAIN_PID" 2>/dev/null
         echo "체크포인트 저장 대기 중 (최대 15초)..."
         sleep 15
         echo "SIGTERM 완료"

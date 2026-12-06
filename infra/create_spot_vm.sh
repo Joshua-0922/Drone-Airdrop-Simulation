@@ -137,7 +137,7 @@ for zone in "${AVAILABLE_ZONES[@]}"; do
        --metadata-from-file="startup-script=${STARTUP_SCRIPT}" \
        --metadata="drone_training_active=false,watchdog_restart_count=0,last_watchdog_restart=0" \
        --scopes="https://www.googleapis.com/auth/cloud-platform" \
-       --tags="drone-bombard,ssh-allowed" \
+       --tags="drone-airdrop,ssh-allowed" \
        2>&1; then
     log "VM 생성 성공: $INSTANCE ($zone)"
     CREATED_ZONE="$zone"
@@ -184,4 +184,4 @@ log "==========================="
 echo ""
 log "다음 단계:"
 log "  gcloud compute ssh $INSTANCE --zone=$CREATED_ZONE --project=$PROJECT"
-log "  tail -f /var/log/drone-bombard-startup.log"
+log "  tail -f /var/log/drone-airdrop-startup.log"

@@ -21,26 +21,26 @@ type: research
 
 Gazebo/SAC 트랙은 `ros2_ws/src/rl_navigation/config/hyperparams_v13.yaml`처럼 **외부 YAML**을
 읽었다. Isaac 트랙은 그런 파일이 없다 — 모든 값이
-`isaac_lab/drone_bombard/drone_bombard_env.py` 상단의 `@configclass` 데이터클래스
-(`DroneBombardRewardCfg`, `DroneBombardTerminationCfg`, `DroneBombardActionCfg`,
-`DroneBombardResetCfg`, `DroneBombardVisionCfg`, `DroneBombardAssetCfg`,
-`DroneBombardDropCfg`, `DroneBombardControllerCfg`)에 **Python 기본값**으로 박혀 있다.
+`isaac_lab/drone_airdrop/drone_airdrop_env.py` 상단의 `@configclass` 데이터클래스
+(`DroneAirdropRewardCfg`, `DroneAirdropTerminationCfg`, `DroneAirdropActionCfg`,
+`DroneAirdropResetCfg`, `DroneAirdropVisionCfg`, `DroneAirdropAssetCfg`,
+`DroneAirdropDropCfg`, `DroneAirdropControllerCfg`)에 **Python 기본값**으로 박혀 있다.
 
 **바꾸는 방법 두 가지:**
-1. `drone_bombard_env.py`의 기본값을 직접 수정 (가장 흔한 방법 — git diff로 변경 이력이
+1. `drone_airdrop_env.py`의 기본값을 직접 수정 (가장 흔한 방법 — git diff로 변경 이력이
    남으므로 실험 재현에 유리).
-2. `train.py`가 `DroneBombardEnvCfg()`를 인스턴스화한 직후(§`main()` 상단)에 필드를
+2. `train.py`가 `DroneAirdropEnvCfg()`를 인스턴스화한 직후(§`main()` 상단)에 필드를
    덮어쓰는 코드를 추가 (`env_cfg.reward.w_dist = 3.0` 등). 여러 실험을 스크립트로
    스윕할 때 편리하지만, 코드에 없는 값이므로 **실험 노트에 반드시 기록**할 것
    ([[experiments/training_history]] 참조 — CLAUDE.md MANDATORY 로깅 규칙).
 
-값의 "근거"는 대부분 `drone_bombard_env.py` / `math_utils.py` 주석과
+값의 "근거"는 대부분 `drone_airdrop_env.py` / `math_utils.py` 주석과
 [[experiments/exp_012_isaac_migration_phase2]]의 parity 표에 있다 — v13/v15 Gazebo 상수를
 그대로 이식한 값이 대부분이므로, 왜 이 숫자인지 궁금하면 그 표부터 볼 것.
 
 ---
 
-## 1. 액션 / 속도 스케일 — `DroneBombardActionCfg`
+## 1. 액션 / 속도 스케일 — `DroneAirdropActionCfg`
 
 정책이 내는 액션은 항상 `[-1, 1]` — 실제 물리 단위로 바꾸는 배율이 여기 있다.
 "드론 속도를 얼마나 빠르게/느리게 허용할지"를 바꾸고 싶으면 이 표.
@@ -68,7 +68,7 @@ Gazebo/SAC 트랙은 `ros2_ws/src/rl_navigation/config/hyperparams_v13.yaml`처�
 
 ---
 
-## 2. 보상 함수 — `DroneBombardRewardCfg` (`math_utils.compute_reward`)
+## 2. 보상 함수 — `DroneAirdropRewardCfg` (`math_utils.compute_reward`)
 
 Gazebo 4-layer 보상([[research/reward_design]])과 동일 계열의 3-layer 구조
 (Layer 1 종단 페널티는 `_get_rewards`에서 `_done_flags` 기반으로 별도 가산).
@@ -96,7 +96,7 @@ $$R = \underbrace{-w_{time} - w_{\omega}\|\omega\|^2 - w_{\Delta a}\|\Delta a\|^
 (`w_vel`, `w_ang_vel`, `w_action_smooth`) → 그래도 부족하면 액션 스케일↓(§1) → 그래도
 구조적이면 이전 액션을 obs에 추가(코드 변경 필요, 현재 없음).
 
-### 종단(Layer 1) 페널티/보상 — 항상 `DroneBombardRewardCfg`에 같이 있음
+### 종단(Layer 1) 페널티/보상 — 항상 `DroneAirdropRewardCfg`에 같이 있음
 
 | 필드 | 기본값 | 발동 조건 (§4 termination과 연결) |
 |---|---|---|
@@ -120,7 +120,7 @@ $$R = \underbrace{-w_{time} - w_{\omega}\|\omega\|^2 - w_{\Delta a}\|\Delta a\|^
 
 ---
 
-## 3. 리셋 / 스폰 — `DroneBombardResetCfg` ("순항 고도"·"핸드오프 거리" 여기)
+## 3. 리셋 / 스폰 — `DroneAirdropResetCfg` ("순항 고도"·"핸드오프 거리" 여기)
 
 > **용어 주의:** Isaac 쪽엔 Gazebo의 스크립트 CRUISE 단계가 없다. "순항 고도"에 해당하는
 > 개념은 **에피소드 시작 시 스폰 고도**다 — 아래 `spawn_alt_range`.
@@ -145,7 +145,7 @@ $$R = \underbrace{-w_{time} - w_{\omega}\|\omega\|^2 - w_{\Delta a}\|\Delta a\|^
 
 ---
 
-## 4. 종단 조건 (guard) — `DroneBombardTerminationCfg`
+## 4. 종단 조건 (guard) — `DroneAirdropTerminationCfg`
 
 | 필드 | 기본값 | 의미 |
 |---|---|---|
@@ -172,13 +172,13 @@ Rule 10의 트랩이 재발한다.
 
 ## 5. 비전 / 컨트롤러 / 애셋 — 자주 안 건드리지만 알아둘 것
 
-- **`DroneBombardVisionCfg`**: `pixel_noise_std`(3.0px), `conf_lo/hi`(0.73/0.95), `dropout_prob`
+- **`DroneAirdropVisionCfg`**: `pixel_noise_std`(3.0px), `conf_lo/hi`(0.73/0.95), `dropout_prob`
   (0.05), `hold_frames`(10 @ 10Hz = 1s) — YOLO 캘리브레이션 값 이식. 실제 YOLO 대비
   재검정은 `yolo_eval.py --calibrate`로 (아직 L4 VM 미실행).
-- **`DroneBombardControllerCfg`**: PX4 게인 근사값 — **미검정**([[research/isaac_velocity_controller]]
+- **`DroneAirdropControllerCfg`**: PX4 게인 근사값 — **미검정**([[research/isaac_velocity_controller]]
   참조). 보상/커리큘럼 튜닝과 이 게인을 **동시에** 바꾸지 말 것 — 어느 쪽이 행동 변화를
   일으켰는지 구분 불가능해진다.
-- **`DroneBombardAssetCfg`**: 드론/페이로드 질량·관성(SDF 실측값) — 물리적 사실이므로
+- **`DroneAirdropAssetCfg`**: 드론/페이로드 질량·관성(SDF 실측값) — 물리적 사실이므로
   튜닝 대상 아님. 바꾸려면 반드시 `notes/`에 실측 근거를 남길 것.
 
 ---

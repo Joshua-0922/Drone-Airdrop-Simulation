@@ -1,4 +1,4 @@
-# isaac_lab/ — Isaac Lab port of the drone-bombard RL task
+# isaac_lab/ — Isaac Lab port of the drone-airdrop RL task
 
 Phase 2 of the Gazebo+PX4+ROS2 -> Isaac Lab migration (Phase 1 = the Docker
 image in `drone_drop_system/docker/`, Isaac Sim 5.1.0 + Isaac Lab v2.3.2 +
@@ -18,7 +18,7 @@ the rest of the PX4/ROS2/Gazebo workspace are still present in this branch
 checkout and is never touched by this migration). They stay until (1) the
 Isaac env passes its first L4 VM smoke test and (2) the PX4 velocity
 step-response capture session (needed to calibrate the controller in
-`drone_bombard_env.py`) has been run — deleting the Gazebo/PX4 stack first
+`drone_airdrop_env.py`) has been run — deleting the Gazebo/PX4 stack first
 would make that capture impossible to redo. See
 `notes/experiments/exp_012_isaac_migration_phase2.md` §8 for the tracked
 follow-up.
@@ -27,10 +27,10 @@ follow-up.
 
 ```
 isaac_lab/
-  drone_bombard/
+  drone_airdrop/
     math_utils.py         pure torch action/vision/ballistic/reward/guard
                            math — zero isaaclab dependency, unit-tested
-    drone_bombard_env.py  the env: DirectRLEnv wiring math_utils.py into
+    drone_airdrop_env.py  the env: DirectRLEnv wiring math_utils.py into
                            the isaaclab lifecycle (scene, actuation, obs,
                            dones, rewards, reset)
     mdp/domain_rand.py     Phase-2 domain-randomization stubs (identity in
@@ -72,41 +72,41 @@ To reproduce the headless verification anywhere with a working install:
 ## Running on the L4 Spot VM
 
 Code is mounted into the container (`infra/startup.sh` mounts this repo at
-`/workspace/drone-bombard`), not baked into the image — edit locally,
+`/workspace/drone-airdrop`), not baked into the image — edit locally,
 no rebuild needed to iterate.
 
 ```bash
 # 1. Cartpole smoke (infra gate, already wired into infra/startup.sh)
 #    Confirms the base Isaac Sim + Isaac Lab + rsl_rl install works before
-#    trusting any drone_bombard-specific failure signal.
+#    trusting any drone_airdrop-specific failure signal.
 
 # 2. env import + tiny smoke (2 iterations, 16 envs)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py \
-  --task Isaac-DroneBombard-Direct-v0 --headless --num_envs 16 --max_iterations 2
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
+  --task Isaac-DroneAirdrop-Direct-v0 --headless --num_envs 16 --max_iterations 2
 
 # 3. physics/actuation sanity
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/play.py --zero-actions --num_envs 4 --headless
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/play.py --zero-actions --num_envs 4 --headless
 #   -> hover alt drift must stay < 1m over 10s, no NaNs
 
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/play.py --scripted --num_envs 4 --headless
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/play.py --scripted --num_envs 4 --headless
 #   -> d_xy must fall monotonically toward the target
 
 # 4. velocity-controller calibration (see notes/research/isaac_velocity_controller.md)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/play.py --step-response \
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/play.py --step-response \
   --num_envs 4 --headless --out-csv /workspace/logs/isaac_lab/step_response.csv
 #   -> compare against recorded PX4 SITL traces (rise time/overshoot/settling/gain)
 
 # 5. throughput probe, then the real run (already the default startup.sh command)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py \
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
   --num_envs 2048 --max_iterations 20 --headless
 tmux new -s isaac_train \
-  './isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py --headless --num_envs 2048 --resume latest'
+  './isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py --headless --num_envs 2048 --resume latest'
 
-# 6. YOLO vision calibration / eval (num_envs<=8; needs drone_bombard_best.pt)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/yolo_eval.py --calibrate \
+# 6. YOLO vision calibration / eval (num_envs<=8; needs drone_airdrop_best.pt)
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/yolo_eval.py --calibrate \
   --num_envs 8 --headless --out-csv /workspace/logs/isaac_lab/yolo_calibration.csv
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/yolo_eval.py --eval \
-  --policy /workspace/logs/isaac_lab/drone_bombard/model_final.pt --num_envs 8 --headless
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/yolo_eval.py --eval \
+  --policy /workspace/logs/isaac_lab/drone_airdrop/model_final.pt --num_envs 8 --headless
 ```
 
 ## Task parity with Gazebo v13/v15 (summary — see the experiment note for the full table)
@@ -128,7 +128,7 @@ tmux new -s isaac_train \
   scripted CRUISE phase); vision is an analytic pinhole model in training
   (YOLO-calibrated) with a real-YOLO eval mode, instead of always running
   YOLOv8 inference in the loop.
-- **Phase-2 hooks, inert in Phase 1** (see `drone_bombard/math_utils.py`
+- **Phase-2 hooks, inert in Phase 1** (see `drone_airdrop/math_utils.py`
   docstrings): CCIP learned-residual slot (`ccip_residual`, `DropCfg.
   residual_enabled`), domain-randomization stubs (`mdp/domain_rand.py`).
   Phase 1 output is bit-identical to a hook-free implementation.
@@ -138,6 +138,6 @@ tmux new -s isaac_train \
 ```bash
 # no isaaclab required:
 pip install torch pytest   # or run inside any container with torch, e.g.
-                            # this repo's drone-bombard-harmonic Gazebo container
+                            # this repo's drone-airdrop-harmonic Gazebo container
 pytest isaac_lab/tests/test_math.py -v   # 29 tests, all passing as of Phase-2 delivery
 ```

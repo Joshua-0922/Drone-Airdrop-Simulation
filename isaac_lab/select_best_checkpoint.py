@@ -12,7 +12,7 @@ Loads the env ONCE and only reloads policy weights per checkpoint, so sweeping
 ~100 checkpoints costs one Isaac Sim boot, not one per file.
 
 Usage:
-  ./isaaclab.sh -p select_best_checkpoint.py --task Isaac-DroneBombard-V19-Direct-v0 \
+  ./isaaclab.sh -p select_best_checkpoint.py --task Isaac-DroneAirdrop-V19-Direct-v0 \
       --log_dir /workspace/.../<run> --num_envs 64 --episodes 200 --headless
 """
 import argparse
@@ -24,7 +24,7 @@ import shutil
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-V19-Direct-v0")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-V19-Direct-v0")
 parser.add_argument("--log_dir", type=str, required=True,
                     help="Directory containing model_*.pt checkpoints to sweep.")
 parser.add_argument("--num_envs", type=int, default=64)
@@ -45,7 +45,7 @@ import torch  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
 from rsl_rl.runners import OnPolicyRunner  # noqa: E402
-from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg  # noqa: E402
+from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg  # noqa: E402
 
 
 def _ckpt_iter(path):
@@ -95,7 +95,7 @@ def main():
     env = gym.make(args_cli.task, cfg=env_cfg)
     env = RslRlVecEnvWrapper(env)
 
-    agent_cfg = DroneBombardPPORunnerCfg()
+    agent_cfg = DroneAirdropPPORunnerCfg()
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
 
     print(f"[best] sweeping {len(ckpts)} checkpoints from {args_cli.log_dir}")

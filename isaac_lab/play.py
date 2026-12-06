@@ -1,4 +1,4 @@
-"""Play / sanity-check Isaac-DroneBombard-Direct-v0.
+"""Play / sanity-check Isaac-DroneAirdrop-Direct-v0.
 
 Modes:
   --policy CKPT     roll out a trained checkpoint, print per-episode
@@ -18,8 +18,8 @@ import argparse
 
 from isaaclab.app import AppLauncher
 
-parser = argparse.ArgumentParser(description="Play / sanity-check Isaac-DroneBombard-Direct-v0.")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Direct-v0")
+parser = argparse.ArgumentParser(description="Play / sanity-check Isaac-DroneAirdrop-Direct-v0.")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Direct-v0")
 parser.add_argument("--num_envs", type=int, default=4)
 parser.add_argument("--policy", type=str, default=None)
 parser.add_argument("--zero-actions", action="store_true")
@@ -55,7 +55,7 @@ import gymnasium as gym
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 from isaaclab_tasks.utils import parse_env_cfg
 
-import drone_bombard  # noqa: F401
+import drone_airdrop  # noqa: F401
 
 
 # Operating-point matrix — see the migration plan §7b. Each entry is a
@@ -248,9 +248,9 @@ def run_step_response(env, out_csv):
 
 def run_policy(env, policy_path, episodes=10):
     from rsl_rl.runners import OnPolicyRunner
-    from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg
+    from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg
 
-    agent_cfg = DroneBombardPPORunnerCfg()
+    agent_cfg = DroneAirdropPPORunnerCfg()
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(policy_path)
     policy = runner.get_inference_policy(device=env.unwrapped.device)

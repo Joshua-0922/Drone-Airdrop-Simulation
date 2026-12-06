@@ -1,4 +1,4 @@
-"""Train Isaac-DroneBombard-Direct-v0 with rsl_rl PPO — phased curriculum.
+"""Train Isaac-DroneAirdrop-Direct-v0 with rsl_rl PPO — phased curriculum.
 
 Mirrors Isaac Lab v2.3.2's stock rsl_rl train script API
 (RslRlVecEnvWrapper(clip_actions=...), OnPolicyRunner, single learn call)
@@ -38,15 +38,15 @@ from datetime import datetime
 
 from isaaclab.app import AppLauncher
 
-parser = argparse.ArgumentParser(description="Train Isaac-DroneBombard-Direct-v0 with rsl_rl PPO (phased).")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Direct-v0")
+parser = argparse.ArgumentParser(description="Train Isaac-DroneAirdrop-Direct-v0 with rsl_rl PPO (phased).")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Direct-v0")
 parser.add_argument("--num_envs", type=int, default=2048)
 parser.add_argument("--max_iterations", type=int, default=None)
 parser.add_argument("--seed", type=int, default=42)
 parser.add_argument("--resume", type=str, default=None, help="Path to a checkpoint (.pt) to warm-start/resume from.")
-parser.add_argument("--log_root", type=str, default="/workspace/logs/isaac_lab/drone_bombard")
+parser.add_argument("--log_root", type=str, default="/workspace/logs/isaac_lab/drone_airdrop")
 parser.add_argument("--run_name", type=str, default="")
-parser.add_argument("--wandb_project", type=str, default="drone-bombard-isaac")
+parser.add_argument("--wandb_project", type=str, default="drone-airdrop-isaac")
 parser.add_argument("--logger", type=str, default="wandb", choices=["wandb", "tensorboard"])
 # --- phased curriculum ---
 parser.add_argument("--phase", type=int, default=None, choices=[1, 2, 3],
@@ -69,43 +69,43 @@ parser.add_argument("--release_terminal", action="store_true",
 parser.add_argument("--v11_test", action="store_true",
                     help="Isaac-v11 relaxed test env: single integrated phase, fixed marker ahead in "
                          "the cruise direction, policy drop_signal + release envelope, nominal physics. "
-                         "Uses DroneBombardV11Cfg + Isaac-DroneBombard-V11-Direct-v0 (ignores --phase).")
+                         "Uses DroneAirdropV11Cfg + Isaac-DroneAirdrop-V11-Direct-v0 (ignores --phase).")
 parser.add_argument("--v12", action="store_true",
                     help="v11 first expansion: random marker inside a 5 m disk around the 20 m point "
-                         "(drone still cruises +X, steers to it). DroneBombardV12Cfg + "
-                         "Isaac-DroneBombard-V12-Direct-v0 (ignores --phase).")
+                         "(drone still cruises +X, steers to it). DroneAirdropV12Cfg + "
+                         "Isaac-DroneAirdrop-V12-Direct-v0 (ignores --phase).")
 parser.add_argument("--v13", action="store_true",
                     help="v12 + partial observability: blind +X cruise until within reveal_radius (7 m "
                          "horizontal) of the random marker; marker obs masked + per-step penalty until "
-                         "detected. DroneBombardV13Cfg + Isaac-DroneBombard-V13-Direct-v0 (ignores --phase).")
+                         "detected. DroneAirdropV13Cfg + Isaac-DroneAirdrop-V13-Direct-v0 (ignores --phase).")
 parser.add_argument("--v14", action="store_true",
                     help="v12 + domain randomization (wind/drag) + learned CCIP residual on action[5:7]. "
-                         "obs 27-D (wind/drag observable = Stage A). DroneBombardV14Cfg + "
-                         "Isaac-DroneBombard-V14-Direct-v0 (ignores --phase).")
+                         "obs 27-D (wind/drag observable = Stage A). DroneAirdropV14Cfg + "
+                         "Isaac-DroneAirdrop-V14-Direct-v0 (ignores --phase).")
 parser.add_argument("--v15", action="store_true",
                     help="v14 + the wind physically pushes the DRONE (airframe drag from the relative "
-                         "airflow), not just the payload ballistics. DroneBombardV15Cfg + "
-                         "Isaac-DroneBombard-V15-Direct-v0 (ignores --phase).")
+                         "airflow), not just the payload ballistics. DroneAirdropV15Cfg + "
+                         "Isaac-DroneAirdrop-V15-Direct-v0 (ignores --phase).")
 parser.add_argument("--v16", action="store_true",
                     help="v12 + a REAL physics payload that is carried, dropped, and LANDS; the episode "
                          "ends on the payload's actual landing and the reward is scored from it (not the "
-                         "analytic formula). DroneBombardV16Cfg + Isaac-DroneBombard-V16-Direct-v0.")
+                         "analytic formula). DroneAirdropV16Cfg + Isaac-DroneAirdrop-V16-Direct-v0.")
 parser.add_argument("--v17", action="store_true",
                     help="v13 + pixel-quantized vision: within the reveal radius the marker is snapped to "
                          "the centre of a pixel cell whose size grows with slant range (coarse far, fine "
-                         "near). DroneBombardV17Cfg + Isaac-DroneBombard-V17-Direct-v0.")
+                         "near). DroneAirdropV17Cfg + Isaac-DroneAirdrop-V17-Direct-v0.")
 parser.add_argument("--v18", action="store_true",
                     help="Staged integration #1: perception (v17: random+reveal+pixel) + physics (v14/v15: "
                          "DR+residual+airframe wind). obs 28-D, action 7-D, analytic drop. "
-                         "DroneBombardV18Cfg + Isaac-DroneBombard-V18-Direct-v0.")
+                         "DroneAirdropV18Cfg + Isaac-DroneAirdrop-V18-Direct-v0.")
 parser.add_argument("--v19", action="store_true",
                     help="Staged integration #3: v18 (perception+physics) + REAL physical payload drop "
                          "(v16). Land-terminal, reward from real landing. Warm-start from a v18 ckpt with "
-                         "--resume. DroneBombardV19Cfg + Isaac-DroneBombard-V19-Direct-v0.")
+                         "--resume. DroneAirdropV19Cfg + Isaac-DroneAirdrop-V19-Direct-v0.")
 parser.add_argument("--v20", action="store_true",
                     help="Pipeline re-establishment: BIT-IDENTICAL to v19 (v19_precise spec) but "
                          "retrained FROM SCRATCH in one monolithic run (no v18->v19 warm-start). "
-                         "Same 28-D obs / 7-D action. DroneBombardV20Cfg + Isaac-DroneBombard-V20-Direct-v0.")
+                         "Same 28-D obs / 7-D action. DroneAirdropV20Cfg + Isaac-DroneAirdrop-V20-Direct-v0.")
 parser.add_argument("--v18_hard", action="store_true",
                     help="Phase 2 for --v18: tighten the eased Phase-1 params back to the full target "
                          "(gate 1.0, residual_scale 3.0, wind_std 2.0, pixel_cell_k 0.15). Warm-start from "
@@ -201,14 +201,14 @@ from rsl_rl.runners import OnPolicyRunner  # noqa: E402
 
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
 
-import drone_bombard  # noqa: F401,E402 - registers the task
-from drone_bombard.drone_bombard_env import DroneBombardEnvCfg  # noqa: E402
-from drone_bombard.v11_env import (  # noqa: E402
-    DroneBombardV11Cfg, DroneBombardV12Cfg, DroneBombardV13Cfg, DroneBombardV14Cfg,
-    DroneBombardV15Cfg, DroneBombardV16Cfg, DroneBombardV17Cfg, DroneBombardV18Cfg,
-    DroneBombardV19Cfg, DroneBombardV20Cfg,
+import drone_airdrop  # noqa: F401,E402 - registers the task
+from drone_airdrop.drone_airdrop_env import DroneAirdropEnvCfg  # noqa: E402
+from drone_airdrop.v11_env import (  # noqa: E402
+    DroneAirdropV11Cfg, DroneAirdropV12Cfg, DroneAirdropV13Cfg, DroneAirdropV14Cfg,
+    DroneAirdropV15Cfg, DroneAirdropV16Cfg, DroneAirdropV17Cfg, DroneAirdropV18Cfg,
+    DroneAirdropV19Cfg, DroneAirdropV20Cfg,
 )
-from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg  # noqa: E402
+from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg  # noqa: E402
 
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
@@ -221,16 +221,16 @@ def main():
     task = args_cli.task
     if args_cli.v20:
         # pipeline re-establishment: v19 spec, retrained from scratch (monolithic).
-        task = "Isaac-DroneBombard-V20-Direct-v0"
-        env_cfg = DroneBombardV20Cfg()
+        task = "Isaac-DroneAirdrop-V20-Direct-v0"
+        env_cfg = DroneAirdropV20Cfg()
     elif args_cli.v19:
         # staged integration #3: perception + physics + physical drop.
-        task = "Isaac-DroneBombard-V19-Direct-v0"
-        env_cfg = DroneBombardV19Cfg()
+        task = "Isaac-DroneAirdrop-V19-Direct-v0"
+        env_cfg = DroneAirdropV19Cfg()
     elif args_cli.v18:
         # staged integration #1: perception + physics.
-        task = "Isaac-DroneBombard-V18-Direct-v0"
-        env_cfg = DroneBombardV18Cfg()
+        task = "Isaac-DroneAirdrop-V18-Direct-v0"
+        env_cfg = DroneAirdropV18Cfg()
         if args_cli.v18_hard:
             # Phase 2: restore the full-difficulty target (warm-start via --resume).
             env_cfg.release_radius = 1.0
@@ -239,40 +239,40 @@ def main():
             env_cfg.pixel_cell_k = 0.15
     elif args_cli.v17:
         # v13 + pixel-quantized vision.
-        task = "Isaac-DroneBombard-V17-Direct-v0"
-        env_cfg = DroneBombardV17Cfg()
+        task = "Isaac-DroneAirdrop-V17-Direct-v0"
+        env_cfg = DroneAirdropV17Cfg()
     elif args_cli.v16:
         # v12 + physical payload drop (land-terminal).
-        task = "Isaac-DroneBombard-V16-Direct-v0"
-        env_cfg = DroneBombardV16Cfg()
+        task = "Isaac-DroneAirdrop-V16-Direct-v0"
+        env_cfg = DroneAirdropV16Cfg()
     elif args_cli.v15:
         # v14 + wind physically acting on the airframe.
-        task = "Isaac-DroneBombard-V15-Direct-v0"
-        env_cfg = DroneBombardV15Cfg()
+        task = "Isaac-DroneAirdrop-V15-Direct-v0"
+        env_cfg = DroneAirdropV15Cfg()
         if args_cli.v14_no_residual:
             env_cfg.v14_residual = False
     elif args_cli.v14:
         # v12 + DR (wind/drag) + learned CCIP residual (action[5:7]).
-        task = "Isaac-DroneBombard-V14-Direct-v0"
-        env_cfg = DroneBombardV14Cfg()
+        task = "Isaac-DroneAirdrop-V14-Direct-v0"
+        env_cfg = DroneAirdropV14Cfg()
         if args_cli.v14_no_residual:
             # control group: same DR/obs/action, residual not applied
             env_cfg.v14_residual = False
     elif args_cli.v13:
         # v12 + partial observability (blind cruise, reveal within 7 m).
-        task = "Isaac-DroneBombard-V13-Direct-v0"
-        env_cfg = DroneBombardV13Cfg()
+        task = "Isaac-DroneAirdrop-V13-Direct-v0"
+        env_cfg = DroneAirdropV13Cfg()
     elif args_cli.v12:
         # v11 first expansion: random marker inside a disk (marker_random=True).
-        task = "Isaac-DroneBombard-V12-Direct-v0"
-        env_cfg = DroneBombardV12Cfg()
+        task = "Isaac-DroneAirdrop-V12-Direct-v0"
+        env_cfg = DroneAirdropV12Cfg()
     elif args_cli.v11_test:
         # Isaac-v11 relaxed test: separate env class + cfg, single integrated
         # phase (no --phase, no residual/DR/moving/vision — all kept inert).
-        task = "Isaac-DroneBombard-V11-Direct-v0"
-        env_cfg = DroneBombardV11Cfg()
+        task = "Isaac-DroneAirdrop-V11-Direct-v0"
+        env_cfg = DroneAirdropV11Cfg()
     else:
-        env_cfg = DroneBombardEnvCfg()
+        env_cfg = DroneAirdropEnvCfg()
         env_cfg.phase = phase  # env __init__ re-derives residual/DR/moving flags from this
         if args_cli.w_aim is not None:
             env_cfg.reward.w_aim = args_cli.w_aim
@@ -285,7 +285,7 @@ def main():
     env_cfg.seed = args_cli.seed
 
     # --- agent cfg ---
-    agent_cfg: DroneBombardPPORunnerCfg = DroneBombardPPORunnerCfg()
+    agent_cfg: DroneAirdropPPORunnerCfg = DroneAirdropPPORunnerCfg()
     agent_cfg.seed = args_cli.seed
     if args_cli.max_iterations is not None:
         agent_cfg.max_iterations = args_cli.max_iterations

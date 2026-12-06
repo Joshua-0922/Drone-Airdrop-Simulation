@@ -115,7 +115,7 @@ reward:
   truncation_penalty: -15.0
 
 wandb:
-  project: "drone-bombard-sac"
+  project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
   run_name: "v13_armdiag_dryrun"
   tags: ["sac", "spot-vm", "l4-gpu", "v13", "terminal-reward", "overshoot-disarm", "success-0.8m", "action-scale-down", "proximity-2m", "fresh-start", "cam-pitch-down", "sim-2x"]

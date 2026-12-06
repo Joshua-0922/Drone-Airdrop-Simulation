@@ -1,4 +1,4 @@
-# Drone Bombard — Isaac Lab (Isaac Sim) 구현
+# Drone Airdrop — Isaac Lab (Isaac Sim) 구현
 
 > **브랜치:** `feat/isaac-env-migration`. 이 브랜치는 기존 **Gazebo + PX4 + ROS2 + SAC**
 > 파이프라인을 **NVIDIA Isaac Sim 5.1.0 + Isaac Lab v2.3.2 + rsl_rl PPO**로 이전(migration)한
@@ -46,12 +46,12 @@
 
 ```
 isaac_lab/
-├── drone_bombard/
-│   ├── __init__.py            gym.register("Isaac-DroneBombard-Direct-v0")
+├── drone_airdrop/
+│   ├── __init__.py            gym.register("Isaac-DroneAirdrop-Direct-v0")
 │   ├── math_utils.py          순수 torch — action rate-limit/LPF, pinhole 투영, hold-buffer,
 │   │                          ballistic/CCIP, 3-layer reward, overshoot/stagnation guard.
 │   │                          isaaclab 무의존 → GPU/Isaac 없이도 유닛테스트 가능.
-│   ├── drone_bombard_env.py   DirectRLEnv — 위 순수 math를 isaaclab lifecycle(씬·액추에이션·
+│   ├── drone_airdrop_env.py   DirectRLEnv — 위 순수 math를 isaaclab lifecycle(씬·액추에이션·
 │   │                          관측·종료·보상·리셋)에 연결. 캐스케이드 속도 컨트롤러 + 마커.
 │   ├── mdp/domain_rand.py     Phase-2 도메인 랜덤화 스텁 (Phase 1은 항등)
 │   └── agents/rsl_rl_ppo_cfg.py   PPO 하이퍼파라미터
@@ -103,19 +103,19 @@ rate_err)`로 관성을 곱해야 한다(Isaac은 직접 토크 → 관성 미�
 ## 5. 컨테이너 시작 및 진입 방법
 
 > **⚠️ 이 브랜치의 코드는 별도 git worktree에 있다.** `feat/isaac-env-migration`은
-> `/opt/drone-bombard/isaac-worktree`에 **별도 worktree**로 체크아웃되어 있다
-> (`git worktree add /opt/drone-bombard/isaac-worktree feat/isaac-env-migration`로 생성 —
-> `notes/daily/daily_2026-07-03.md` 참조). `/opt/drone-bombard/Drone-Bombard-Simulation`은
+> `/opt/drone-airdrop/isaac-worktree`에 **별도 worktree**로 체크아웃되어 있다
+> (`git worktree add /opt/drone-airdrop/isaac-worktree feat/isaac-env-migration`로 생성 —
+> `notes/daily/daily_2026-07-03.md` 참조). `/opt/drone-airdrop/Drone-Airdrop-Simulation`은
 > **다른 worktree**(`jekyun` 브랜치, 라이브 SAC 학습 중)이며 **`isaac_lab/` 코드가 없다**.
-> 로컬(dev VM)에서 컨테이너를 띄울 때는 반드시 `/opt/drone-bombard/isaac-worktree`를
-> 마운트해야 한다 — `Drone-Bombard-Simulation`을 마운트하면 컨테이너 안에
+> 로컬(dev VM)에서 컨테이너를 띄울 때는 반드시 `/opt/drone-airdrop/isaac-worktree`를
+> 마운트해야 한다 — `Drone-Airdrop-Simulation`을 마운트하면 컨테이너 안에
 > `isaac_lab/`이 아예 보이지 않는다.
 
 ### 가장 빠른 방법 — 이미 떠 있는 컨테이너 재사용 (이 dev VM, 권장)
 
-> **⚠️ `drone-bombard-isaac:latest`는 어디에도 존재하지 않는다** (로컬에도, GCP Artifact
+> **⚠️ `drone-airdrop-isaac:latest`는 어디에도 존재하지 않는다** (로컬에도, GCP Artifact
 > Registry `isaac-lab` 저장소에도 — pull 대상이 아예 없다). 아래 "컨테이너 빌드" 절의
-> `docker build -t drone-bombard-isaac:latest .`로 **직접 빌드**하거나, 이 dev VM에서는
+> `docker build -t drone-airdrop-isaac:latest .`로 **직접 빌드**하거나, 이 dev VM에서는
 > 보통 아래처럼 **이미 실행 중인 컨테이너를 재사용**하면 된다(빌드 20–30분 불필요).
 
 ```bash
@@ -123,7 +123,7 @@ rate_err)`로 관성을 곱해야 한다(Isaac은 직접 토크 → 관성 미�
 docker ps --filter ancestor=isaac-lab-local:580
 
 # 2. 있으면 exec로 바로 진입 — docker run 불필요
-docker exec -it -w /workspace/drone-bombard isaac-verify bash
+docker exec -it -w /workspace/drone-airdrop isaac-verify bash
 ```
 
 **주의 (non-root exec):** `isaac-verify`는 기본적으로 root가 아닌 `isaac-sim`(uid 1234)
@@ -142,7 +142,7 @@ docker exec -u root isaac-verify chown -R isaac-sim:isaac-sim \
 `simulation_app.close()`가 프로세스를 하드 종료하는 것으로 보여, unbuffered가 아니면 마지막
 `print()`(PASS/FAIL 결과 줄 포함)가 버퍼에 남은 채 유실될 수 있다:
 ```bash
-docker exec -e PYTHONUNBUFFERED=1 -w /workspace/drone-bombard isaac-verify \
+docker exec -e PYTHONUNBUFFERED=1 -w /workspace/drone-airdrop isaac-verify \
   bash -lc '/workspace/isaaclab/isaaclab.sh -p isaac_lab/play.py --zero-actions --headless'
 ```
 
@@ -154,13 +154,13 @@ docker exec -e PYTHONUNBUFFERED=1 -w /workspace/drone-bombard isaac-verify \
 # Dockerfile을 사용해 Isaac Sim 5.1.0 + Isaac Lab v2.3.2 + rsl_rl 이미지 빌드
 # (첫 빌드 시 ~20–30분 소요). GCP Artifact Registry에는 이 이미지가 push된 적이
 # 없으므로 pull로 대체할 수 없다 — 반드시 로컬 빌드가 필요하다.
-cd /opt/drone-bombard/isaac-worktree/drone_drop_system/docker
-docker build -t drone-bombard-isaac:latest .
+cd /opt/drone-airdrop/isaac-worktree/drone_drop_system/docker
+docker build -t drone-airdrop-isaac:latest .
 ```
 
 ### 컨테이너 진입 (대화형 bash) — 이 dev VM
 
-**`isaac-worktree`를 마운트한다 (`Drone-Bombard-Simulation`이 아님).** GPU
+**`isaac-worktree`를 마운트한다 (`Drone-Airdrop-Simulation`이 아님).** GPU
 셰이더/컴파일 캐시를 호스트에 마운트해두면 재시작 시 Isaac Sim 첫 구동이 훨씬 빨라진다
 (`isaac-verify`가 쓰는 방식):
 ```bash
@@ -169,29 +169,29 @@ docker run -it --rm \
   --runtime=nvidia \
   -e ACCEPT_EULA=Y \
   -e PRIVACY_CONSENT=Y \
-  -v /opt/drone-bombard/isaac-worktree:/workspace/drone-bombard \
-  -v /opt/drone-bombard/isaacsim-cache/kit:/isaac-sim/kit/cache \
-  -v /opt/drone-bombard/isaacsim-cache/ov:/root/.cache/ov \
-  -v /opt/drone-bombard/isaacsim-cache/glcache:/root/.cache/nvidia/GLCache \
-  -v /opt/drone-bombard/isaacsim-cache/computecache:/root/.nv/ComputeCache \
-  drone-bombard-isaac:latest \
+  -v /opt/drone-airdrop/isaac-worktree:/workspace/drone-airdrop \
+  -v /opt/drone-airdrop/isaacsim-cache/kit:/isaac-sim/kit/cache \
+  -v /opt/drone-airdrop/isaacsim-cache/ov:/root/.cache/ov \
+  -v /opt/drone-airdrop/isaacsim-cache/glcache:/root/.cache/nvidia/GLCache \
+  -v /opt/drone-airdrop/isaacsim-cache/computecache:/root/.nv/ComputeCache \
+  drone-airdrop-isaac:latest \
   bash
 
 # 컨테이너 내부:
-cd /workspace/drone-bombard
+cd /workspace/drone-airdrop
 ```
 
 ### 컨테이너 진입 — GCP L4 Spot VM (원격 학습 서버)
 
 L4 Spot VM은 **이 dev VM과 별개의 머신**이며, `infra/startup.sh`가 그 VM 위에서
-저장소를 `/opt/drone-bombard/Drone-Bombard-Simulation`(그 VM 기준 단일 체크아웃 경로,
-worktree 분리 없음)으로 마운트한다. 즉 위 dev VM 표의 `Drone-Bombard-Simulation` 문제는
+저장소를 `/opt/drone-airdrop/Drone-Airdrop-Simulation`(그 VM 기준 단일 체크아웃 경로,
+worktree 분리 없음)으로 마운트한다. 즉 위 dev VM 표의 `Drone-Airdrop-Simulation` 문제는
 **dev VM에서 마운트를 혼동할 때만** 발생하며, L4 VM의 `startup.sh` 자체는 정상 동작한다
 (`infra/startup.sh` 참조). L4 VM은 `infra/deploy.sh`로 기동되며 컨테이너 진입은 자동
 (startup script)이므로 수동 `docker run`이 보통 불필요하다 — 디버깅 시:
 ```bash
 # L4 VM에 SSH 접속 후
-docker exec -it drone-bombard-isaac bash
+docker exec -it drone-airdrop-isaac bash
 ```
 
 ### Isaac Sim GUI 열기
@@ -224,12 +224,12 @@ docker run -it --rm \
   -e ACCEPT_EULA=Y \
   -e PRIVACY_CONSENT=Y \
   -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-  -v /opt/drone-bombard/isaac-worktree:/workspace/drone-bombard \
-  drone-bombard-isaac:latest \
+  -v /opt/drone-airdrop/isaac-worktree:/workspace/drone-airdrop \
+  drone-airdrop-isaac:latest \
   bash
 
 # 컨테이너 내부:
-cd /workspace/drone-bombard
+cd /workspace/drone-airdrop
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/play.py --zero-actions
 ```
 
@@ -265,7 +265,7 @@ pytest isaac_lab/tests/test_math.py -v          # 30/30
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/verify_one_episode.py --headless --enable_cameras --num_steps 300
 
 # 2. PPO 학습 (헤드리스, wandb)
-/workspace/isaaclab/isaaclab.sh -p isaac_lab/train.py --task Isaac-DroneBombard-Direct-v0 \
+/workspace/isaaclab/isaaclab.sh -p isaac_lab/train.py --task Isaac-DroneAirdrop-Direct-v0 \
     --headless --num_envs 2048
 #   dry-run: --num_envs 256 --max_iterations 20 --run_name dryrun_256
 
@@ -293,7 +293,7 @@ pytest isaac_lab/tests/test_math.py -v          # 30/30
 - **무학습 1-에피소드:** `VERIFY: PASS` — env 구성·USD 씬·질량 오버라이드·reset(obs (1,14))·
   148스텝 안정 호버·NaN 0·stagnation guard 정상.
 - **PPO 학습 dry-run(256 envs, 20 iters):** 정상 학습 — reward **−75 → +29**, ep_len **2 → ~100**,
-  `d_xy_min 0.747`(일부 드론이 이미 0.8 m 성공반경 도달). wandb 프로젝트 `drone-bombard-isaac`.
+  `d_xy_min 0.747`(일부 드론이 이미 0.8 m 성공반경 도달). wandb 프로젝트 `drone-airdrop-isaac`.
 - **RTX 영상 녹화:** driver 580 업그레이드 후 드론+페이로드+타겟 1-에피소드 녹화(§5-3).
 
 상세: `notes/experiments/exp_012_isaac_migration_phase2.md`,
@@ -310,7 +310,7 @@ pytest isaac_lab/tests/test_math.py -v          # 30/30
 | 컨테이너 빌드 실패 (`pip install` 에러) | 네트워크 타임아웃 또는 PyPI 미러 문제 | 빌드 재시도 또는 `--build-arg REGISTRY=...` 사용 |
 | `rtx driver verification failed` (GUI 실행 시) | GPU 드라이버 < 580.65.06 | 드라이버 업그레이드 필수 (headless 모드 사용 권장) |
 | `DISPLAY not set` (X11 포워딩) | SSH 연결에서 `-X` 플래그 미사용 | `ssh -X user@host` 재연결 |
-| 컨테이너 내부 `/workspace` 폴더 비어있음 | 볼륨 마운트 경로 오류 | `-v` 플래그 경로 확인: `docker run ... -v /정확한/경로:/workspace/drone-bombard ...` |
+| 컨테이너 내부 `/workspace` 폴더 비어있음 | 볼륨 마운트 경로 오류 | `-v` 플래그 경로 확인: `docker run ... -v /정확한/경로:/workspace/drone-airdrop ...` |
 
 ---
 
@@ -334,18 +334,18 @@ pytest isaac_lab/tests/test_math.py -v          # 30/30
 ```bash
 # 1. 컨테이너가 이미 떠 있는지 먼저 확인 — 있으면 바로 exec (§5 "가장 빠른 방법" 참조)
 docker ps --filter ancestor=isaac-lab-local:580
-docker exec -it -w /workspace/drone-bombard isaac-verify bash
+docker exec -it -w /workspace/drone-airdrop isaac-verify bash
 
 # 없으면 이미지 빌드(20-30분, pull 불가 — §5 참조) 후 컨테이너 진입
-cd /opt/drone-bombard/isaac-worktree/drone_drop_system/docker
-docker build -t drone-bombard-isaac:latest .
+cd /opt/drone-airdrop/isaac-worktree/drone_drop_system/docker
+docker build -t drone-airdrop-isaac:latest .
 docker run -it --rm --gpus all --runtime=nvidia \
   -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y \
-  -v /opt/drone-bombard/isaac-worktree:/workspace/drone-bombard \
-  drone-bombard-isaac:latest bash
+  -v /opt/drone-airdrop/isaac-worktree:/workspace/drone-airdrop \
+  drone-airdrop-isaac:latest bash
 
 # 2. 학습 시작 (컨테이너 내부)
-cd /workspace/drone-bombard
+cd /workspace/drone-airdrop
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/train.py --headless --num_envs 256 --max_iterations 20
 ```
 
@@ -354,7 +354,7 @@ cd /workspace/drone-bombard
 ```bash
 # 이어학습(옵티마이저까지) — precise 예시
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/train.py \
-  --task Isaac-DroneBombard-V19-Direct-v0 \
+  --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --resume ./checkpoints/v19/precise/model_final.pt
 ```
 
@@ -366,6 +366,6 @@ cd /workspace/drone-bombard
 
 # 학습된 정책을 검토용 GUI로 재생 (비컨/마커 + 체이스 카메라)
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/play.py \
-  --task Isaac-DroneBombard-V19-Direct-v0 \
+  --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --policy ./checkpoints/v19/precise/model_best.pt --show
 # 버전별 --task 매핑·화면 보는 법(X11/WebRTC/영상): REVIEW_GUI.md 참조

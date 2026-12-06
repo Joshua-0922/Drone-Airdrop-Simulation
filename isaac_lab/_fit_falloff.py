@@ -1,5 +1,5 @@
 """_fit_falloff.py — summarize yolo_eval.py --calibrate output per range bin
-and fit the slant-range falloff parameters for DroneBombardVisionCfg.
+and fit the slant-range falloff parameters for DroneAirdropVisionCfg.
 
 Usage: /isaac-sim/python.sh _fit_falloff.py <calibration.csv>
 Prints the per-bin table (detect rate, conf stats, pixel error) and a

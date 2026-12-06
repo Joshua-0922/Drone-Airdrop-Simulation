@@ -84,7 +84,7 @@
     PX4 드론의 움직임을 pre-spawn 드론에 동기화.
 
   구현:
-    - world SDF: x500_bombard (payload 포함) pre-spawn
+    - world SDF: x500_airdrop (payload 포함) pre-spawn
     - PX4: 별도 x500 (payload 없음) spawn
     - 매 step PX4 드론의 pose를 읽어 pre-spawn 드론에 set_pose
     - drop 시 pre-spawn 드론의 DetachableJoint에 명령
@@ -198,7 +198,7 @@
 파일: /opt/PX4-Autopilot/src/modules/simulation/gz_bridge/GZBridge.cpp
 
 PX4_SIM_MODEL 경로 (-m 옵션):
-  model_sim = "gz_x500_bombard"
+  model_sim = "gz_x500_airdrop"
   → init()에서 EntityFactory service call로 모델 spawn
   → req.set_name(_model_name) — 모델 이름 덮어씀
   → req.set_sdf_filename(model_sim + "/model.sdf")

@@ -1,6 +1,6 @@
 #!/bin/bash
 # YOLO 학습 모니터링 스크립트
-CSV="/workspace/ros2_ws/yolo_workspace/runs/train/drone_bombard_train2/results.csv"
+CSV="/workspace/ros2_ws/yolo_workspace/runs/train/drone_airdrop_train2/results.csv"
 
 while true; do
     clear

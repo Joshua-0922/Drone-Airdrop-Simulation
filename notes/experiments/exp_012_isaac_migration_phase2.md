@@ -19,7 +19,7 @@ wandb_run: N/A (not yet run — L4 driver required, not built)
 
 ## 1. 작업 환경
 
-- **워크트리 분리:** `git worktree add /opt/drone-bombard/isaac-worktree feat/isaac-env-migration` +
+- **워크트리 분리:** `git worktree add /opt/drone-airdrop/isaac-worktree feat/isaac-env-migration` +
   `git merge jekyun` (merge commit `940c88b`). 이유: v15 SAC 학습이 `jekyun` 체크아웃에서
   tmux `rl_train`로 라이브 진행 중이라 브랜치 전환 불가.
   - 충돌 2건: `notes/00_index.md`(현재 상태 섹션 — 병행 트랙으로 병합), `notes/daily/daily_2026-05-30.md`
@@ -32,10 +32,10 @@ wandb_run: N/A (not yet run — L4 driver required, not built)
 
 ```
 isaac_lab/
-  drone_bombard/
+  drone_airdrop/
     math_utils.py          순수 torch (action rate-limit/LPF, pinhole 투영, hold-buffer,
                             ballistic/CCIP, reward, overshoot/stagnation guard) — isaaclab 무의존
-    drone_bombard_env.py    DirectRLEnv: math_utils를 isaaclab lifecycle에 연결
+    drone_airdrop_env.py    DirectRLEnv: math_utils를 isaaclab lifecycle에 연결
     mdp/domain_rand.py      Phase-2 DR stub (Phase 1은 항등)
     agents/rsl_rl_ppo_cfg.py
   train.py / play.py / yolo_eval.py / tests/test_math.py
@@ -47,7 +47,7 @@ isaac_lab/
 
 ## 3. Parity 표 — v13/v15(Gazebo) → Isaac 값 (모두 동일, 상수 그대로 이식)
 
-| 항목 | Gazebo (`hyperparams_v13.yaml` / `drone_drop_env.py`) | Isaac (`DroneBombard*Cfg`) |
+| 항목 | Gazebo (`hyperparams_v13.yaml` / `drone_drop_env.py`) | Isaac (`DroneAirdrop*Cfg`) |
 |---|---|---|
 | pos/vel/ang_vel scale | 50 / 15 / π | 동일 |
 | action scale (vx,vy,vz,yaw) | 4.0 / 3.0 / 3.0 / 1.0 | 동일 |
@@ -95,8 +95,8 @@ isaac_lab/
 ## 6. 검증
 
 - `python3 -m py_compile` 전체 통과 (11개 파일).
-- `pytest isaac_lab/tests/test_math.py` — **29→30/30 통과(배치 ballistic 회귀 추가)** (drone-bombard-harmonic 컨테이너,
-  torch 2.4.1, isaaclab 미설치 상태로 실행 — 파일 경로 직접 로드로 `drone_bombard/__init__.py`의
+- `pytest isaac_lab/tests/test_math.py` — **29→30/30 통과(배치 ballistic 회귀 추가)** (drone-airdrop-harmonic 컨테이너,
+  torch 2.4.1, isaaclab 미설치 상태로 실행 — 파일 경로 직접 로드로 `drone_airdrop/__init__.py`의
   isaaclab import 체인 우회). 커버리지: rate-limit, LPF(이산 스텝응답 y_k=1-0.6^k, 정책스텝
   경계 연속성, per-env 리셋 격리+snap), pinhole 투영(축 부호, 가시성), hold-buffer 카운트다운,
   ballistic/CCIP 훅 항등성, overshoot/stagnation guard, reward 공식 7개 격리 시나리오.
@@ -105,7 +105,7 @@ isaac_lab/
 ### 6b. 실제 실행 검증 (2026-07-03, 이 dev 박스에서 라이브) — **VERIFY: PASS**
 
 dev 박스(driver 535)에 `isaac-sim:5.1.0` 이미지를 pull하고 컨테이너에서 Isaac Lab v2.3.2
-+ rsl_rl 설치 후 `verify_one_episode.py`(신규 무학습 하네스)로 `Isaac-DroneBombard-Direct-v0`
++ rsl_rl 설치 후 `verify_one_episode.py`(신규 무학습 하네스)로 `Isaac-DroneAirdrop-Direct-v0`
 **1 에피소드 실제 실행**. 결과: env 등록·USD 씬 구성(Crazyflie 드론+ground+light)·질량
 오버라이드(2.173kg)·reset(obs (1,14))·**148스텝 안정 호버**(고도 9.5m 유지, 중력보상, 초기
 속도 감쇠)·obs/reward/termination 전부 유한(NaN 0)·**stagnation guard 정상 발동**(zero-action
@@ -123,7 +123,7 @@ dev 박스(driver 535)에 `isaac-sim:5.1.0` 이미지를 pull하고 컨테이너
    (torque 10.28→0.05 N·m). → [[research/isaac_velocity_controller]]에 반영.
 4. reset에 `self._robot.reset()` + 로터 조인트 상태 리셋 누락, `env_ids=None`(전체 리셋) 미처리.
 5. 적용 wrench에 `nan_to_num` 가드(과도 컨트롤러 상태가 sim 전체를 NaN화 못 하게).
-+ gym `entry_point` 문자열 `isaac_lab.drone_bombard...` → `drone_bombard...`(스크립트의 sys.path 정합).
++ gym `entry_point` 문자열 `isaac_lab.drone_airdrop...` → `drone_airdrop...`(스크립트의 sys.path 정합).
 
 **부수: 이미지 자체 버그 2종**(우리 코드 아님, Dockerfile에 수정 반영): (a) 번들 python
 아카이브 전반의 dangling `packaging/_structures.py` 심링크가 pip/torch/isaac import를 깨뜨림,
@@ -152,7 +152,7 @@ d_xy_min=0.747`(< success_radius 0.8 → **일부 드론이 이미 타겟 도달
 `rew_dist=+10.9`/`rew_proximity=+4.6`/`rew_ctrl=−19.2`(v13/v15 보상 설계대로 작동). 커스텀
 parity 메트릭(종료 원인별·reward 분해·drop_impact_error·d_xy_min) 전부 wandb 로깅 확인.
 처리량 ~2000 steps/s(공유 L4), exit 0, `model_final.pt` 저장, 연구 스택 무손상.
-wandb: `drone-bombard-isaac/runs/fa4q6ebq`(첫 시도, 아래 버그로 중단) → 재실행 성공 run.
+wandb: `drone-airdrop-isaac/runs/fa4q6ebq`(첫 시도, 아래 버그로 중단) → 재실행 성공 run.
 
 **dry-run이 잡은 버그**: `math_utils.ballistic_impact`에서 `(vel_xy+wind_xy)*(t_fall+
 release_delay)`가 `[N,2]*[N]`을 곱해 PyTorch가 2-vs-N으로 브로드캐스트 시도 → N∉{1,2}에서
@@ -189,8 +189,8 @@ rate_err` 안정. 수정 후 ‖ω‖≈0.08, 안정 비행 + SUCCESS. (x500 회
 ### 6c. 로컬 순수-math 검증
 
 - `python3 -m py_compile` 전체 통과.
-- `pytest isaac_lab/tests/test_math.py` — **29→30/30 통과(배치 ballistic 회귀 추가)** (drone-bombard-harmonic 컨테이너,
-  torch 2.4.1, isaaclab 미설치 상태로 실행 — 파일 경로 직접 로드로 `drone_bombard/__init__.py`의
+- `pytest isaac_lab/tests/test_math.py` — **29→30/30 통과(배치 ballistic 회귀 추가)** (drone-airdrop-harmonic 컨테이너,
+  torch 2.4.1, isaaclab 미설치 상태로 실행 — 파일 경로 직접 로드로 `drone_airdrop/__init__.py`의
   isaaclab import 체인 우회). 커버리지: rate-limit, LPF(이산 스텝응답 y_k=1-0.6^k, 정책스텝
   경계 연속성, per-env 리셋 격리+snap), pinhole 투영(축 부호, 가시성), hold-buffer 카운트다운,
   ballistic/CCIP 훅 항등성, overshoot/stagnation guard, reward 공식 7개 격리 시나리오.

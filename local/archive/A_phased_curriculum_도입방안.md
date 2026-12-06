@@ -233,7 +233,7 @@ Phase 3: auto_drop_threshold = 2.0   (200k step, 본래 목표)
 ```bash
 # Phase N 시작 전
 # 1. 이전 phase 의 final 모델을 archive 로 (예: phase 1 → 2 전환)
-docker exec drone-bombard-harmonic bash -c "\
+docker exec drone-airdrop-harmonic bash -c "\
   ARCHIVE=/workspace/ros2_ws/rl_checkpoints/archive/junsang_v4_phase1_threshold10_<date> && \
   mkdir -p \$ARCHIVE && \
   cd /workspace/ros2_ws/rl_checkpoints && \
@@ -241,12 +241,12 @@ docker exec drone-bombard-harmonic bash -c "\
 
 # 2. yaml 수정 (auto_drop_threshold + learning_starts + run_name)
 sed -i 's/auto_drop_threshold: 10.0/auto_drop_threshold: 5.0/' \
-  /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
+  /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/config/hyperparams.yaml
 sed -i 's/learning_starts: 1000/learning_starts: 500/' ...
 sed -i 's/run_name: "junsang_v4"/run_name: "junsang_v4_phase2"/' ...
 
 # 3. install 미러
-docker cp .../hyperparams.yaml drone-bombard-harmonic:/workspace/ros2_ws/install/.../config/hyperparams.yaml
+docker cp .../hyperparams.yaml drone-airdrop-harmonic:/workspace/ros2_ws/install/.../config/hyperparams.yaml
 
 # 4. fresh buffer + resume model (SB3 자동 — buffer 새로 시작)
 ros2 run rl_navigation train_sac \
@@ -327,7 +327,7 @@ rl_checkpoints/archive/
 
 ## 7. 모니터링 (각 phase 진행 중)
 
-WandB 대시보드: https://wandb.ai/nayoonho0922-seoul-national-university/drone-bombard-sac
+WandB 대시보드: https://wandb.ai/nayoonho0922-seoul-national-university/drone-airdrop-sac
 
 **[2026-05-23 갱신]** junsang_v4 의 신규 metric 6 종 포함:
 
@@ -362,11 +362,11 @@ WandB 대시보드: https://wandb.ai/nayoonho0922-seoul-national-university/dron
 ## 9. 관련 문서 / 메모리
 
 - `~/Downloads/N1_drop_sparse_AB방안.md` — A vs B 의 원래 trade-off 분석 (상위 문서)
-- `~/local_dronebombard_simulation/meeting_notes/meeting_notes_2026-05-22.txt` — N1=B v2 결정 및 200k 학습 시작 기록
-- `~/local_dronebombard_simulation/meeting_notes/meeting_notes_2026-05-23.txt` — 200k v2 실패 + branch 교체 + Tier 1 (P1-P11) 적용 + junsang_v4 진입 (이 문서는 5/22 v2 시점 작성 — 현재 시점 Tier 1 의 curriculum 처방으로 일부 변경됨)
+- `~/local_droneairdrop_simulation/meeting_notes/meeting_notes_2026-05-22.txt` — N1=B v2 결정 및 200k 학습 시작 기록
+- `~/local_droneairdrop_simulation/meeting_notes/meeting_notes_2026-05-23.txt` — 200k v2 실패 + branch 교체 + Tier 1 (P1-P11) 적용 + junsang_v4 진입 (이 문서는 5/22 v2 시점 작성 — 현재 시점 Tier 1 의 curriculum 처방으로 일부 변경됨)
 - `~/.claude/projects/-home-juns/memory/project_junsang_v4_setup_2026-05-23.md` — 현재 학습 상태 메모리 (CURRENT)
 - `~/.claude/projects/-home-juns/memory/feedback_train_sac_graceful_kill.md` — 학습 중단 시 SIGINT 사용 (phase 전환 시 사용됨)
-- `Drone-Bombard-Simulation/CLAUDE.md` — RL 규칙. A 는 *보상* 변경이 아니라 *환경* 변경이라 fresh start 강제 아님, 단 buffer reset 권장.
+- `Drone-Airdrop-Simulation/CLAUDE.md` — RL 규칙. A 는 *보상* 변경이 아니라 *환경* 변경이라 fresh start 강제 아님, 단 buffer reset 권장.
 
 ---
 
@@ -390,8 +390,8 @@ WandB 대시보드: https://wandb.ai/nayoonho0922-seoul-national-university/dron
        — yaml: cp src/.../config/hyperparams.yaml → install/.../config/hyperparams.yaml
        — drone_drop_env.py 변경 있으면 동일
        — **train_sac.py 도 미러** (entry #13 의 callback overhaul 적용 시점):
-         docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
-           drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
+         docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
+           drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
 [ ] 6. host shell 사전 정리 (이전 sim process kill, /tmp 정리)
        guides/drone_sim_tmux_training_guide.txt §2 참조
 [ ] 7. tmux + WANDB_MODE 결정 (online vs offline)

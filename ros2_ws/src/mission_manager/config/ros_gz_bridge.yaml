@@ -32,10 +32,10 @@
 
 # ------------------------------------------------------------------
 # Payload drop command
-# DetachableJoint plugin listens on /x500_bombard/drop (gz.msgs.Empty)
+# DetachableJoint plugin listens on /x500_airdrop/drop (gz.msgs.Empty)
 # ------------------------------------------------------------------
 - ros_topic_name: "/payload/drop_cmd"
-  gz_topic_name: "/x500_bombard/drop"
+  gz_topic_name: "/x500_airdrop/drop"
   ros_type_name: "std_msgs/msg/Empty"
   gz_type_name: "gz.msgs.Empty"
   direction: ROS_TO_GZ
@@ -44,26 +44,26 @@
 # Camera and IMU bridges: re-enabled for vision-guided missions
 # ------------------------------------------------------------------
 - ros_topic_name: "/camera/rgb/image_raw"
-  gz_topic_name: "/x500_bombard/down_camera/image_raw"
+  gz_topic_name: "/x500_airdrop/down_camera/image_raw"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
 
 - ros_topic_name: "/camera/rgb/camera_info"
-  gz_topic_name: "/x500_bombard/down_camera/camera_info"
+  gz_topic_name: "/x500_airdrop/down_camera/camera_info"
   ros_type_name: "sensor_msgs/msg/CameraInfo"
   gz_type_name: "gz.msgs.CameraInfo"
   direction: GZ_TO_ROS
 
 # Depth bridge (if depth sensor is available in model)
 - ros_topic_name: "/camera/depth/image_raw"
-  gz_topic_name: "/x500_bombard/down_camera/depth/image_raw"
+  gz_topic_name: "/x500_airdrop/down_camera/depth/image_raw"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
 
 - ros_topic_name: "/imu/data"
-  gz_topic_name: "/world/x_marker_world/model/x500_bombard/link/base_link/sensor/imu_sensor/imu"
+  gz_topic_name: "/world/x_marker_world/model/x500_airdrop/link/base_link/sensor/imu_sensor/imu"
   ros_type_name: "sensor_msgs/msg/Imu"
   gz_type_name: "gz.msgs.IMU"
   direction: GZ_TO_ROS

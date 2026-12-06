@@ -1,13 +1,13 @@
 ================================================================================
- Drone-Bombard-Simulation — RL 학습 실행 가이드
+ Drone-Airdrop-Simulation — RL 학습 실행 가이드
 ================================================================================
-대상 환경: drone-bombard-harmonic Docker 컨테이너
+대상 환경: drone-airdrop-harmonic Docker 컨테이너
 세션 작성일: 2026-05-20
 
 --------------------------------------------------------------------------------
 0. 사전 확인
 --------------------------------------------------------------------------------
-- 호스트의 /home/juns/Drone-Bombard-Simulation/ 이 컨테이너의 /workspace/ 에
+- 호스트의 /home/juns/Drone-Airdrop-Simulation/ 이 컨테이너의 /workspace/ 에
   bind-mount 되어 있다. 호스트에서 파일을 편집하면 컨테이너 안에서도 동일하게 보인다.
 - 단, ROS2 package data file(launch / config / python 모듈)을 src/ 에서 편집했다면
   반드시 install/ 쪽도 동기화해야 ros2 run / ros2 launch 가 반영한다. (4번 항목 참조)
@@ -19,15 +19,15 @@
 --------------------------------------------------------------------------------
 호스트에서:
 
-    docker ps --filter name=drone-bombard-harmonic --format '{{.Names}} {{.Status}}'
+    docker ps --filter name=drone-airdrop-harmonic --format '{{.Names}} {{.Status}}'
 
 멈춰있으면:
 
-    docker start drone-bombard-harmonic
+    docker start drone-airdrop-harmonic
 
 들어가기:
 
-    docker exec -it drone-bombard-harmonic bash
+    docker exec -it drone-airdrop-harmonic bash
 
 
 --------------------------------------------------------------------------------
@@ -94,8 +94,8 @@ hyperparams.yaml 위치 (두 군데 모두):
 
   학습을 실제로 멈추려면 (Ctrl+C 안 됨):
 
-      docker exec drone-bombard-harmonic pgrep -af train_sac    # PID 확인
-      docker exec drone-bombard-harmonic pkill -f train_sac     # 종료
+      docker exec drone-airdrop-harmonic pgrep -af train_sac    # PID 확인
+      docker exec drone-airdrop-harmonic pkill -f train_sac     # 종료
 
   주의: 터미널 / SSH 가 끊기면 백그라운드 학습도 같이 죽을 수 있음.
         장시간 학습은 아래 [방식 C] 권장.
@@ -146,7 +146,7 @@ launch/, config/, 일반 python 모듈을 src/ 에서 편집하면 반드시:
 --------------------------------------------------------------------------------
 실시간 로그            : tail -f /tmp/train.log
 SAC 테이블             : 위 로그 안에 episodes/fps/actor_loss/critic_loss 등 출력
-WandB 대시보드          : https://wandb.ai/junsanglee64/drone-bombard-sac
+WandB 대시보드          : https://wandb.ai/junsanglee64/drone-airdrop-sac
 체크포인트             : /workspace/ros2_ws/rl_checkpoints/
 TensorBoard            : (현재 비어있음, WandB가 주된 추적 도구)
 
@@ -160,13 +160,13 @@ TensorBoard            : (현재 비어있음, WandB가 주된 추적 도구)
 
 강제 종료:
 
-    docker exec drone-bombard-harmonic pkill -f train_sac
+    docker exec drone-airdrop-harmonic pkill -f train_sac
 
 PX4 / Gazebo / DDS agent 잔존 정리:
 
-    docker exec drone-bombard-harmonic pkill -f px4
-    docker exec drone-bombard-harmonic pkill -f "gz sim"
-    docker exec drone-bombard-harmonic pkill -f MicroXRCEAgent
+    docker exec drone-airdrop-harmonic pkill -f px4
+    docker exec drone-airdrop-harmonic pkill -f "gz sim"
+    docker exec drone-airdrop-harmonic pkill -f MicroXRCEAgent
 
 주의: pkill -f 'px4' 를 docker exec bash 셸 안에서 그대로 쓰면 자기 셸까지
 매칭해서 잡기도 한다. 가능하면 docker exec 로 단발성으로 쓰는 게 안전.
@@ -191,31 +191,31 @@ WandB run 디렉터리:
 8. (중요) 컨테이너 재생성 / PX4 재빌드 후 필수 작업
 --------------------------------------------------------------------------------
 PX4 SITL은 build/.../rootfs/etc/init.d-posix/airframes/ 의 airframe 파일만 본다.
-기본 PX4 SITL 빌드는 4015_gz_x500_bombard (base) 만 채워두므로, 학습 코드가
+기본 PX4 SITL 빌드는 4015_gz_x500_airdrop (base) 만 채워두므로, 학습 코드가
 사용하는 r0~r3 가 누락되면:
 
-    ERROR [init] Unknown model gz_x500_bombard_r0 (not found by name on
+    ERROR [init] Unknown model gz_x500_airdrop_r0 (not found by name on
                  /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes)
     ERROR [px4] Startup script returned with return value: 256
 
 해결 1) 빠른 처리 (즉시, 컨테이너 라이프타임 동안 유효):
 
-    docker exec drone-bombard-harmonic bash -c '
+    docker exec drone-airdrop-harmonic bash -c '
     SRC=/opt/PX4-Autopilot/ROMFS/px4fmu_common/init.d-posix/airframes
     DST=/opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes
-    for f in 4016_gz_x500_bombard_r0 4017_gz_x500_bombard_r1 \
-             4018_gz_x500_bombard_r2 4019_gz_x500_bombard_r3; do
+    for f in 4016_gz_x500_airdrop_r0 4017_gz_x500_airdrop_r1 \
+             4018_gz_x500_airdrop_r2 4019_gz_x500_airdrop_r3; do
       cp -v "$SRC/$f" "$DST/$f"
     done'
 
 해결 2) 영구 (PX4 풀 빌드, 15~20분):
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
         'cd /opt/PX4-Autopilot && make px4_sitl_default'
 
 학습 켜기 전 한 줄 점검:
 
-    docker exec drone-bombard-harmonic bash -c \
+    docker exec drone-airdrop-harmonic bash -c \
         'ls /opt/PX4-Autopilot/build/px4_sitl_default/rootfs/etc/init.d-posix/airframes/ \
          | grep -E "401[6-9]_gz_x500"'
 

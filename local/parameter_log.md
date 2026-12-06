@@ -1,4 +1,4 @@
-# Parameter Log — Drone-Bombard-Simulation
+# Parameter Log — Drone-Airdrop-Simulation
 
 > **목적**: 모든 parameter 의 의미 사전 (§1) + 시간순 변경/추가/제거 history (§3 이후).
 > "이 parameter 가 뭐 하는 거지?" → §1 / "왜 언제 바뀌었지?" → §3 이후.
@@ -12,7 +12,7 @@
 - [meeting_notes/meeting_notes_2026-05-23.txt](meeting_notes/meeting_notes_2026-05-23.txt)
 - [design_review_2026-05-23.md](design_review_2026-05-23.md)
 - [archive/change_inventory_pre_pull_2026-05-22.md](archive/change_inventory_pre_pull_2026-05-22.md)
-- [../Drone-Bombard-Simulation/RL_analysis.md](../Drone-Bombard-Simulation/RL_analysis.md)
+- [../Drone-Airdrop-Simulation/RL_analysis.md](../Drone-Airdrop-Simulation/RL_analysis.md)
 
 ---
 
@@ -230,9 +230,9 @@
 **No yaml change**.
 
 **Container 측 변경**:
-- ROMFS 의 `4016~4019_gz_x500_bombard_r{0,1,2,3}` → rootfs 로 cp
+- ROMFS 의 `4016~4019_gz_x500_airdrop_r{0,1,2,3}` → rootfs 로 cp
 
-**이유**: 기본 PX4 빌드가 rootfs 에 4015 만 채움. 학습 코드는 `PX4_SIM_MODEL=gz_x500_bombard_r{instance_id}` 사용 → 누락된 airframe 으로 silent fail.
+**이유**: 기본 PX4 빌드가 rootfs 에 4015 만 채움. 학습 코드는 `PX4_SIM_MODEL=gz_x500_airdrop_r{instance_id}` 사용 → 누락된 airframe 으로 silent fail.
 
 ---
 
@@ -606,8 +606,8 @@ WandB run: (진행 중, online mode)
 **Phase 2 진입 시점에 install 미러** ([drone_sim_tmux_training_guide.txt](guides/drone_sim_tmux_training_guide.txt) 의 phase 전환 절차 + [A_phased_curriculum_도입방안.md](A_phased_curriculum_도입방안.md) 부록 체크리스트 참조):
 
 ```bash
-docker cp /home/juns/Drone-Bombard-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
-  drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
+docker cp /home/juns/Drone-Airdrop-Simulation/ros2_ws/src/rl_navigation/rl_navigation/train_sac.py \
+  drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/lib/python3.10/site-packages/rl_navigation/train_sac.py
 ```
 
 ---
@@ -700,7 +700,7 @@ WandB run: `wdwoim34` (19k에서 infra crash), `xk7rw5e1` (15k resume → 112k�
   - SDF 수정: 8개 model.sdf `<topic>` → `<detach_topic>` (Critical #013)
 
 **추가 변경 (Issue #014 해결 후)**:
-  - x500_bombard/model.sdf: <include merge="true"> → **inline** 변환 (#014)
+  - x500_airdrop/model.sdf: <include merge="true"> → **inline** 변환 (#014)
   - drone_drop_env.py: PX4_SIM_MODEL → **PX4_GZ_MODEL_NAME** (pre-spawn 연결)
   - drone_drop_env.py: world SDF에 드론 **pre-spawn inject** 로직 추가
   - drone_drop_env.py: Gazebo **paused 시작 → PX4 연결 후 unpause**
@@ -725,12 +725,12 @@ WandB run: `wdwoim34` (19k에서 infra crash), `xk7rw5e1` (15k resume → 112k�
     Issue #015: replay는 원래 궤적 재현 불가 (420 step 뒤 30m 차이)
 
 **인프라 정리**:
-  - 폴더 통합: local_dronebombard_simulation/ → Drone-Bombard-Simulation/local/
+  - 폴더 통합: local_droneairdrop_simulation/ → Drone-Airdrop-Simulation/local/
   - 디스크 정리: PX4 로그 33G + /tmp 9.5G + 빌드캐시 1.2G = 44G 회수
   - training guide에 PX4 로그 삭제 루틴 추가
 
 **현재**: run ruozrv5x 150k 완주. random drop + auto drop + 실제 물리 payload 낙하.
-  문서 위치: /home/juns/Drone-Bombard-Simulation/local/
+  문서 위치: /home/juns/Drone-Airdrop-Simulation/local/
 
 ---
 

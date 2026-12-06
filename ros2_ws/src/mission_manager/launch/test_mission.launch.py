@@ -33,8 +33,8 @@ from launch_ros.actions import Node
 def _find_models_dir() -> str:
     candidates = [
         "/workspace/gazebo_models",
-        "/opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models",
-        str(Path.home() / "Drone-Bombard-Simulation/gazebo_models"),
+        "/opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models",
+        str(Path.home() / "Drone-Airdrop-Simulation/gazebo_models"),
     ]
     for path in candidates:
         if os.path.isdir(path):
@@ -116,7 +116,7 @@ def generate_launch_description():
                  f"cd {_px4_gz_bridge_dir} && "
                  f"PX4_GZ_STANDALONE=1 "
                  f"PX4_GZ_WORLD=x_marker_world "
-                 f"PX4_SIM_MODEL=gz_x500_bombard "
+                 f"PX4_SIM_MODEL=gz_x500_airdrop "
                  f"GZ_SIM_RESOURCE_PATH={gz_resource_path} "
                  f"{_px4_bin}"],
             name="px4_sitl",
@@ -152,7 +152,7 @@ def generate_launch_description():
                 {"inference_rate": 10.0},
                 {"model_path":
                     "/workspace/ros2_ws/yolo_workspace/runs/train/"
-                    "drone_bombard_train2/weights/best.pt"},
+                    "drone_airdrop_train2/weights/best.pt"},
             ],
             condition=IfCondition(enable_vision),
         )],
@@ -203,7 +203,7 @@ def generate_launch_description():
         LogInfo(msg=[
             "\n=== Test Mission Launch (simple_drop, confidence > 0.5) ===\n",
             f"  World:       {worlds_dir}/x_marker_world.sdf\n",
-            f"  Model:       x500_bombard\n",
+            f"  Model:       x500_airdrop\n",
             f"  Models path: {gz_resource_path}\n",
             f"  Bridge cfg:  {bridge_config}\n",
         ]),

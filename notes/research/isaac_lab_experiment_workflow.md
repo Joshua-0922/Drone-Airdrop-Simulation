@@ -19,7 +19,7 @@ type: research
 - 코드는 완성되어 **물리 검증(`verify_one_episode.py`, 무학습 1에피소드) PASS** +
   **256-env·20-iteration PPO dry-run 성공**까지 확인됨 (커밋 `5a6a71b`): reward
   −74.98→+28.65, ep_len 2.2→~100, `Episode_Metric/d_xy_min` 0.747(성공 반경 0.8m 도달),
-  WandB 프로젝트 `drone-bombard-isaac`에 커스텀 parity 메트릭 전부 정상 로깅 확인.
+  WandB 프로젝트 `drone-airdrop-isaac`에 커스텀 parity 메트릭 전부 정상 로깅 확인.
   즉 §1 사다리의 1)~4)는 이미 한 번 통과했고, 그 결과가 §5의 `Episode_*` 메트릭 이름이
   실제 대시보드에 존재함을 보증한다([[research/isaac_lab_wandb_guide]] 참조).
   **하지만 본 학습(2048 envs, `max_iterations` 기본 3000)은 아직 아무도 완주하지 않았다** —
@@ -48,17 +48,17 @@ Gazebo Rule 1(Fail-Fast)의 Isaac 버전. `isaac_lab/README.md` "Running on the 
 # 1) Cartpole 스모크 — Isaac Sim/Isaac Lab/rsl_rl 설치 자체가 정상인지 (infra/startup.sh에 이미 배선)
 
 # 2) env import + 초소형 스모크 (16 envs, 2 iteration)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py \
-  --task Isaac-DroneBombard-Direct-v0 --headless --num_envs 16 --max_iterations 2
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
+  --task Isaac-DroneAirdrop-Direct-v0 --headless --num_envs 16 --max_iterations 2
 
 # 3) 물리/액추에이션 sanity
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/play.py --zero-actions --num_envs 4 --headless
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/play.py --zero-actions --num_envs 4 --headless
 #   -> 10초간 고도 드리프트 < 1m, NaN 없음
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/play.py --scripted --num_envs 4 --headless
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/play.py --scripted --num_envs 4 --headless
 #   -> d_xy가 단조 감소
 
 # 4) 처리량 프로브 (본 학습 전 최종 확인, 20 iteration)
-./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/train.py \
+./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
   --num_envs 2048 --max_iterations 20 --headless
 ```
 
@@ -77,7 +77,7 @@ Gazebo Rule 1(Fail-Fast)의 Isaac 버전. `isaac_lab/README.md` "Running on the 
 
 [[research/isaac_lab_reward_tuning]] §0 참조 — 요약하면:
 
-1. `isaac_lab/drone_bombard/drone_bombard_env.py`의 해당 `@configclass` 기본값을 직접 수정
+1. `isaac_lab/drone_airdrop/drone_airdrop_env.py`의 해당 `@configclass` 기본값을 직접 수정
    (git diff로 이력 남음 — **권장 경로**).
 2. 또는 `train.py` 상단에서 `env_cfg.<group>.<field> = ...`로 오버라이드 (여러 값을
    스크립트로 스윕할 때). 이 경우 코드 diff가 안 남으므로 **아래 §4 로깅에 반드시 명시**.
@@ -98,10 +98,10 @@ Gazebo Rule 4("보상 공식 변경 → 반드시 fresh start")의 PPO 버전. P
 | 종단 조건 반경(`success_radius`, `overshoot_close_threshold`) 대폭 변경 | ✅ 필수 | ❌ |
 | `success_radius` **커리큘럼 조임**(0.8→0.5, 코드 주석의 의도된 사용법) | ❌ | ✅ 권장 (기존 정책 위에서 조이는 것이 커리큘럼의 취지) |
 | PPO 하이퍼파라미터(`learning_rate`, `clip_param`, `entropy_coef` 등, `agents/rsl_rl_ppo_cfg.py`) | 상황에 따라 — 큰 폭 변경(예: lr 10배)이면 fresh 권장 | 소폭 조정이면 resume 무방 |
-| 컨트롤러 게인(`DroneBombardControllerCfg`) | ✅ 필수 — 정책이 다른 plant를 다시 배워야 함(Rule 16) | ❌ |
+| 컨트롤러 게인(`DroneAirdropControllerCfg`) | ✅ 필수 — 정책이 다른 plant를 다시 배워야 함(Rule 16) | ❌ |
 | 스폰/타겟 랜덤화 범위(`reset.*`) | 범위를 좁히는 방향(쉬워짐)이면 resume 가능, 넓히는 방향(어려워짐)이면 fresh 권장 | — |
 
-체크포인트는 `--log_root`(기본 `/workspace/logs/isaac_lab/drone_bombard`) 아래
+체크포인트는 `--log_root`(기본 `/workspace/logs/isaac_lab/drone_airdrop`) 아래
 `{run_name}/model_{iteration}.pt` 및 SIGTERM 시 `model_preempt.pt`(Spot VM 선점 대비,
 Gazebo Rule 5의 `_emergency_save`와 동일 역할)로 저장된다. `--resume`은 그 경로를 그대로
 받는다.
@@ -110,7 +110,7 @@ Gazebo Rule 5의 `_emergency_save`와 동일 역할)로 저장된다. `--resume`
 
 ## 4. WandB run 관리
 
-- `--wandb_project drone-bombard-isaac` (기본값, `train.py`) — Gazebo 트랙(`drone-bombard`
+- `--wandb_project drone-airdrop-isaac` (기본값, `train.py`) — Gazebo 트랙(`drone-airdrop`
   추정 프로젝트명, [[research/rl_rules]] 참조 필요)과 **분리된 프로젝트**. 헷갈리지 말 것.
 - `--run_name <설명>`을 항상 명시적으로 줄 것 (안 주면 타임스탬프만 찍혀 나중에 뭘
   바꿨는지 run 이름만으로 알 수 없음). 권장 형식: `{목적}_{바꾼값}` 예:

@@ -22,10 +22,10 @@ Output npz arrays, all [T, N] unless noted:
   cause (int8)  — 0=running, else 1-based index into CAUSES at done steps
 
 Run (inside isaac-verify container):
-  ./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/_probe_traj.py \
+  ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/_probe_traj.py \
       --headless --episodes 200 --num_envs 32 \
-      --policy /workspace/logs/isaac_lab/drone_bombard/drone_bombard_ppo/2026-07-03_15-15-30_exp013_v2_visionfix/model_final.pt \
-      --out /workspace/drone-bombard/isaac_lab/_probe_out/probeA_traj.npz
+      --policy /workspace/logs/isaac_lab/drone_airdrop/drone_airdrop_ppo/2026-07-03_15-15-30_exp013_v2_visionfix/model_final.pt \
+      --out /workspace/drone-airdrop/isaac_lab/_probe_out/probeA_traj.npz
 """
 
 import argparse
@@ -34,7 +34,7 @@ import os
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="exp_014 probe A/B trajectory capture.")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Direct-v0")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Direct-v0")
 parser.add_argument("--num_envs", type=int, default=32)
 parser.add_argument("--episodes", type=int, default=200)
 parser.add_argument("--policy", type=str, required=True)
@@ -52,7 +52,7 @@ import gymnasium as gym
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 from isaaclab_tasks.utils import parse_env_cfg
 
-import drone_bombard  # noqa: F401
+import drone_airdrop  # noqa: F401
 
 CAUSES = ("success", "crash", "overspeed", "bad_attitude", "out_of_range",
           "max_altitude", "overshoot", "stagnation", "timeout")
@@ -64,9 +64,9 @@ def main():
     env = RslRlVecEnvWrapper(env)
 
     from rsl_rl.runners import OnPolicyRunner
-    from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg
+    from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg
 
-    agent_cfg = DroneBombardPPORunnerCfg()
+    agent_cfg = DroneAirdropPPORunnerCfg()
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(args_cli.policy)
     policy = runner.get_inference_policy(device=env.unwrapped.device)

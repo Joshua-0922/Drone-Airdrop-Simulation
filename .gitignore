@@ -56,7 +56,7 @@ yolo_workspace/runs/train/*/weights/epoch*.pt
 yolo_workspace/runs/train/*/weights/last.pt
 
 # Other training artifacts
-yolo_workspace/runs/train/drone_bombard_train/
+yolo_workspace/runs/train/drone_airdrop_train/
 claude_config/
 
 # ======================

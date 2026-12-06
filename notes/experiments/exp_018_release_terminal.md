@@ -23,8 +23,8 @@ wandb_run: xt0hrr1c (B0), 0ns10yso (B1), 4vaodj0o (B2), kk06wsbx (B3)
 - 사전 적대 검증 4-lens: parity-off(레거시 bit-identical)/termination(정상)/
   economics(정지-hazard 균형 리스크 경고)/eval-plumbing — **alias 버그 1건
   발견·수정**(§ research 노트 §1; play.py가 success 0%로 보고할 뻔함).
-- 아티팩트: 컨테이너 `/workspace/logs/isaac_lab/drone_bombard/exp018_{B0,B1,B2,B3}_final.pt`
-  + 호스트 `/opt/drone-bombard/checkpoints/exp018/`.
+- 아티팩트: 컨테이너 `/workspace/logs/isaac_lab/drone_airdrop/exp018_{B0,B1,B2,B3}_final.pt`
+  + 호스트 `/opt/drone-airdrop/checkpoints/exp018/`.
 
 | Run | wandb | w_aim | knee(m) | 변경 축 |
 |---|---|---|---|---|

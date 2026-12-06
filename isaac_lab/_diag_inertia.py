@@ -18,7 +18,7 @@ Phases (one process, current spawn-authored code):
   P4  after view.set_inertias(x500 diag) -> expect NO change (known no-op)
 
 Run (inside isaac-verify container):
-  ./isaaclab.sh -p /workspace/drone-bombard/isaac_lab/_diag_inertia.py --headless
+  ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/_diag_inertia.py --headless
 """
 
 import argparse
@@ -37,7 +37,7 @@ import torch
 import gymnasium as gym
 from isaaclab_tasks.utils import parse_env_cfg
 
-import drone_bombard  # noqa: F401
+import drone_airdrop  # noqa: F401
 
 TAU = 5e-5          # N*m about body x — alpha=3 rad/s^2 at I=1.66e-5, 0.035 at 1.44e-3
 N_TORQUE = 25       # substeps with torque applied (0.25 s)
@@ -94,8 +94,8 @@ def measure(env, label):
 
 
 def main():
-    env_cfg = parse_env_cfg("Isaac-DroneBombard-Direct-v0", num_envs=1)
-    env = gym.make("Isaac-DroneBombard-Direct-v0", cfg=env_cfg)
+    env_cfg = parse_env_cfg("Isaac-DroneAirdrop-Direct-v0", num_envs=1)
+    env = gym.make("Isaac-DroneAirdrop-Direct-v0", cfg=env_cfg)
     env.reset()
     u = env.unwrapped
     view = u._robot.root_physx_view

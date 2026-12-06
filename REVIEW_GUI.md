@@ -22,26 +22,26 @@
 ## ⚠️ 버전 ↔ TASK_ID 를 반드시 맞출 것
 
 `--policy`의 체크포인트를 만든 **환경 버전과 같은 `--task`** 를 줘야 obs/action 차원이
-맞아 로드된다. play.py 기본값은 `Isaac-DroneBombard-Direct-v0`(v13/v15 계열)이므로,
+맞아 로드된다. play.py 기본값은 `Isaac-DroneAirdrop-Direct-v0`(v13/v15 계열)이므로,
 다른 버전을 볼 때는 **항상 명시**해야 한다.
 
 | 학습 버전 | `--task` id |
 |-----------|-------------|
-| v11 | `Isaac-DroneBombard-V11-Direct-v0` |
-| v12 | `Isaac-DroneBombard-V12-Direct-v0` |
-| v13 | `Isaac-DroneBombard-V13-Direct-v0` |
-| v14 | `Isaac-DroneBombard-V14-Direct-v0` |
-| v15 | `Isaac-DroneBombard-V15-Direct-v0` |
-| v16 | `Isaac-DroneBombard-V16-Direct-v0` |
-| v17 | `Isaac-DroneBombard-V17-Direct-v0` |
-| v18 | `Isaac-DroneBombard-V18-Direct-v0` |
-| v19 | `Isaac-DroneBombard-V19-Direct-v0` |
-| (기본/레거시 v13·v15) | `Isaac-DroneBombard-Direct-v0` |
+| v11 | `Isaac-DroneAirdrop-V11-Direct-v0` |
+| v12 | `Isaac-DroneAirdrop-V12-Direct-v0` |
+| v13 | `Isaac-DroneAirdrop-V13-Direct-v0` |
+| v14 | `Isaac-DroneAirdrop-V14-Direct-v0` |
+| v15 | `Isaac-DroneAirdrop-V15-Direct-v0` |
+| v16 | `Isaac-DroneAirdrop-V16-Direct-v0` |
+| v17 | `Isaac-DroneAirdrop-V17-Direct-v0` |
+| v18 | `Isaac-DroneAirdrop-V18-Direct-v0` |
+| v19 | `Isaac-DroneAirdrop-V19-Direct-v0` |
+| (기본/레거시 v13·v15) | `Isaac-DroneAirdrop-Direct-v0` |
 
 예 — 공유된 v19 체크포인트 검토:
 ```bash
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/play.py \
-  --task Isaac-DroneBombard-V19-Direct-v0 \
+  --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --policy ./checkpoints/v19/precise/model_best.pt --show
 ```
 

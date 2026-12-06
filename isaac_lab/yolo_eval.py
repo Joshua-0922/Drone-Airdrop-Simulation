@@ -1,10 +1,10 @@
-"""Eval-only variant of Isaac-DroneBombard-Direct-v0: real TiledCamera +
-YOLOv8 (``drone_bombard_best.pt``) in place of the analytic vision model.
+"""Eval-only variant of Isaac-DroneAirdrop-Direct-v0: real TiledCamera +
+YOLOv8 (``drone_airdrop_best.pt``) in place of the analytic vision model.
 
 Two purposes:
   --calibrate   sweep slant range 3-15 m x off-nadir angle 0-40 deg, log
                 real YOLO pixel-error/conf/dropout binned by (range, angle)
-                to recalibrate DroneBombardVisionCfg. Re-run at every
+                to recalibrate DroneAirdropVisionCfg. Re-run at every
                 curriculum phase transition (spawn-range change,
                 success_radius tightening, any future moving-target phase)
                 per the migration plan's vision recalibration policy.
@@ -14,7 +14,7 @@ Both modes also log diagnostic back-projection position error (YOLO uv +
 intrinsics + drone pose -> estimated target position vs ground truth) for a
 future vision-only variant. The current policy does NOT consume this
 estimate (obs[12:14] are ground-truth-derived, exactly as in Gazebo) — see
-the vision-pipeline design note in drone_bombard_env.py's module docstring.
+the vision-pipeline design note in drone_airdrop_env.py's module docstring.
 Concrete review triggers for these logs: (1) --eval success rate falling
 >10pp below the analytic-vision eval at the same checkpoint, (2) before
 training any vision-only observation variant.
@@ -25,14 +25,14 @@ import argparse
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description="YOLO-in-the-loop eval / vision calibration.")
-parser.add_argument("--task", type=str, default="Isaac-DroneBombard-Direct-v0")
+parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Direct-v0")
 parser.add_argument("--num_envs", type=int, default=8)
 parser.add_argument("--calibrate", action="store_true")
 parser.add_argument("--eval", action="store_true")
 parser.add_argument("--policy", type=str, default=None)
-parser.add_argument("--yolo-weights", type=str, default="/workspace/drone-bombard/drone_bombard_best.pt")
+parser.add_argument("--yolo-weights", type=str, default="/workspace/drone-airdrop/drone_airdrop_best.pt")
 parser.add_argument("--marker-texture", type=str,
-                     default="/workspace/drone-bombard/gazebo_models/x_marker/materials/textures/x_marker.png")
+                     default="/workspace/drone-airdrop/gazebo_models/x_marker/materials/textures/x_marker.png")
 parser.add_argument("--out-csv", type=str, default="/workspace/logs/isaac_lab/yolo_calibration.csv")
 parser.add_argument("--range-bins", type=int, default=5, help="slant range sweep bins")
 parser.add_argument("--range-max", type=float, default=15.0,
@@ -55,8 +55,8 @@ from isaaclab.sensors import TiledCamera, TiledCameraCfg
 from isaaclab.utils.math import euler_xyz_from_quat
 from isaaclab_tasks.utils import parse_env_cfg
 
-import drone_bombard  # noqa: F401
-from drone_bombard.drone_bombard_env import project_target_pinhole
+import drone_airdrop  # noqa: F401
+from drone_airdrop.drone_airdrop_env import project_target_pinhole
 
 
 def _build_camera_cfg(vc):
@@ -203,7 +203,7 @@ def run_calibrate(env, model, marker_ops, out_csv, range_bins, range_max, angle_
             u_yolo, v_yolo, conf_yolo, detected = _run_yolo(model, rgb)
 
             # env-LOCAL frame: _target_xy is per-env-origin relative, so the
-            # drone position must be too (same fix as DroneBombardEnv._update_vision).
+            # drone position must be too (same fix as DroneAirdropEnv._update_vision).
             pos_local = env.unwrapped._robot.data.root_pos_w - env.unwrapped.scene.env_origins
             quat_w = env.unwrapped._robot.data.root_quat_w
             u_geo, v_geo, visible = project_target_pinhole(
@@ -224,9 +224,9 @@ def run_calibrate(env, model, marker_ops, out_csv, range_bins, range_max, angle_
 
 def run_eval(env, model, marker_ops, policy_path, episodes=20):
     from rsl_rl.runners import OnPolicyRunner
-    from drone_bombard.agents.rsl_rl_ppo_cfg import DroneBombardPPORunnerCfg
+    from drone_airdrop.agents.rsl_rl_ppo_cfg import DroneAirdropPPORunnerCfg
 
-    agent_cfg = DroneBombardPPORunnerCfg()
+    agent_cfg = DroneAirdropPPORunnerCfg()
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(policy_path)
     policy = runner.get_inference_policy(device=env.unwrapped.device)
@@ -273,15 +273,15 @@ def main():
     # Follow the official direct-env pattern (cartpole_camera_env) instead:
     # create the TiledCamera inside _setup_scene and register it as a sensor.
     cam_cfg = _build_camera_cfg(vc)
-    from drone_bombard.drone_bombard_env import DroneBombardEnv
+    from drone_airdrop.drone_airdrop_env import DroneAirdropEnv
 
-    _orig_setup_scene = DroneBombardEnv._setup_scene
+    _orig_setup_scene = DroneAirdropEnv._setup_scene
 
     def _setup_scene_with_camera(self):
         _orig_setup_scene(self)
         self.scene.sensors["down_camera"] = TiledCamera(cam_cfg)
 
-    DroneBombardEnv._setup_scene = _setup_scene_with_camera
+    DroneAirdropEnv._setup_scene = _setup_scene_with_camera
 
     if args_cli.calibrate:
         # teleport sweep: the drone is PLACED at each (range, angle) bin, so

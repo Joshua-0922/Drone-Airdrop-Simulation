@@ -1,4 +1,4 @@
-# GCP VM 완전 복구 가이드 — Drone Bombard 환경
+# GCP VM 완전 복구 가이드 — Drone Airdrop 환경
 
 > **이 파일 하나만 보고 새 VM에서 전체 환경을 원상 복구할 수 있도록 작성됨.**
 > 순서대로 실행하면 됨. VM IP: `130.211.241.166`
@@ -26,7 +26,7 @@
     ▼
 [XFCE4 세션 on VM]
 
-[Docker container: drone-bombard-harmonic]  ← Artifact Registry에서 pull
+[Docker container: drone-airdrop-harmonic]  ← Artifact Registry에서 pull
     │ ROS 2 Humble + PX4 SITL + Gazebo Harmonic + SAC(SB3)
     └─ /workspace/ros2_ws  (호스트 볼륨 마운트)
 ```
@@ -67,8 +67,8 @@ sudo ufw status
 ### 0-4. 기본 사용자 디렉토리 구조
 
 ```bash
-sudo mkdir -p /opt/drone-bombard
-sudo chown $USER:$USER /opt/drone-bombard
+sudo mkdir -p /opt/drone-airdrop
+sudo chown $USER:$USER /opt/drone-airdrop
 ```
 
 ---
@@ -215,7 +215,7 @@ ssh -T git@github.com
 ### 3-4. Git 전역 설정
 
 ```bash
-git config --global user.name "drone-bombard"
+git config --global user.name "drone-airdrop"
 git config --global user.email "nachoigpt@gmail.com"
 ```
 
@@ -224,11 +224,11 @@ git config --global user.email "nachoigpt@gmail.com"
 ## Step 4: 프로젝트 Clone
 
 ```bash
-cd /opt/drone-bombard
-git clone git@github.com:<YOUR_ORG>/Drone-Bombard-Simulation.git
-# 예: git clone git@github.com:nachoigpt/Drone-Bombard-Simulation.git
+cd /opt/drone-airdrop
+git clone git@github.com:<YOUR_ORG>/Drone-Airdrop-Simulation.git
+# 예: git clone git@github.com:nachoigpt/Drone-Airdrop-Simulation.git
 
-cd Drone-Bombard-Simulation
+cd Drone-Airdrop-Simulation
 ls   # CLAUDE.md, notes/, ros2_ws/, gazebo_models/ 등 확인
 ```
 
@@ -405,7 +405,7 @@ cat ~/.docker/config.json | grep credHelpers
 ### 7-1. 이미지 Pull
 
 ```bash
-docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest
+docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest
 ```
 
 ### 7-2. 컨테이너 최초 실행
@@ -418,27 +418,27 @@ docker run -itd \
   --net=host \
   --privileged \
   --ipc=host \
-  --name drone-bombard-harmonic \
+  --name drone-airdrop-harmonic \
   --env="DISPLAY=$DISPLAY" \
   --env="QT_X11_NO_MITSHM=1" \
   --env="NVIDIA_DRIVER_CAPABILITIES=all" \
   --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws:/workspace/ros2_ws \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models:/workspace/gazebo_models \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws:/workspace/ros2_ws \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models:/workspace/gazebo_models \
   -v ~/.cache:/root/.cache \
   --log-driver=json-file \
   --log-opt max-size=10m \
   --log-opt max-file=3 \
-  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest \
+  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest \
   /bin/bash
 
-docker ps   # drone-bombard-harmonic 컨테이너 확인
+docker ps   # drone-airdrop-harmonic 컨테이너 확인
 ```
 
 ### 7-3. 컨테이너 재접속 (VM 재부팅 후)
 
 ```bash
-xhost +local:docker && docker start -ai drone-bombard-harmonic
+xhost +local:docker && docker start -ai drone-airdrop-harmonic
 ```
 
 ---
@@ -448,7 +448,7 @@ xhost +local:docker && docker start -ai drone-bombard-harmonic
 > 컨테이너 내부에서 실행
 
 ```bash
-docker exec -it drone-bombard-harmonic bash
+docker exec -it drone-airdrop-harmonic bash
 
 # 컨테이너 내부
 source /opt/ros/humble/setup.bash
@@ -511,7 +511,7 @@ vncpasswd
 
 ```bash
 mkdir -p ~/.vnc
-cp /opt/drone-bombard/Drone-Bombard-Simulation/notes/Environment/vnc-xstartup ~/.vnc/xstartup
+cp /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/Environment/vnc-xstartup ~/.vnc/xstartup
 chmod +x ~/.vnc/xstartup
 cat ~/.vnc/xstartup   # 내용 확인
 ```
@@ -545,7 +545,7 @@ vncserver -list   # :1 출력 확인
 ### 9-5. systemd 자동 시작 등록
 
 ```bash
-sudo cp /opt/drone-bombard/Drone-Bombard-Simulation/notes/Environment/vncserver.service \
+sudo cp /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/Environment/vncserver.service \
      /etc/systemd/system/vncserver@.service
 sudo systemctl daemon-reload
 sudo systemctl enable vncserver@1
@@ -581,7 +581,7 @@ sudo apt-get remove -y xfce4-screensaver
 ### 10-1. 작업 디렉토리 확인
 
 ```bash
-ls /opt/drone-bombard/guacamole-stack/
+ls /opt/drone-airdrop/guacamole-stack/
 # docker-compose.yml  nginx.conf  initdb.sql  (이미 존재해야 함)
 # 없으면: git clone으로 복구 (notes/Environment/에 백업됨)
 ```
@@ -589,12 +589,12 @@ ls /opt/drone-bombard/guacamole-stack/
 백업에서 복원:
 
 ```bash
-cp /opt/drone-bombard/Drone-Bombard-Simulation/notes/Environment/docker-compose.yml \
-   /opt/drone-bombard/guacamole-stack/
-cp /opt/drone-bombard/Drone-Bombard-Simulation/notes/Environment/nginx.conf \
-   /opt/drone-bombard/guacamole-stack/
-cp /opt/drone-bombard/Drone-Bombard-Simulation/notes/Environment/initdb.sql \
-   /opt/drone-bombard/guacamole-stack/
+cp /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/Environment/docker-compose.yml \
+   /opt/drone-airdrop/guacamole-stack/
+cp /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/Environment/nginx.conf \
+   /opt/drone-airdrop/guacamole-stack/
+cp /opt/drone-airdrop/Drone-Airdrop-Simulation/notes/Environment/initdb.sql \
+   /opt/drone-airdrop/guacamole-stack/
 ```
 
 ### 10-2. SSL 인증서 생성 (자체 서명, 10년)
@@ -602,12 +602,12 @@ cp /opt/drone-bombard/Drone-Bombard-Simulation/notes/Environment/initdb.sql \
 > 도메인 없이 IP만으로 HTTPS 구성. 브라우저에서 "연결이 안전하지 않음" 경고 1회 무시 후 접속 가능.
 
 ```bash
-mkdir -p /opt/drone-bombard/guacamole-stack/ssl
+mkdir -p /opt/drone-airdrop/guacamole-stack/ssl
 
 openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-  -keyout /opt/drone-bombard/guacamole-stack/ssl/nginx.key \
-  -out    /opt/drone-bombard/guacamole-stack/ssl/nginx.crt \
-  -subj "/C=KR/ST=Seoul/L=Seoul/O=DroneBombard/OU=Research/CN=130.211.241.166" \
+  -keyout /opt/drone-airdrop/guacamole-stack/ssl/nginx.key \
+  -out    /opt/drone-airdrop/guacamole-stack/ssl/nginx.crt \
+  -subj "/C=KR/ST=Seoul/L=Seoul/O=DroneAirdrop/OU=Research/CN=130.211.241.166" \
   -addext "subjectAltName=IP:130.211.241.166"
 ```
 
@@ -616,13 +616,13 @@ openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
 ```bash
 docker run --rm guacamole/guacamole:1.5.5 \
   /opt/guacamole/bin/initdb.sh --postgresql \
-  > /opt/drone-bombard/guacamole-stack/initdb.sql
+  > /opt/drone-airdrop/guacamole-stack/initdb.sql
 ```
 
 ### 10-3. 스택 기동
 
 ```bash
-cd /opt/drone-bombard/guacamole-stack
+cd /opt/drone-airdrop/guacamole-stack
 docker compose up -d
 
 # 상태 확인 (postgres 헬스체크 통과 후 guacamole 기동 — 약 30~60초)
@@ -687,8 +687,8 @@ DISPLAY=:1 ~/Applications/Obsidian.AppImage --no-sandbox &
 
 첫 실행 시 Vault 설정:
 1. **Open folder as vault** 선택
-2. 경로: `/opt/drone-bombard/Drone-Bombard-Simulation/notes`
-3. Vault 이름: `drone-bombard-research`
+2. 경로: `/opt/drone-airdrop/Drone-Airdrop-Simulation/notes`
+3. Vault 이름: `drone-airdrop-research`
 
 ### 12-3. Community Plugin 설치 (Dataview)
 
@@ -742,14 +742,14 @@ chmod +x ~/Desktop/obsidian.desktop
 nvidia-smi
 
 # 2. Docker 확인
-docker ps | grep drone-bombard-harmonic   # 컨테이너 실행 중
+docker ps | grep drone-airdrop-harmonic   # 컨테이너 실행 중
 
 # 3. VNC 확인
 vncserver -list              # :1 표시
 ss -tlnp | grep 5901         # LISTEN 확인
 
 # 4. Guacamole 스택 확인
-cd /opt/drone-bombard/guacamole-stack
+cd /opt/drone-airdrop/guacamole-stack
 docker compose ps            # 4개 서비스 모두 Up (healthy)
 
 # 5. HTTP 응답 확인
@@ -757,7 +757,7 @@ curl -sI http://130.211.241.166/guacamole/ | head -1
 # → HTTP/1.1 200 OK 또는 302 Found
 
 # 6. ROS 2 빌드 확인 (컨테이너 내부)
-docker exec drone-bombard-harmonic bash -c \
+docker exec drone-airdrop-harmonic bash -c \
   "source /opt/ros/humble/setup.bash && \
    source /root/ros2_ws/install/setup.bash && \
    source /workspace/ros2_ws/install/setup.bash && \
@@ -772,7 +772,7 @@ cat ~/.claude/settings.json | grep rtk-rewrite   # hook 등록 확인
 # 8. Obsidian 실행 확인 (VNC 세션에서)
 DISPLAY=:1 ~/Applications/Obsidian.AppImage --no-sandbox &
 # → XFCE4에 Obsidian 창 뜨면 성공
-# → drone-bombard-research vault 자동 열림 확인
+# → drone-airdrop-research vault 자동 열림 확인
 ```
 
 ---
@@ -781,13 +781,13 @@ DISPLAY=:1 ~/Applications/Obsidian.AppImage --no-sandbox &
 
 ```bash
 # Guacamole 스택 재시작
-cd /opt/drone-bombard/guacamole-stack && docker compose restart
+cd /opt/drone-airdrop/guacamole-stack && docker compose restart
 
 # VNC 상태
 sudo systemctl status vncserver@1
 
 # RL 학습 시작 (Fresh)
-docker exec -d drone-bombard-harmonic bash -c \
+docker exec -d drone-airdrop-harmonic bash -c \
   "source /opt/ros/humble/setup.bash && \
    source /root/ros2_ws/install/setup.bash && \
    source /workspace/ros2_ws/install/setup.bash && \
@@ -796,7 +796,7 @@ docker exec -d drone-bombard-harmonic bash -c \
    > /tmp/production_train.log 2>&1"
 
 # 학습 로그 모니터
-docker exec drone-bombard-harmonic tail -f /tmp/production_train.log
+docker exec drone-airdrop-harmonic tail -f /tmp/production_train.log
 ```
 
 ---
@@ -807,16 +807,16 @@ GCP Spot VM 선점 후 재시작 시:
 
 ```bash
 # 1. Docker 컨테이너 재시작 (데이터 보존)
-xhost +local:docker && docker start drone-bombard-harmonic
+xhost +local:docker && docker start drone-airdrop-harmonic
 
 # 2. Guacamole 스택 재시작
-cd /opt/drone-bombard/guacamole-stack && docker compose up -d
+cd /opt/drone-airdrop/guacamole-stack && docker compose up -d
 
 # 3. VNC는 systemd가 자동 재시작 (확인만)
 sudo systemctl status vncserver@1
 
 # 4. 학습 재개 (체크포인트에서)
-docker exec -d drone-bombard-harmonic bash -c \
+docker exec -d drone-airdrop-harmonic bash -c \
   "source /opt/ros/humble/setup.bash && \
    source /root/ros2_ws/install/setup.bash && \
    source /workspace/ros2_ws/install/setup.bash && \
@@ -832,7 +832,7 @@ docker exec -d drone-bombard-harmonic bash -c \
 
 ```bash
 # Guacamole 스택만 초기화 (postgres 데이터 포함)
-cd /opt/drone-bombard/guacamole-stack
+cd /opt/drone-airdrop/guacamole-stack
 docker compose down -v        # volume까지 삭제
 docker compose up -d          # initdb.sql 재적용하며 재생성
 ```
@@ -863,7 +863,7 @@ docker compose up -d          # initdb.sql 재적용하며 재생성
 | PostgreSQL | `guacamole_user` | `guac_pg_pass_2026` |
 | VNC | — | vncpasswd로 설정 (8자 한도) |
 | GCP 프로젝트 | — | `charming-league-481306-d8` |
-| Artifact Registry | — | `us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/` |
+| Artifact Registry | — | `us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/` |
 
 ---
 

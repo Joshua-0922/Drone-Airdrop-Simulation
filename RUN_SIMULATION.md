@@ -1,4 +1,4 @@
-# Running the Drone Bombard Simulation (Gazebo Harmonic)
+# Running the Drone Airdrop Simulation (Gazebo Harmonic)
 
 This runbook covers the `feature/migration-harmonic` branch. For the stable Gazebo Classic
 version see `main` and the instructions in `CLAUDE.md`.
@@ -10,7 +10,7 @@ version see `main` and the instructions in `CLAUDE.md`.
 ### 1. Pull the Docker image
 
 ```bash
-docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest
+docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest
 ```
 
 ### 2. Start (or reconnect to) the container
@@ -20,16 +20,16 @@ xhost +local:docker
 
 # First time
 docker run -itd --gpus all --net=host --privileged --ipc=host \
-  --name drone-bombard-harmonic \
+  --name drone-airdrop-harmonic \
   --env="DISPLAY=$DISPLAY" --env="QT_X11_NO_MITSHM=1" --env="NVIDIA_DRIVER_CAPABILITIES=all" \
   --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws:/workspace/ros2_ws \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models:/workspace/gazebo_models \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws:/workspace/ros2_ws \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models:/workspace/gazebo_models \
   -v ~/.cache:/root/.cache \
-  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest /bin/bash
+  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest /bin/bash
 
 # Reconnect to existing container
-xhost +local:docker && docker start -ai drone-bombard-harmonic
+xhost +local:docker && docker start -ai drone-airdrop-harmonic
 ```
 
 ### 3. One-time PX4 build (inside container)
@@ -52,7 +52,7 @@ source /workspace/ros2_ws/source_container_env.sh
 
 ## Running the Simulation
 
-Open **two terminals** inside the container (`docker exec -it drone-bombard-harmonic bash`
+Open **two terminals** inside the container (`docker exec -it drone-airdrop-harmonic bash`
 in each new tab after the container is running).
 
 ### Terminal 1 — Gazebo + PX4 SITL + DDS bridge + Vision
@@ -64,7 +64,7 @@ ros2 launch path_generation gz_harmonic_sitl.launch.py
 
 This single launch file starts everything in the correct order:
 - Gazebo Harmonic with the `x_marker_world` world
-- PX4 SITL (x500_bombard model with `DetachableJoint` payload — auto-attached at startup)
+- PX4 SITL (x500_airdrop model with `DetachableJoint` payload — auto-attached at startup)
 - uXRCE-DDS bridge (PX4 ↔ ROS2)
 - `xmarker_detector` vision node at t=12 s (after Gazebo + PX4 + bridge are fully initialised)
 
@@ -96,7 +96,7 @@ This launches the four mission nodes:
 
 ## Functional Test Checks
 
-Run these in a third terminal (`docker exec -it drone-bombard-harmonic bash`) while the
+Run these in a third terminal (`docker exec -it drone-airdrop-harmonic bash`) while the
 simulation is running.
 
 ```bash
@@ -124,7 +124,7 @@ python3 system_tester.py
 | Parameter | Value |
 |-----------|-------|
 | Gazebo world | `x_marker_world` (spawns red X-marker at (11, 10, 0)) |
-| Drone model | `x500_bombard` (with `DetachableJoint` payload at (0, 0, 0.14)) |
+| Drone model | `x500_airdrop` (with `DetachableJoint` payload at (0, 0, 0.14)) |
 | X-marker colour | Solid red (1.0 0.0 0.0) — no PBR |
 | Drop target | (11, 10) in world frame |
 
@@ -135,7 +135,7 @@ python3 system_tester.py
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
 | Gazebo opens but drone doesn't arm | DDS bridge not ready | Wait 15 s after Terminal 1 starts before launching Terminal 2 |
-| `xmarker_detector` crashes immediately | YOLO model missing | Ensure `best.pt` is at `/workspace/ros2_ws/yolo_workspace/runs/train/drone_bombard_train2/weights/best.pt` |
+| `xmarker_detector` crashes immediately | YOLO model missing | Ensure `best.pt` is at `/workspace/ros2_ws/yolo_workspace/runs/train/drone_airdrop_train2/weights/best.pt` |
 | PX4 SITL exits with build error | PX4 not pre-built | Run the one-time `DONT_RUN=1 make px4_sitl gz_x500` step |
 | `/rl/drop_error` never publishes | Payload didn't hit ground | Check `/drone/payload/drop_cmd_raw` — should see `False` after detach |
 | Two `xmarker_detector` processes running | Old `drone_mission.launch.py` | Ensure you are on the latest `feature/migration-harmonic` and have rebuilt the workspace |

@@ -31,8 +31,8 @@ def train_yolo():
     workspace = Path("/workspace/ros2_ws/yolo_workspace")
     datasets_dir = workspace / "datasets"
 
-    # Roboflow 데이터셋 찾기 (Drone-Bombard-Simulation-1)
-    dataset_name = "Drone-Bombard-Simulation-1"
+    # Roboflow 데이터셋 찾기 (Drone-Airdrop-Simulation-1)
+    dataset_name = "Drone-Airdrop-Simulation-1"
     data_yaml = datasets_dir / dataset_name / "data.yaml"
 
     if not data_yaml.exists():
@@ -79,7 +79,7 @@ def train_yolo():
             epochs=100,
             imgsz=640,
             batch=16,
-            name="drone_bombard_train",
+            name="drone_airdrop_train",
             project=str(workspace / "runs" / "train"),
             device=device,
             workers=0,  # 공유 메모리 부족 방지 (Docker 환경)
@@ -97,11 +97,11 @@ def train_yolo():
         print("=" * 60)
         print("학습 완료!")
         print("=" * 60)
-        print(f"✓ 결과 디렉토리: {workspace}/runs/train/drone_bombard_train")
-        print(f"✓ 최종 모델: {workspace}/runs/train/drone_bombard_train/weights/best.pt")
+        print(f"✓ 결과 디렉토리: {workspace}/runs/train/drone_airdrop_train")
+        print(f"✓ 최종 모델: {workspace}/runs/train/drone_airdrop_train/weights/best.pt")
         print()
         print("추론 테스트:")
-        print("  yolo predict model=runs/train/drone_bombard_train/weights/best.pt source=<이미지경로>")
+        print("  yolo predict model=runs/train/drone_airdrop_train/weights/best.pt source=<이미지경로>")
         print("=" * 60)
 
     except KeyboardInterrupt:
@@ -111,7 +111,7 @@ def train_yolo():
         print("=" * 60)
         print()
         print("학습을 재개하려면:")
-        print("  yolo train resume model=runs/train/drone_bombard_train/weights/last.pt")
+        print("  yolo train resume model=runs/train/drone_airdrop_train/weights/last.pt")
         sys.exit(1)
 
     except Exception as e:

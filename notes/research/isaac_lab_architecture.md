@@ -12,7 +12,7 @@ type: research
 > ROS2 토픽, Gazebo 물리엔진, 멀티노드 IPC가 전부 사라지고, 그 역할이 `isaac_lab/`
 > 안의 순수 torch 함수 + isaaclab API 호출로 대체됨. PPO(rsl_rl)로 SAC 대체.
 >
-> **저장 위치:** `/opt/drone-bombard/isaac-worktree` (별도 git worktree, `feat/isaac-env-migration`
+> **저장 위치:** `/opt/drone-airdrop/isaac-worktree` (별도 git worktree, `feat/isaac-env-migration`
 > 브랜치). `jekyun`(라이브 SAC 학습 중인 메인 체크아웃)과는 완전히 분리된 디렉터리 —
 > 서로 영향 없음. 상세 배경: [[experiments/exp_012_isaac_migration_phase2]] / Rule 16.
 
@@ -33,7 +33,7 @@ isaac-worktree/
 ├── ros2_ws/, gazebo_models/     ← 구 Gazebo/PX4/ROS2 워크스페이스. Isaac 학습 이미지에는
 │                                  포함 안 됨(.dockerignore로 제외), 코드에서도 미참조.
 │                                  삭제는 게이트 조건부로 보류 중(§"Gazebo/PX4 잔존 이유")
-├── drone_bombard_best.pt        ← YOLO 가중치 (레포 루트, ros2_ws 밖) — isaac_lab/yolo_eval.py가 직접 참조
+├── drone_airdrop_best.pt        ← YOLO 가중치 (레포 루트, ros2_ws 밖) — isaac_lab/yolo_eval.py가 직접 참조
 ├── yolo_workspace/               ← YOLO 학습 산출물 (구 시스템 학습 결과물, 참고용)
 └── notes/                        ← 이 문서를 포함한 전체 연구 노트 (jekyun과 공유 이력)
 ```
@@ -43,10 +43,10 @@ isaac-worktree/
 ```
 isaac_lab/
 ├── README.md                          실행 절차, parity 요약, 알려진 리스크
-├── drone_bombard/
-│   ├── __init__.py                    gym.register("Isaac-DroneBombard-Direct-v0")
+├── drone_airdrop/
+│   ├── __init__.py                    gym.register("Isaac-DroneAirdrop-Direct-v0")
 │   ├── math_utils.py                  ★ 순수 torch 함수 전부 — isaaclab 무의존
-│   ├── drone_bombard_env.py           ★ DirectRLEnv — isaaclab lifecycle 배선
+│   ├── drone_airdrop_env.py           ★ DirectRLEnv — isaaclab lifecycle 배선
 │   ├── mdp/domain_rand.py             Phase-2 도메인 랜덤화 스텁 (Phase 1은 항등)
 │   └── agents/rsl_rl_ppo_cfg.py       PPO 하이퍼파라미터
 ├── train.py                           rsl_rl 학습 진입점 (SIGTERM 프리엠션 저장 포함)
@@ -55,15 +55,15 @@ isaac_lab/
 └── tests/test_math.py                 29개 순수 torch 유닛 테스트 (isaaclab 불필요)
 ```
 
-### 왜 `math_utils.py`와 `drone_bombard_env.py`가 분리되어 있나
+### 왜 `math_utils.py`와 `drone_airdrop_env.py`가 분리되어 있나
 
-`drone_bombard_env.py`는 최상단에서 `import isaaclab...`를 하기 때문에, isaaclab이 설치된
+`drone_airdrop_env.py`는 최상단에서 `import isaaclab...`를 하기 때문에, isaaclab이 설치된
 환경(L4 GPU VM)에서만 import 가능하다. 이 dev VM은 GPU driver가 낡아(535 < Isaac Sim
 5.1.0 요구 580) isaaclab을 설치할 수 없다 — 그래서 **보상/액션/비전/탄도/가드 계산 로직
 전부를 `math_utils.py`로 분리**해 isaaclab 없이 순수 torch로 단위테스트 가능하게 만들었다.
-`drone_bombard_env.py`는 이 순수 함수들을 isaaclab의 `DirectRLEnv` 생명주기(씬 구성, 물리
+`drone_airdrop_env.py`는 이 순수 함수들을 isaaclab의 `DirectRLEnv` 생명주기(씬 구성, 물리
 스텝, 관측/보상/종료 계산, 리셋)에 "배선"만 한다. `tests/test_math.py`는 파일 경로를 직접
-로드해 `drone_bombard/__init__.py`의 isaaclab import 체인을 우회한다.
+로드해 `drone_airdrop/__init__.py`의 isaaclab import 체인을 우회한다.
 
 ## 데이터 흐름 (한 policy step, 10 Hz)
 

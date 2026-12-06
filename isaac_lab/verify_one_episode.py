@@ -1,4 +1,4 @@
-"""One-episode, no-training verification of Isaac-DroneBombard-Direct-v0.
+"""One-episode, no-training verification of Isaac-DroneAirdrop-Direct-v0.
 
 Construct a single-env instance, reset it, save a screenshot of the USD
 scene (drone + ground + target marker), then step with zero actions for
@@ -13,7 +13,7 @@ import argparse
 
 from isaaclab.app import AppLauncher
 
-parser = argparse.ArgumentParser(description="Verify Isaac-DroneBombard-Direct-v0 with one episode, no training.")
+parser = argparse.ArgumentParser(description="Verify Isaac-DroneAirdrop-Direct-v0 with one episode, no training.")
 parser.add_argument("--num_steps", type=int, default=300)
 parser.add_argument("--out_dir", type=str, default="/tmp/isaac_verify")
 parser.add_argument("--with_camera", action="store_true",
@@ -48,20 +48,20 @@ def save_rgb(tensor, path):
 
 
 def main():
-    print("=== STEP 1: import drone_bombard, register task ===")
-    import drone_bombard
-    from drone_bombard.drone_bombard_env import DroneBombardEnvCfg
-    print("OK — Isaac-DroneBombard-Direct-v0 registered")
+    print("=== STEP 1: import drone_airdrop, register task ===")
+    import drone_airdrop
+    from drone_airdrop.drone_airdrop_env import DroneAirdropEnvCfg
+    print("OK — Isaac-DroneAirdrop-Direct-v0 registered")
 
     print("=== STEP 2: build 1-env cfg ===")
-    cfg = DroneBombardEnvCfg()
+    cfg = DroneAirdropEnvCfg()
     cfg.scene.num_envs = 1
     cfg.sim.device = "cuda:0"
     print(f"decimation={cfg.decimation} episode_length_s={cfg.episode_length_s} "
           f"max_thrust={cfg.asset.max_thrust:.2f}N loaded_mass={cfg.asset.loaded_mass:.2f}kg")
 
     print("=== STEP 3: gym.make (this constructs the USD scene) ===")
-    env = gym.make("Isaac-DroneBombard-Direct-v0", cfg=cfg)
+    env = gym.make("Isaac-DroneAirdrop-Direct-v0", cfg=cfg)
     print(f"OK — env constructed. num_envs={env.unwrapped.num_envs} device={env.unwrapped.device}")
     print(f"observation_space={env.observation_space} action_space={env.action_space}")
 

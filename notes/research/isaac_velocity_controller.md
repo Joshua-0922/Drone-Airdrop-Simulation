@@ -63,7 +63,7 @@ USD 변환은 **의도적으로 보류** — per-rotor 액추에이션으로 전
 관성에 매칭해 안정성만 확보(질량은 2.17kg 정상, 회전 관성은 Crazyflie값 = 물리적으론 가볍게
 회전하나 컨트롤러가 매칭돼 제어 가능).
 
-## 캐스케이드 구조 (`_run_velocity_controller`, `drone_bombard_env.py`)
+## 캐스케이드 구조 (`_run_velocity_controller`, `drone_airdrop_env.py`)
 
 ```
 v_filt (LPF 출력, 20Hz)

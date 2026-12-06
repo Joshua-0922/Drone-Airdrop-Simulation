@@ -15,22 +15,22 @@ type: reference
 
 ```bash
 # 이미지 pull
-docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest
+docker pull us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest
 
 # 컨테이너 최초 실행
 xhost +local:docker
 docker run -itd --gpus all --net=host --privileged --ipc=host \
-  --name drone-bombard-harmonic \
+  --name drone-airdrop-harmonic \
   --env="DISPLAY=$DISPLAY" --env="QT_X11_NO_MITSHM=1" --env="NVIDIA_DRIVER_CAPABILITIES=all" \
   --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/ros2_ws:/workspace/ros2_ws \
-  -v /opt/drone-bombard/Drone-Bombard-Simulation/gazebo_models:/workspace/gazebo_models \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/ros2_ws:/workspace/ros2_ws \
+  -v /opt/drone-airdrop/Drone-Airdrop-Simulation/gazebo_models:/workspace/gazebo_models \
   -v ~/.cache:/root/.cache \
   --log-driver=json-file --log-opt max-size=10m --log-opt max-file=3 \
-  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-bombard/drone-bombard:latest /bin/bash
+  us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop/drone-airdrop:latest /bin/bash
 
 # 기존 컨테이너 재접속
-xhost +local:docker && docker start -ai drone-bombard-harmonic
+xhost +local:docker && docker start -ai drone-airdrop-harmonic
 ```
 
 ---
@@ -50,7 +50,7 @@ colcon build --packages-select <package_name> && source install/setup.bash
 
 ```bash
 # Fresh start (보상 함수 변경 후)
-docker exec -d drone-bombard-harmonic bash -c \
+docker exec -d drone-airdrop-harmonic bash -c \
   "source /opt/ros/humble/setup.bash && \
    source /root/ros2_ws/install/setup.bash && \
    source /workspace/ros2_ws/install/setup.bash && \
@@ -59,7 +59,7 @@ docker exec -d drone-bombard-harmonic bash -c \
    > /tmp/production_train.log 2>&1"
 
 # Resume from checkpoint
-docker exec -d drone-bombard-harmonic bash -c \
+docker exec -d drone-airdrop-harmonic bash -c \
   "source /opt/ros/humble/setup.bash && \
    source /root/ros2_ws/install/setup.bash && \
    source /workspace/ros2_ws/install/setup.bash && \
@@ -69,10 +69,10 @@ docker exec -d drone-bombard-harmonic bash -c \
    > /tmp/production_train.log 2>&1"
 
 # 모니터
-docker exec drone-bombard-harmonic bash -c "tail -f /tmp/production_train.log"
+docker exec drone-airdrop-harmonic bash -c "tail -f /tmp/production_train.log"
 
 # 정상 종료 (→ sac_drop_preempt.zip + _replay.pkl 저장)
-docker exec drone-bombard-harmonic bash -c "pkill -SIGTERM -f train_sac"
+docker exec drone-airdrop-harmonic bash -c "pkill -SIGTERM -f train_sac"
 ```
 
 ---
@@ -80,8 +80,8 @@ docker exec drone-bombard-harmonic bash -c "pkill -SIGTERM -f train_sac"
 ## VM Preemption 후 빠른 재시작
 
 ```bash
-xhost +local:docker && docker start -ai drone-bombard-harmonic
-docker exec drone-bombard-harmonic bash /workspace/ros2_ws/start_infra_clean.sh
+xhost +local:docker && docker start -ai drone-airdrop-harmonic
+docker exec drone-airdrop-harmonic bash /workspace/ros2_ws/start_infra_clean.sh
 # 코드 변경 시 빌드 후 학습 재시작
 ```
 

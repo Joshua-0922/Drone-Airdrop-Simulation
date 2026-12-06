@@ -143,7 +143,7 @@ Vision detection 노드의 파라미터:
 
 | 파라미터 | 기본값 | 설명 |
 |----------|--------|------|
-| `model_path` | `/workspace/ros2_ws/yolo_workspace/runs/train/drone_bombard_train2/weights/best.pt` | YOLO 모델 경로 |
+| `model_path` | `/workspace/ros2_ws/yolo_workspace/runs/train/drone_airdrop_train2/weights/best.pt` | YOLO 모델 경로 |
 | `inference_rate` | 10.0 | 추론 주파수 (Hz) |
 
 ## 문제 해결
@@ -162,7 +162,7 @@ ros2 param get /px4_sitl PX4_SIM_MODEL
 ### YOLO 모델 로드 실패
 모델 파일 경로 확인:
 ```bash
-ls -lh /workspace/ros2_ws/yolo_workspace/runs/train/drone_bombard_train2/weights/best.pt
+ls -lh /workspace/ros2_ws/yolo_workspace/runs/train/drone_airdrop_train2/weights/best.pt
 ```
 
 ### Gazebo가 멈춤
@@ -188,7 +188,7 @@ Headless 모드 사용 (`headless:=true`)
 ## 참고
 
 - YOLO 모델: `/workspace/ros2_ws/yolo_workspace/`
-- YOLO 데이터셋: "Drone-Bombard-Simulation-1" (2,220 이미지)
+- YOLO 데이터셋: "Drone-Airdrop-Simulation-1" (2,220 이미지)
 - 학습 클래스: `x_marker` (1개 클래스)
 - 모델 타입: YOLOv8n (nano)
 

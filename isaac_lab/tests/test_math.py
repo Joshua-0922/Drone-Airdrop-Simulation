@@ -1,11 +1,11 @@
-"""Pure-torch unit tests for drone_bombard/math_utils.py.
+"""Pure-torch unit tests for drone_airdrop/math_utils.py.
 
 Runs WITHOUT isaaclab installed — this repo's dev box has no Isaac Sim
 (GPU driver 535 < the 580 Isaac Sim 5.1.0 requires), so this file must be
 importable/runnable with just torch + pytest. To avoid triggering
-``drone_bombard/__init__.py`` (which imports isaaclab/isaaclab_rl at import
+``drone_airdrop/__init__.py`` (which imports isaaclab/isaaclab_rl at import
 time via gym.register), math_utils.py is loaded directly by file path
-rather than via ``from drone_bombard.math_utils import ...``.
+rather than via ``from drone_airdrop.math_utils import ...``.
 
 Run: pytest isaac_lab/tests/test_math.py -v
 """
@@ -19,7 +19,7 @@ import pytest
 import torch
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_MATH_UTILS_PATH = os.path.join(_HERE, "..", "drone_bombard", "math_utils.py")
+_MATH_UTILS_PATH = os.path.join(_HERE, "..", "drone_airdrop", "math_utils.py")
 
 _spec = importlib.util.spec_from_file_location("math_utils", _MATH_UTILS_PATH)
 mu = importlib.util.module_from_spec(_spec)
@@ -120,7 +120,7 @@ def test_pinhole_world_y_offset_shifts_u_by_55_4px():
     """Level drone at (0,0,10), target offset 1m along world +Y -> maps to
     body +Y (x_c) under the chosen camera-axis convention -> Delta u =
     fx*(1/10) px (fx = cx/tan(h_fov/2) ~= 554.4, derived by the same
-    formula the env uses in DroneBombardVisionCfg.__post_init__ — computed
+    formula the env uses in DroneAirdropVisionCfg.__post_init__ — computed
     here via _fx() rather than a hand-rounded literal, since h_fov=1.047 is
     not exactly 60 degrees so tan(h_fov/2) != tan(30deg) exactly)."""
     pos = torch.tensor([[0.0, 0.0, 10.0]])
@@ -378,8 +378,8 @@ def test_ballistic_impact_drag_branch_changes_result_when_nonzero():
 # Guards: overshoot dormancy/reachability, stagnation
 # =====================================================================
 
-# Authoritative v13/v15 constants (mirrored from DroneBombardRewardCfg /
-# DroneBombardTerminationCfg — kept here as raw floats so this file stays
+# Authoritative v13/v15 constants (mirrored from DroneAirdropRewardCfg /
+# DroneAirdropTerminationCfg — kept here as raw floats so this file stays
 # isaaclab-free).
 _SUCCESS_RADIUS = 0.8
 _OVERSHOOT_CLOSE_THRESHOLD = 0.6

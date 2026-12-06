@@ -1,4 +1,4 @@
-# Design Review — Drone-Bombard-Simulation (2026-05-23)
+# Design Review — Drone-Airdrop-Simulation (2026-05-23)
 
 > **배경**: 사용자가 "근본부터 다시 설계 + 점검" 요청. 두 번의 200k 학습 실패 (junsang_v2: critic 폭주 / junsang_v3: 정책 학습 안 됨) + GUI 관찰 (드론이 튀어나가거나 땅에 부딪힘) 종합.
 >
@@ -9,10 +9,10 @@
 - [parameter_log.md](parameter_log.md)
 - [meeting_notes/meeting_notes_2026-05-22.txt](meeting_notes/meeting_notes_2026-05-22.txt)
 - [meeting_notes/meeting_notes_2026-05-23.txt](meeting_notes/meeting_notes_2026-05-23.txt)
-- [../Drone-Bombard-Simulation/RL_analysis.md](../Drone-Bombard-Simulation/RL_analysis.md)
+- [../Drone-Airdrop-Simulation/RL_analysis.md](../Drone-Airdrop-Simulation/RL_analysis.md)
 
 주요 코드 경로: `ros2_ws/src/rl_navigation/rl_navigation/drone_drop_env.py`, `ros2_ws/src/rl_navigation/config/hyperparams.yaml`
-(host 의 git repo 기준 — 절대경로는 `/home/juns/Drone-Bombard-Simulation/...`)
+(host 의 git repo 기준 — 절대경로는 `/home/juns/Drone-Airdrop-Simulation/...`)
 
 ---
 
@@ -445,7 +445,7 @@ terminate (drop @ threshold=10m) / truncate (max_steps=500 또는 safety 위반)
 
 - **Container 안 살아있는 sim process 모두 종료** (pkill 의 -f 는 substring 매칭이라 OR 패턴 안 됨 — 개별 호출):
     ```bash
-    docker exec drone-bombard-harmonic bash -c "\
+    docker exec drone-airdrop-harmonic bash -c "\
       pkill -9 -f 'gz sim'; \
       pkill -9 -f 'bin/px4'; \
       pkill -9 -f 'MicroXRCEAgent'; \
@@ -454,7 +454,7 @@ terminate (drop @ threshold=10m) / truncate (max_steps=500 또는 safety 위반)
     ```
 - **임시 파일 정리**: `rm -f /dev/shm/fastrtps_* /tmp/px4_lock-* /tmp/px4-sock-*`
 - **이전 run 체크포인트 archive 이동**: `archive/junsang_v3_w9flirvp_159k_failed_2026-05-23/`
-- 새 학습은 자동으로 fresh buffer 시작 (Stable-Baselines3 의 SAC 가 매 run 마다 새 buffer 생성) — `--resume <path>` cli arg 안 쓰면 자동으로 fresh. 우리는 reward 공식 변경이라 [CLAUDE.md 의 RL 규칙](../Drone-Bombard-Simulation/CLAUDE.md) 의 "**보상 공식 변경 → 반드시 Fresh Start**" 도 만족
+- 새 학습은 자동으로 fresh buffer 시작 (Stable-Baselines3 의 SAC 가 매 run 마다 새 buffer 생성) — `--resume <path>` cli arg 안 쓰면 자동으로 fresh. 우리는 reward 공식 변경이라 [CLAUDE.md 의 RL 규칙](../Drone-Airdrop-Simulation/CLAUDE.md) 의 "**보상 공식 변경 → 반드시 Fresh Start**" 도 만족
 
 #### 6-2. Yaml 변경 (총 11 키)
 
@@ -680,7 +680,7 @@ if self._rollout_done_episodes > 0:
 #### 6-4. install/share 미러 (메모리 [feedback_ros2_install_cache])
 
 src 변경 후 매번:
-- yaml: `docker cp .../config/hyperparams.yaml drone-bombard-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml`
+- yaml: `docker cp .../config/hyperparams.yaml drone-airdrop-harmonic:/workspace/ros2_ws/install/rl_navigation/share/rl_navigation/config/hyperparams.yaml`
 - drone_drop_env.py: 동일 경로의 `lib/python3.10/site-packages/rl_navigation/drone_drop_env.py`
 
 #### 6-5. Run name + parameter_log

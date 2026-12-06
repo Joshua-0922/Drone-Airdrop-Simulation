@@ -14,7 +14,7 @@ v19 (staged integration #3: perception + physics + **real physical payload drop*
 - `model_final.pt` — 옵티마이저 상태 + iteration 포함 → **이어학습(resume)용**
 - `model_best.pt`  — 평가 최고 체크포인트 → **새 실험의 시드 / 추론용**
 
-환경: task `Isaac-DroneBombard-V19-Direct-v0`, obs **28-D**, action **7-D** (모든 체크포인트 동일).
+환경: task `Isaac-DroneAirdrop-V19-Direct-v0`, obs **28-D**, action **7-D** (모든 체크포인트 동일).
 코드 체인: **v18 → abd(`2f2bf9b`) → precise(`09a53a2`)**. obs/action/네트워크가 전부 동일해
 서로 무손실 로드됩니다(보상 토글만 차이).
 
@@ -29,7 +29,7 @@ source /root/ros2_ws/install/setup.bash
 source /workspace/ros2_ws/install/setup.bash
 
 python isaac_lab/train.py \
-  --task Isaac-DroneBombard-V19-Direct-v0 \
+  --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --resume ./checkpoints/v19/precise/model_final.pt
 ```
 
@@ -37,7 +37,7 @@ python isaac_lab/train.py \
 
 ```bash
 python isaac_lab/train.py \
-  --task Isaac-DroneBombard-V19-Direct-v0 \
+  --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --resume ./checkpoints/v19/precise/model_best.pt
 ```
 
@@ -58,6 +58,6 @@ python isaac_lab/train.py \
 v19 검토 예시:
 ```bash
 /workspace/isaaclab/isaaclab.sh -p isaac_lab/play.py \
-  --task Isaac-DroneBombard-V19-Direct-v0 \
+  --task Isaac-DroneAirdrop-V19-Direct-v0 \
   --policy ./checkpoints/v19/precise/model_best.pt --show
 ```
