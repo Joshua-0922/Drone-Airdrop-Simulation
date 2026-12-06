@@ -286,10 +286,14 @@ class BaselineController:
             # T1: first admissible instant.
             return err_of(nominal) <= self.gate_radius
         if self.arm == "bottledrop":
-            # PX4 bottle_drop: "within precision AND about to get farther". The
-            # second half is the env gate's own crossing test, resolved at 100 Hz
-            # on the same corrected distance, so the pickle is held from here.
-            return err_of(nominal) <= self.gate_radius
+            # PX4 bottle_drop: drop when distance_real < precision AND
+            # distance_real < future_distance, the latter one loop period ahead
+            # at the current ground velocity (here: one policy step). The env
+            # gate then resolves the instant at 100 Hz on the same distance.
+            # (Holding the pickle on the precision test alone fired on the first
+            # 10 Hz step of the correction, ~1.4 m out -- tried, see report.)
+            now = err_of(nominal)
+            return (now <= self.gate_radius) & (now < err_of(nominal + vel_xy * self.dt))
 
         # T2/T3: fire when the predicted-impact error is at its horizon minimum
         # NOW (AeroThrow Alg. 1) and that minimum is admissible.
