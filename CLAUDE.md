@@ -6,6 +6,54 @@
 
 MEMORY.md는 자동 로드됨. 추가 컨텍스트 필요 시 최근 daily 노트 읽기.
 
+**코드 구조를 파악해야 할 때는 grep 전에 지식 그래프부터 조회** (아래 graphify 섹션).
+
+---
+
+## graphify — 코드·노트 지식 그래프 (탐색 우선순위)
+
+`graphify-out/graph.json`에 코드 심볼과 `notes/` 문서가 **하나의 그래프로 연결**되어 있음.
+tree-sitter AST 기반이라 조회에 LLM 토큰이 들지 않음.
+
+### 언제 쓰나 — grep보다 먼저
+
+| 상황 | 쓸 명령 |
+|------|---------|
+| "X는 어디서 어떻게 동작하나" | `graphify query "X" --budget 2000` |
+| "X를 고치면 뭐가 깨지나" | `graphify affected "X" --depth 2` |
+| "이 심볼 주변 설명" | `graphify explain "X"` |
+| "A와 B가 어떻게 이어지나" | `graphify path "A" "B"` |
+| "핵심 모듈이 뭔가" | `graphify god-nodes --top 10` |
+
+> **파일명·심볼명을 이미 아는 단일 조회는 그냥 Read/Grep이 빠름.**
+> 그래프는 "여러 파일에 걸쳐 흩어진 구조를 훑어야 할 때"만 이득.
+
+조회 결과에는 `src=<파일> loc=<줄번호>`가 붙으므로, 그래프로 **후보를 좁힌 뒤 실제 파일을 Read**하는 순서로 쓸 것.
+그래프는 심볼 위치 인덱스이지 코드 내용이 아님 — 그래프만 보고 코드 동작을 단정하지 말 것.
+
+### 그래프 갱신
+
+```bash
+graphify update .    # 변경된 코드만 재추출 (LLM 불필요, 무료)
+```
+
+- **코드를 수정했으면 갱신할 것.** 안 하면 그래프가 옛 구조를 가리킴 (stale 위험).
+- `graphify-out/`은 `.gitignore` 대상 — 커밋하지 말 것. 로컬에서 재생성.
+- 제외 경로는 `.graphifyignore`에 있음. **이 파일은 반드시 유지할 것:**
+  없이 돌리면 YOLO 데이터셋·비행 영상까지 잡혀 4,789 파일/7.1M 단어가 되고
+  (있으면 253 파일/268K 단어), `notes/.obsidian/plugins/dataview/main.js`가
+  그래프 상위 허브를 전부 차지함.
+
+### Obsidian vault와의 관계
+
+`notes/`는 사람이 읽는 **연구 기록**(왜 이 값인가, 무엇을 시도했고 왜 실패했나),
+graphify 그래프는 기계가 조회하는 **구조 인덱스**(무엇이 무엇을 호출하나). 역할이 다르므로 **둘 다 유지**.
+
+그래프는 코드 심볼과 노트를 이미 교차 연결함 — 예: reset 관련 질의 하나로
+`DroneDropEnv._try_soft_reset()` (drone_drop_env.py:1592)와
+`notes/research/legacy/reset_throughput_bottleneck.md`가 같이 나옴.
+따라서 **"이 repo는 그래프화되어 있다"는 안내용 노트를 vault에 따로 만들지 않음** (내용 없는 포인터 노드 = 관리 부채).
+
 ---
 
 ## Obsidian 연구 비서 규칙 (MANDATORY)
@@ -77,25 +125,26 @@ wikilink는 상대경로 사용: `[[research/reward_design]]`
 
 ---
 
-## Development Environment
+## Development Environment (Isaac Lab, 2026-09 기준)
 
-개발은 **Docker 컨테이너 내부**에서만. 호스트 VM은 git 작업 전용.
+- 코드는 repo `isaac_lab/`에서 편집하고, **실행은 컨테이너 `isaac-verify`의 `/tmp/rebuild`** 에서 한다. 편집 후 반드시 `docker cp isaac_lab/. isaac-verify:/tmp/rebuild/`.
+- 파이썬은 `/workspace/isaaclab/isaaclab.sh -p <script>`. 호스트 python3에는 numpy/torch가 없다.
+- 학습 체크포인트·덤프·평가 JSON은 전부 컨테이너 `/tmp` (컨테이너 stop에는 살아남고, 삭제에는 안 남는다).
+- wandb 키는 호스트 `/opt/drone-airdrop/.wandb.env` → `docker exec --env-file`.
 
-상세 명령: `[[sessions/commands]]`
+상세 명령: `[[sessions/commands]]` · 파일 역할: `[[research/isaac_lab_architecture]]` · 코드 위치: `[[research/code_map]]`
 
 ---
 
-## RL Training (Method A)
+## RL Training & Residual SL
 
-> **⚠️ source 순서 필수:** `/root/ros2_ws/install/setup.bash` → `/workspace/ros2_ws/install/setup.bash`
-> 순서 틀리면 `px4_msgs` import 에러로 에피소드 노드 silent crash.
+**본 방법 = L0(PPO 비행 정책, 동결) + RMR(Running-Mean Residual, 누적 평균 잔차: 관측 26 + 에피소드 누적 평균 12 → MLP 128×2 → 착탄점 보정 2, 지도학습).** 정답 = L0 단독 실제 착지점 − 표적(`_fit_sl_residual.py --label miss --gi --export_arm tilt`). 2026-11-28 확정: EMA·오라클 제외, GRU 잔차는 ablation 행(exp_056: RMR이 14조건 전부 우위). RMR은 L0별로 시뮬에서 다시 적합한다(exp_057). 파이프라인: `[[research/l1_sl_pipeline]]`.
 
 **핵심 규칙 (상세: `[[research/rl_rules]]`):**
-- 코드 변경 후 dry-run(2–3 에피소드) 먼저, 성공 확인 후 full training
-- **보상 공식 변경 → 반드시 Fresh Start** (replay buffer 재사용 금지)
-- 첫 롤아웃 후 `env/mean_rew_dist ≠ 0` 확인
-
-상세 명령: `[[sessions/commands]]`
+- 코드 변경 후 단위테스트(`tests/`) → dry-run(소수 iteration·에피소드) → 본 실행
+- L0 평가에는 `--no_residual` 필수(기본값이 잔차 활성) — 없으면 92.7%가 37.5%로 보인다
+- 팔 비교는 항상 paired eval, seed {3000,4000,5000} × 200, `_agg_table1.py`의 시드셋 assert 통과
+- 실험 하나 = 노트 하나(`experiments/exp_NNN`), 허브 3곳 갱신, 결과 JSON 경로 기록
 
 ---
 
@@ -107,3 +156,7 @@ wikilink는 상대경로 사용: `[[research/reward_design]]`
 2. Git push (`git add . && git commit -m "Auto-sync: [요약]" && git push origin main`)
 
 **RL_Project_Log.md 구조:** `# 1. Current State` / `# 2. Recent Progress` / `# 3. Remaining Tasks` / `# 4. Training History (추가만 가능)`
+
+## Korean Usage
+
+한국어를 사용할 때 과다한 구어체나 너무 줄여서 말하는 것은 자제하기. 

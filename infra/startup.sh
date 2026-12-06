@@ -1,18 +1,55 @@
 #!/bin/bash
-# startup.sh — GCP VM metadata startup-script
+# startup.sh — GCP VM metadata startup-script (Isaac Sim + Isaac Lab)
 #
 # 등록 방법:
 #   gcloud compute instances add-metadata g2-standard-16-nvidia-l4-dev \
 #     --zone=us-central1-a --project=charming-league-481306-d8 \
 #     --metadata-from-file startup-script=infra/startup.sh
-#
-# 이 스크립트는 VM 부팅 시마다 root로 자동 실행됩니다.
 
 set -euo pipefail
 LOG=/var/log/drone-airdrop-startup.log
 exec > >(tee -a "$LOG") 2>&1
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+
+REGISTRY="us-central1-docker.pkg.dev/charming-league-481306-d8/drone-airdrop"
+IMAGE="${REGISTRY}/isaac-lab:latest"
+CONTAINER="drone-airdrop-isaac"
+
+# Isaac Sim shader/pip 캐시 — 재빌드 방지
+CACHE_ROOT="/opt/isaacsim-cache"
+ISAACSIM_CACHE_ARGS=(
+  -v "${CACHE_ROOT}/kit:/isaac-sim/kit/cache"
+  -v "${CACHE_ROOT}/ov:/root/.cache/ov"
+  -v "${CACHE_ROOT}/pip:/root/.cache/pip"
+  -v "${CACHE_ROOT}/glcache:/root/.cache/nvidia/GLCache"
+  -v "${CACHE_ROOT}/computecache:/root/.nv/ComputeCache"
+)
+mkdir -p \
+  "${CACHE_ROOT}/kit" \
+  "${CACHE_ROOT}/ov" \
+  "${CACHE_ROOT}/pip" \
+  "${CACHE_ROOT}/glcache" \
+  "${CACHE_ROOT}/computecache"
+
+# --- Isaac Lab Phase 2 (drone_airdrop): repo mount + log/checkpoint dir ---
+# Code is mounted, not baked into the image, so isaac_lab/ iterates without
+# a rebuild+push. See isaac_lab/README.md for the full run procedure.
+REPO_ROOT="/opt/drone-airdrop/Drone-Airdrop-Simulation"
+LOGS_ROOT="/opt/drone-airdrop/rl_runs"
+mkdir -p "$LOGS_ROOT"
+DRONE_AIRDROP_MOUNT_ARGS=(
+  -v "${REPO_ROOT}:/workspace/drone-airdrop"
+  -v "${LOGS_ROOT}:/workspace/logs"
+)
+WANDB_ENV=/opt/drone-airdrop/.wandb.env
+WANDB_ENV_ARGS=()
+if [ -f "$WANDB_ENV" ]; then
+  WANDB_KEY=$(grep WANDB_API_KEY "$WANDB_ENV" | cut -d= -f2)
+  if [ -n "$WANDB_KEY" ]; then
+    WANDB_ENV_ARGS=(-e "WANDB_API_KEY=${WANDB_KEY}")
+  fi
+fi
 
 # --- GCP 메타데이터에서 자신의 정보 읽기 ---
 INSTANCE=$(curl -sf -H "Metadata-Flavor: Google" \
@@ -22,11 +59,10 @@ ZONE=$(curl -sf -H "Metadata-Flavor: Google" \
 PROJECT=$(curl -sf -H "Metadata-Flavor: Google" \
   "http://metadata.google.internal/computeMetadata/v1/project/project-id")
 
-log "=== Drone-Airdrop Startup ==="
+log "=== Drone-Airdrop Startup (Isaac Sim) ==="
 log "Instance: $INSTANCE  Zone: $ZONE  Project: $PROJECT"
 
 # --- [0] watchdog 재시작 카운터 리셋 ---
-# (정상 부팅 = 이전 재시작 시도 성공)
 gcloud compute instances add-metadata "$INSTANCE" \
   --zone="$ZONE" --project="$PROJECT" \
   --metadata watchdog_restart_count=0 \
@@ -46,86 +82,69 @@ for i in $(seq 1 60); do
   fi
 done
 
-# --- [2] VNC (port 5901) 준비 대기 ---
-log "VNC port 5901 대기 중..."
-for i in $(seq 1 30); do
-  if ss -tlnp 2>/dev/null | grep -q ':5901'; then
-    log "VNC 준비 완료 (${i}초)"
-    break
-  fi
-  sleep 2
-  if [ "$i" -eq 30 ]; then
-    log "WARNING: VNC 60초 내 준비 안 됨. 계속 진행 (headless 모드 가능)."
-    break
-  fi
-done
+# --- [2] Artifact Registry 인증 + 이미지 pull ---
+log "Artifact Registry 인증..."
+gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
-# --- [3] X11 권한 설정 ---
-sudo -u nachoigpt DISPLAY=:1 xhost +local:docker 2>/dev/null \
-  && log "xhost 설정 완료" \
-  || log "WARNING: xhost 설정 실패 (VNC 미기동 가능, 계속 진행)"
+log "이미지 pull: $IMAGE"
+docker pull "$IMAGE"
 
-# --- [4] 컨테이너 시작 ---
-log "drone-airdrop-harmonic 컨테이너 시작..."
-if docker ps -a --format '{{.Names}}' | grep -q '^drone-airdrop-harmonic$'; then
-  docker start drone-airdrop-harmonic
-  log "컨테이너 시작됨"
-else
-  log "ERROR: drone-airdrop-harmonic 컨테이너가 존재하지 않음."
-  log "  최초 VM 설정 시 notes/Environment/README.md Step 7 참조"
-  exit 1
+# --- [3] 기존 컨테이너 정리 (있으면) ---
+if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER}$"; then
+  log "기존 컨테이너 중지 및 제거: $CONTAINER"
+  docker stop "$CONTAINER" 2>/dev/null || true
+  docker rm "$CONTAINER" 2>/dev/null || true
 fi
+
+# --- [4] 컨테이너 시작 (headless, GPU, Isaac Sim 캐시 + drone_airdrop mount) ---
+# 두 단계 게이트: (a) Cartpole 스모크(기존 인프라 검증) 통과 후 (b) drone_airdrop
+# PPO 학습 시작. Cartpole이 non-zero reward로 5 iteration 완료하지 못하면
+# drone_airdrop는 시작하지 않음 (인프라 결함을 태스크 결함과 혼동 방지).
+log "컨테이너 시작: $CONTAINER"
+docker run -d \
+  --name "$CONTAINER" \
+  --gpus all \
+  --runtime=nvidia \
+  -e ACCEPT_EULA=Y \
+  -e PRIVACY_CONSENT=Y \
+  "${ISAACSIM_CACHE_ARGS[@]}" \
+  "${DRONE_AIRDROP_MOUNT_ARGS[@]}" \
+  "${WANDB_ENV_ARGS[@]}" \
+  "$IMAGE" \
+  bash -c "
+    cd \$ISAACLAB_PATH && \
+    ./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/train.py \
+      --task Isaac-Cartpole-Direct-v0 \
+      --headless \
+      --num_envs 64 \
+      --max_iterations 5 \
+      >> /tmp/smoke_test.log 2>&1 && \
+    echo '[startup] Cartpole smoke PASS — launching drone_airdrop PPO training' >> /tmp/smoke_test.log && \
+    exec ./isaaclab.sh -p /workspace/drone-airdrop/isaac_lab/train.py \
+      --task Isaac-DroneAirdrop-Direct-v0 \
+      --headless \
+      --num_envs 2048 \
+      --resume latest \
+      --checkpoint_dir /workspace/logs/isaac_lab/drone_airdrop \
+      >> /workspace/logs/isaac_lab/drone_airdrop_train.log 2>&1
+  "
 
 # 컨테이너 안정화 대기
 sleep 5
 
-# --- [4-1] WandB API 키 설정 ---
-WANDB_ENV=/opt/drone-airdrop/.wandb.env
-if [ -f "$WANDB_ENV" ]; then
-  WANDB_KEY=$(grep WANDB_API_KEY "$WANDB_ENV" | cut -d= -f2)
-  if [ -n "$WANDB_KEY" ]; then
-    docker exec drone-airdrop-harmonic bash -c "wandb login $WANDB_KEY" &>/dev/null \
-      && log "WandB 로그인 완료" \
-      || log "WARNING: WandB 로그인 실패"
-  fi
-else
-  log "WARNING: $WANDB_ENV 없음 — WandB 인증 스킵"
-fi
-
 # --- [5] GPU 접근 확인 ---
-if docker exec drone-airdrop-harmonic nvidia-smi -L &>/dev/null; then
+if docker exec "$CONTAINER" nvidia-smi -L &>/dev/null; then
   log "GPU 확인 완료"
 else
-  log "WARNING: GPU 접근 실패. 학습이 CPU로 시작될 수 있음."
+  log "WARNING: GPU 접근 실패"
 fi
 
-# --- [6] 학습 시작 (train_managed.sh 위임) ---
-# train_managed.sh가 다음을 자동 처리:
-#   - 최신 체크포인트 탐지 (preempt > rolling, best_model 제외)
-#   - 체크포인트 무결성 검증
-#   - replay buffer 자동 로딩 (sac_drop_preempt_replay.pkl)
-#   - 디스크 90% 도달 시 graceful stop
-#   - 학습 완료 후 train_sac.pid 정리
-log "학습 시작 (train_managed.sh 위임)..."
-docker exec -d drone-airdrop-harmonic bash -c \
-  "bash /workspace/ros2_ws/train_managed.sh >> /tmp/production_train.log 2>&1"
-
-# train_managed.sh 실행 확인 (3초 후)
-sleep 3
-if docker exec drone-airdrop-harmonic bash -c \
-    "test -f /tmp/train_managed.lock && flock -n /tmp/train_managed.lock true 2>/dev/null && echo LOCKED || echo RUNNING" \
-    2>/dev/null | grep -q RUNNING; then
-  log "학습 프로세스 실행 확인됨"
-else
-  log "WARNING: 학습 프로세스 확인 불가 (잠시 후 재확인 권장)"
-fi
-
-# --- [7] 메타데이터 플래그 활성화 ---
+# --- [6] 메타데이터 플래그 활성화 ---
 gcloud compute instances add-metadata "$INSTANCE" \
   --zone="$ZONE" --project="$PROJECT" \
   --metadata drone_training_active=true \
   --quiet 2>/dev/null \
   && log "메타데이터 drone_training_active=true 설정 완료" \
-  || log "WARNING: 메타데이터 설정 실패. watchdog이 재시작을 못 할 수 있음."
+  || log "WARNING: 메타데이터 설정 실패"
 
 log "=== Startup 완료 ==="

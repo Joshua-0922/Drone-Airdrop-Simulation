@@ -1,5 +1,9 @@
 training:
+<<<<<<< HEAD
   total_timesteps: 600000   # v9a resume: 313k → ~600k 까지 (사용자 중간 SIGTERM)
+=======
+  total_timesteps: 300000   # v5: more steps — each episode resets after detection, not from scratch
+>>>>>>> origin/main
   checkpoint_freq: 5000
   max_checkpoints_kept: 5
   checkpoint_dir: "/workspace/ros2_ws/rl_checkpoints"
@@ -35,6 +39,7 @@ sac:
   target_q_clip: 500.0
 
 environment:
+<<<<<<< HEAD
   target_enu_x: 4.0       # Phase 1 redux: 11 → 4 (spawn 부터 거리 14.87m → 5m, 쉬운 task)
   target_enu_y: 3.0       # 10 → 3
   target_enu_z: 5.0       # v10a stage1: 호버 z (cruise alt) — 3D 거리 계산용
@@ -42,6 +47,11 @@ environment:
   stage1_reach_bonus: 100.0   # v10a stage1: d_3d < R 도달 시 bonus + ep terminate
   stage1_only: false      # v9a 학습 시 비활성 (v10a stage1 비활성)
   pos_scale: 5.0          # Phase 1 redux v3: 50 → 5 (target 거리 5m 에 맞춤, obs 범위 [-1,1] 활용)
+=======
+  target_enu_x: 11.0    # MEASURED: PX4 East = +Gazebo East (no reversal). Marker Gazebo East=11 → target +11
+  target_enu_y: 10.0
+  pos_scale: 50.0
+>>>>>>> origin/main
   vel_scale: 15.0
   ang_vel_scale: 3.14159265
   action_vx_scale: 3.0    # Phase 1 redux v3: 8 → 3 (5m 거리에 더 정밀한 제어 — 8 m/s 면 0.6초만에 통과)
@@ -49,8 +59,9 @@ environment:
   action_vz_scale: 3.0
   action_yaw_scale: 1.0
   action_rate_limit: 0.2
-  max_steps: 800
+  max_steps: 300             # v9: reduced from 400; cut timeout waste while keeping room to navigate
   min_altitude: 3.0
+<<<<<<< HEAD
   min_altitude_start_step: 1    # Issue #002: 10 → 1 (grace period 최소화)
   ground_contact_altitude: 0.5  # Issue #002: 신규 — altitude < 0.5m → 무조건 crash
   max_distance: 20.0            # Phase 1 redux v3: 100 → 20 (target 5m 의 4배 안전 마진, 명확성)
@@ -99,12 +110,38 @@ reward:
   # --- d_impact shaping (Layer 3 addition) ---
   w_impact: 0.4
   k_impact: 0.05
+=======
+  min_altitude_start_step: 1
+  ground_contact_altitude: 0.5
+  max_distance: 100.0
+  max_altitude: 25.0
+  stagnation_window: 150     # v5: shorter window — drone already near target
+  stagnation_min_progress: 1.0  # v5: 3.0 → 1.0m (already close, small progress expected)
+  stagnation_start_step: 50     # v7: first check fires at step 200 (50+150 window); catches EKF-drifted episodes
+  obs_wait_timeout: 0.02
+  cruise_poll_timeout: 20.0      # v9c: 40→20s. Healthy CRUISE reached in 10-15s (5-8s at 2x); 40s only wasted on stuck-takeoff (arm-reject) cases. Saves ~20s per CRUISE timeout (267 events in v9b)
+  arm_bail_timeout: 10.0         # v11-cam: #4 early-bail. PX4 arms in ~3-5s (from _wait_for_cruise start) when healthy; if not armed by 10s the takeoff is stuck on arm-reject (stale EKF) → bail to infra restart instead of waiting out cruise_poll_timeout
+  tracking_wait_timeout: 20.0   # max observed CRUISE→TRACKING is 14.4s; 20s gives 5.6s margin
+  sim_speed_factor: 2            # v9c: 2x real-time. Speeds Gazebo+PX4 lockstep → compresses productive flight AND wait-loop milestones. DRY-TESTED for arming stability before full resume.
+  use_vision: true
+  detection_hold_frames: 10     # hold last YOLO detection for N frames on miss (10 = 1s at 10Hz)
+  velocity_lpf_alpha: 0.4       # EMA smoothing on RL velocity setpoints in drone_controller. 1.0 = pass-through (raw); 0.4 ~= 75ms tau @20Hz. A/B confirmed −45% cmd jerk. Enabled so training==deploy plant (policy learns against the filtered controller).
 
-  # --- Stability/efficiency (Layer 2) ---
-  w_time: 0.01
-  w_ang_vel: 0.05
-  w_action_smooth: 0.05
+reward:
+  # --- Approach shaping ---
+  w_dist: 2.0      # v5: stronger GPS gradient (still useful for fine approach)
+  w_heading: 0.0   # v9: removed — geometric noise at d_xy<3m; obs[12-13] gives direction
+  speed_gate_enabled: true
 
+  # --- Proximity bonus (dense positive signal for being near target) ---
+  w_proximity: 0.3              # v9: +0.30/step at d_xy=0m, +0.18/step at d_xy=2m, 0 at d_xy≥5m
+  proximity_radius: 5.0         # v9: gate radius in metres
+>>>>>>> origin/main
+
+  # --- Vision centering ---
+  w_vision_center: 1.5          # v5: boost vision centering (primary objective now)
+
+<<<<<<< HEAD
   # --- Terminal drop accuracy (Layer 4) ---
   k2_precision: 0.2            # Round 2: 0.5 → 0.2 (10m 구간 gradient 확보)
   w_prediction: 0.0            # v5 SDF fix: drop_error 이 진짜 ground impact 됐으므로 gap≈0 → reward 무의미. 0 으로 비활성.
@@ -115,13 +152,39 @@ reward:
   jackpot_threshold: 0.3            # 유지 (도전 목표)
   penalty_instability: 50.0
   limit_ang_vel: 10.0   # 2026-06-22 ang_vel callback fix 후 false crash 방지
+=======
+  # --- Stability/efficiency ---
+  w_time: 0.05
+  w_ang_vel: 0.15         # (C) 0.05→0.15: penalise body-rate wobble (not forward motion)
+  w_action_smooth: 0.20   # (C) 0.05→0.20: penalise per-step action jerk (raw cmd jerk_rms was ~2.9 m/s/sample)
+
+  # --- (B) Velocity damping near target: slow into the marker, not orbit it ---
+  w_vel: 0.15                   # penalty weight on horizontal speed, scaled by closeness
+  vel_damp_radius: 4.0          # metres; speed cost is 0 beyond this (cruise-out stays fast)
+
+  # --- Layer 1 penalties ---
+  penalty_crash: -50.0
+  penalty_overspeed: -30.0
+  penalty_target_lost: 0.0      # v9: zeroed — YOLO conf=0.0 always; penalising every step is structural noise
+  penalty_out_of_range: -30.0
+  penalty_max_altitude: -30.0
+  penalty_stagnation: -15.0
+  penalty_bad_attitude: -30.0
+  limit_ang_vel: 2.0
+>>>>>>> origin/main
   limit_tilt: 0.26
 
-  # --- Step 별 안전 검사 ---
-  limit_inverted_tilt: 1.047
-  penalty_bad_attitude: -30.0   # Issue #003: -50 → -30 (스케일 축소)
+  # --- Success termination ---
+  success_radius: 0.5           # metres - d_xy threshold for "directly overhead" success
+  reward_success: 100.0         # large terminal bonus for reaching the marker
+
+  # --- Overshoot termination ---
+  overshoot_close_threshold: 1.5  # must reach within this distance to arm the check
+  overshoot_margin: 1.5           # retreat beyond d_xy_min + this → truncate
+  penalty_overshoot: -20.0        # penalty for flying past and not recovering
 
   # --- Episode termination penalties ---
+<<<<<<< HEAD
   drop_attempt_bonus: 30.0      # Issue #001+#003: 150 → 30 (precision 비중 상승)
   k_drop_proximity: 0.4         # Phase 1 redux v3: 0.15 → 0.4 (5m 환경에서 더 sharp gradient — 가까울수록 강한 신호)
   truncation_penalty: -15.0     # Issue #003: -30 → -15 (스케일 축소)
@@ -143,11 +206,19 @@ reward:
   alt_penalty_max: 50.0         # 최대 페널티 절대값
   alt_penalty_mid: 30.0         # 50% 페널티 도달 고도
   alt_penalty_k: 0.15           # slope
+=======
+  truncation_penalty: -15.0
+>>>>>>> origin/main
 
 wandb:
   project: "drone-airdrop-sac"
   entity: "nayoonho0922-seoul-national-university"
+<<<<<<< HEAD
   run_name: "phase1_redux_v9a_payload_dist_angaccel"
   tags: ["sac", "spot-vm", "l4-gpu", "v9a", "payload_dist", "drop_angaccel"]
+=======
+  run_name: "rl_yolo_v12_arm_fix"
+  tags: ["sac", "spot-vm", "l4-gpu", "east-sign-fix", "cam-pitch-down", "yolo-primary-trigger", "proximity-1.5m", "fresh-start", "prox-bonus", "no-orient", "no-target-lost", "yolo-hold-1s", "sim-2x"]
+>>>>>>> origin/main
   save_model_artifact: true
   log_freq: 1000
