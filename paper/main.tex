@@ -14,6 +14,8 @@
 %        r2 1부 (2026-12-07): 학교 제출판 10–15쪽(13_advisor_page_plan_r1.md) 가운데 결과와 무관한 부분. 2부 대기 자리는 % [M1] [M2] [M3] [M4-rest]
 %        r2 2부 (2026-12-07): exp_066 반영 — [M4-rest](표 VI 전 행, 표 V 기준선, 그림 5, 표 IX 기준선 행, 한계 (d)), [M2](근접 저속 낙하 문턱), [M3](상수 편향 행) 채움.
 %        남은 대기 자리는 [M1]뿐(외부 비교 방법의 새 seed 평가 대기). 자료: paper/data/r1_ext/, paper/data/fail/fail_baselines.json
+%        r2.2 (2026-12-07): 리뷰어 1차 심사(30_review_r1.md) 가운데 원고 수정으로 해소할 수 있는 것(M11 세 곳, 잘린 문장 3곳, 식 (2), 캡션 서식, 경미 항목).
+%        답변서 초안 31_response_to_review_r1.md. [M1]과 실험 대기 항목은 그대로
 %% ============================================================================
 \documentclass[letterpaper, 10 pt, conference]{ieeeconf}
 \IEEEoverridecommandlockouts
@@ -32,11 +34,16 @@
 \newfloat{algbox}{t}{loa}
 \floatname{algbox}{알고리즘}
 \usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+% r2.2(30번 6절 5): 절 번호("V-D")가 줄 끝의 하이픈에서 갈리지 않도록 \ref 결과를 한 덩어리로 묶는다
+\let\origref\ref
+\DeclareRobustCommand{\ref}[1]{\mbox{\origref{#1}}}
 
 \newcommand{\Lz}{기반 정책}   % 잔차 없이 쓰는 강화학습 비행 정책. 받침이 있으므로 조사는 은/이/을/과/으로
 \newcommand{\RMR}{RMR}       % 약어는 정의 문장과 표에만 쓴다(22번 8.2절)
 \newcommand{\cepa}{중앙값}    % 착지 오차 중앙값 (표 머리행)
 \newcommand{\cepb}{90 백분위} % 착지 오차 90 백분위 (표 머리행)
+\newcommand{\Esel}{\ensuremath{\mathcal{E}_{\mathrm{sel}}}}   % 선택용 평가 집합: 평가 seed 3000–5000, 서버 (r2.2, 30번 6절 10)
+\newcommand{\Econf}{\ensuremath{\mathcal{E}_{\mathrm{conf}}}} % 확인용 평가 집합: 평가 seed 6000–8000, 로컬
 \newcommand{\sig}{$^{*}$}   % 차이의 95% 구간이 0을 포함하지 않음
 
 % 제목: 22_student_revision_plan_r1.md 1.1절 확정안 (11번 3.1절 승인)
