@@ -60,9 +60,9 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser(description="Rule-based release baselines (T0-T3).")
 parser.add_argument("--arm", type=str, default="argmin",
                     choices=["hover", "ccip", "argmin", "oracle",
-                             "windccip", "bottledrop", "hoverwind"],
+                             "windccip", "bottledrop", "hoverwind", "nmpc"],
                     help="Release rule: T0 hover / T1 ccip / T2 argmin / T3 oracle; wind-aware "
-                         "external arms (baseline_wind.py): windccip / bottledrop / hoverwind.")
+                         "external arms (baseline_wind.py): windccip / bottledrop / hoverwind; nmpc (reduced-model MPC + disturbance observer + argmin on the MPC's predicted states; see baseline_nmpc.py).")
 parser.add_argument("--task", type=str, default="Isaac-DroneAirdrop-Task-v0")
 parser.add_argument("--wind_tau", type=float, default=None, metavar="SEC",
                     help="Ornstein-Uhlenbeck correlation time of the wind, seconds. "
@@ -158,6 +158,17 @@ parser.add_argument("--wind_id_dump", type=str, default=None, metavar="PATH",
                          "specific force) samples for calm-air identification of the drag model.")
 parser.add_argument("--bd_no_wind_profile", action="store_true",
                     help="bottledrop ablation: uniform wind instead of the source's log profile.")
+# --- --arm nmpc (logic in baseline_nmpc.py) ---
+parser.add_argument("--nmpc_predictor", type=str, default="mpc", choices=["mpc", "cv"],
+                    help="nmpc: state sequence the release rule is evaluated on. 'cv' keeps the MPC "
+                         "tracking but uses argmin's constant-velocity extrapolation (ablation).")
+parser.add_argument("--nmpc_no_dob", action="store_true",
+                    help="nmpc: disable the disturbance observer (ablation).")
+parser.add_argument("--nmpc_cfg", type=str, default=None, metavar="K=V,...",
+                    help="nmpc: override NmpcParams fields, e.g. 'q_p_xy=4,dob_c=2'.")
+parser.add_argument("--pass_diag", type=str, default=None, metavar="JSON",
+                    help="Any arm: write pass-tracking diagnostics (cross-track / speed / altitude "
+                         "error against the straight pass line) to this file. Read-only.")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 
@@ -168,6 +179,7 @@ import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
+import baseline_nmpc  # noqa: E402
 import baseline_wind  # noqa: E402
 import drone_airdrop  # noqa: F401,E402
 import eval_harness  # noqa: E402
@@ -378,6 +390,7 @@ class BaselineController:
 
 ARM_NAMES = {"hover": "T0_hover_drop", "ccip": "T1_ccip_threshold",
              "argmin": "T2_predictive_argmin", "oracle": "T3_model_oracle_residual",
+             "nmpc": "T2n_reduced_mpc_argmin",
              **baseline_wind.ARM_NAMES}  # not "wind": drag on the payload's OWN velocity dominates
 
 
@@ -441,14 +454,20 @@ def main():
             video_length=args_cli.video_length, disable_logger=True)
         print(f"[baseline] recording {args_cli.video_length} frames -> {args_cli.video}", flush=True)
     u = env.unwrapped
-    ctrl = BaselineController(u, args_cli.arm)
+    if args_cli.arm == "nmpc":
+        ctrl = baseline_nmpc.NmpcDropController(u, args_cli, _perceived)
+    else:
+        ctrl = BaselineController(u, args_cli.arm)
+    act_fn = ctrl
+    if args_cli.pass_diag:
+        act_fn = baseline_nmpc.PassDiagnostics(u, ctrl, ctrl.pass_speed, args_cli.release_alt, _perceived)
     print(f"[baseline] arm={ARM_NAMES[args_cli.arm]} task={args_cli.task} seed={args_cli.seed} "
           f"profile={'p_control' if ctrl.pass_speed <= 0.0 else f'pass@{ctrl.pass_speed:.1f}m/s'} "
           f"gate_radius={ctrl.gate_radius:.2f} residual_scale={ctrl.res_scale:.2f} "
           f"{'(PRIVILEGED wind/drag)' if args_cli.arm == 'oracle' else ''}", flush=True)
     wind_priv = args_cli.arm in baseline_wind.ARMS and args_cli.wind_source == "true"
     wind_meta = {}
-    if ctrl.wind is not None:
+    if getattr(ctrl, "wind", None) is not None:
         wind_meta = {"wind_source": args_cli.wind_source, "wind_drag_M": ctrl.wind.lin_m,
                      "wind_drag_c": ctrl.wind.quad_c, "wind_lpf_tau": ctrl.wind.tau_s, "wind_lpf_domain": ctrl.wind.domain,
                      "bd_wind_profile": not args_cli.bd_no_wind_profile}
@@ -456,7 +475,7 @@ def main():
               f"{'(PRIVILEGED true wind, DIAGNOSTIC)' if wind_priv else ''}", flush=True)
 
     eval_harness.run_and_report(
-        env, ctrl,
+        env, act_fn,
         name=ARM_NAMES[args_cli.arm],
         episodes=args_cli.episodes,
         paired=not args_cli.unpaired,
@@ -467,11 +486,13 @@ def main():
               "pass_speed": ctrl.pass_speed,
               "flight_profile": "p_control" if ctrl.pass_speed <= 0.0 else "constant_speed_pass",
               "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed,
-              **wind_meta},
+              **wind_meta, **getattr(ctrl, "extra_meta", {})},
         out_json=args_cli.out_json,
     )
-    if ctrl.wind is not None:
+    if getattr(ctrl, "wind", None) is not None:
         ctrl.wind.finish(args_cli.out_json)
+    if args_cli.pass_diag:
+        act_fn.write(args_cli.pass_diag, getattr(ctrl, "diag_summary", dict)())
     env.close()
 
 
