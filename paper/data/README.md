@@ -40,6 +40,8 @@ PAPER_DATA=paper/data python isaac_lab/_fig_final_v7.py --out paper/figures
 |---|---|---|
 | `train_curves/` | `extract_train_curves.py`: 기반 정책 학습 로그(복원본 `l0_s2r7`, `l0_s2r7b`)의 반복별 보상·경과 시간과 모델 선택용 seed 1000 평가 JSON(`val/`, 28개) → `train_curves.json` | 그림 4, 재현성 절 |
 | `fail/` | `fail_paired.py`: `m4_fresh/eval`의 종료 원인 집계와 쌍 차이 → `fail_paired.json`, `paired_rows.npz` | 표 IX, 그림 7 |
+| `fail/` (r2 2부) | `fail_baselines.py`: `r1_ext/r1exp/eval`의 규칙 기준선 5팔(새 seed 6000–8000, 로컬) 종료 원인과 공통 미배달 시나리오 → `fail_baselines.json` | 표 IX 기준선 행, V-B |
+| `r1_ext/r1exp/` (r2 2부) | `baseline_extra.py`: 근접 저속 낙하 두 문턱의 낙하 순간 속도·운반 거리, 등속 2.5 m/s 최소 거리(새 seed) → `baseline_extra.json`. 표 VI·표 II 기준선·그림 4의 값은 `r1_ext/agg_r1_ext.py` → `r1_ext_stats.json`, `agg_r1_ext.md` | V-A, V-B, 표 II, 표 VI, 그림 4(`figures/make_figs_r1.py`) |
 | `xfer/` | `eval/`(gru10 평가 30개: 공동·대상 제외·미세조정 100회) + `xfer_ci.py`(`_stat10_boot`와 같은 쌍 군집 부트스트랩) → `xfer_ci.json` | 표 VII 아래 묶음 |
 
 복사한 JSON의 `meta`에 남아 있던 이전 과제 이름은 바꿔 두었다. 그림은 `paper/figures/make_figs_r2.py`가 이 폴더에서 만든다.

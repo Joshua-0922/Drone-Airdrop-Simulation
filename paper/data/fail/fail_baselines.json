@@ -1,0 +1,64 @@
+{
+ "meta": {
+  "source": "paper/data/r1_ext/r1exp/eval, eval seeds 6000-8000 (local), s=1, exp_066",
+  "script": "paper/data/fail/fail_baselines.py"
+ },
+ "causes": {
+  "T0": {
+   "episodes": 600,
+   "delivered": 547,
+   "undelivered": 53,
+   "by_cause": {
+    "bad_attitude": 17,
+    "timeout": 36
+   },
+   "released_but_not_landed": 0
+  },
+  "T0fix_r0.3_v0.3": {
+   "episodes": 600,
+   "delivered": 534,
+   "undelivered": 66,
+   "by_cause": {
+    "bad_attitude": 20,
+    "timeout": 46
+   },
+   "released_but_not_landed": 5
+  },
+  "T2v1.0": {
+   "episodes": 600,
+   "delivered": 546,
+   "undelivered": 54,
+   "by_cause": {
+    "bad_attitude": 17,
+    "timeout": 37
+   },
+   "released_but_not_landed": 0
+  },
+  "T2v1.5": {
+   "episodes": 600,
+   "delivered": 548,
+   "undelivered": 52,
+   "by_cause": {
+    "bad_attitude": 16,
+    "timeout": 36
+   },
+   "released_but_not_landed": 0
+  },
+  "T2v2.5": {
+   "episodes": 600,
+   "delivered": 550,
+   "undelivered": 50,
+   "by_cause": {
+    "bad_attitude": 14,
+    "timeout": 36
+   },
+   "released_but_not_landed": 0
+  }
+ },
+ "common_undelivered": {
+  "all_five": 50,
+  "all_five_all_timeout": 36,
+  "old_four": 50,
+  "n_scenarios": 600
+ }
+}

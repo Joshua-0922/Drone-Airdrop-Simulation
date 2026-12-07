@@ -15,7 +15,9 @@ isaac_lab/_fig_final_v7.py의 (a)(b)(c)(e)를 옮기고 다음만 바꿨다.
 r1.1(12번 V-B-3, 25번 X4): 그림 4는 표 II와 같은 값을 그린다. 기준선 4점 = stat10(평가 seed 3000-5000, 서버),
   학습 팔 2점 = m4_fresh new_local(평가 seed 6000-8000, 로컬). 표 II처럼 두 묶음이 섞여 있으며 캡션이 이를 밝힌다.
   그림 5(b)의 첫 막대 "default"는 캡션에서 "기본(default, 학습 분포)"으로 정의한다(12번 V-D-1; 긴 이름은 옆 막대 이름과 겹침).
-[M4-rest] 기준선의 새 seed(로컬) 값이 나오면 그림 4 전체를 그 JSON 하나에서 다시 그린다(11번 3.7절, 서버 값과 섞지 않음).
+r2.11([M4-rest][M2] 채움): 그림 4 전체를 새 평가 seed 6000-8000(로컬)에서 다시 그린다. 기준선 다섯 점 =
+  paper/data/r1_ext/r1_ext_stats.json A.base_new.arm(exp_066; 근접 저속 낙하 두 문턱 T0, T0fix_r0.3_v0.3과 등속 통과 셋),
+  학습 팔 두 점 = m4_fresh new_local. 서버 값과 섞지 않는다(11번 3.7절). 그림 5는 그대로(stat10, 구 seed 서버).
 """
 import json, os
 import numpy as np
@@ -26,14 +28,15 @@ import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__))
 S = json.load(open(os.path.join(HERE, '..', 'data', 'stat10', 'stats.json')))
 M4 = json.load(open(os.path.join(HERE, '..', 'data', 'm4_fresh', 'm4_stats.json')))
+R1 = json.load(open(os.path.join(HERE, '..', 'data', 'r1_ext', 'r1_ext_stats.json')))
 assert M4["new_local"]["eval_seeds"] == [6000, 7000, 8000]
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
 WIND = ["steady", "realA", "realB", "tau10", "tau3", "tau1", "tau0.3"]
-COL = {"RMR": "#2a78d6", "L0": "#1baf7a", "T0": "#e87ba4", "T2v1.0": "#eb6834", "T2v1.5": "#eb6834", "T2v2.5": "#eb6834"}
-LAB = {"T0": "Near-target slow drop", "T2v1.0": "Constant-speed fly-by, 1.0 m/s", "T2v1.5": "Constant-speed fly-by, 1.5 m/s",
+COL = {"RMR": "#2a78d6", "L0": "#1baf7a", "T0": "#e87ba4", "T0fix_r0.3_v0.3": "#e87ba4", "T2v1.0": "#eb6834", "T2v1.5": "#eb6834", "T2v2.5": "#eb6834"}
+LAB = {"T0": "Near-target slow drop\n(0.8 m, 0.6 m/s)", "T0fix_r0.3_v0.3": "Near-target slow drop\n(0.3 m, 0.3 m/s)", "T2v1.0": "Constant-speed fly-by,\n1.0 m/s", "T2v1.5": "Constant-speed fly-by, 1.5 m/s",
        "T2v2.5": "Constant-speed fly-by, 2.5 m/s", "L0": "Base policy", "RMR": "Base policy + residual (ours)"}
 LAB_BAR = {"L0": "Base policy", "RMR": "+ residual (ours)"}
-MK = {"T0": "s", "T2v1.0": "^", "T2v1.5": "v", "T2v2.5": "D", "L0": "o", "RMR": "o"}
+MK = {"T0": "s", "T0fix_r0.3_v0.3": "P", "T2v1.0": "^", "T2v1.5": "v", "T2v2.5": "D", "L0": "o", "RMR": "o"}
 TXT, TXT2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
 plt.rcParams.update({"font.size": 7, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
                      "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False, "legend.fontsize": 6.5,
@@ -57,11 +60,13 @@ def bars(ax, groups, get, ticklabels):
 
 # ---- 그림 4: 배달 시간 대 착지 오차 중앙값, s=1 ----
 fig, ax = plt.subplots(figsize=(3.4, 2.1))
-A = dict(S["arm"]["dr1.0"])                       # 기준선: 평가 seed 3000-5000, 서버
+B = R1["A"]["base_new"]
+assert B["shared_with_learned"] == 0 and B["aligned_among"]
+A = {k: B["arm"][k] for k in ("T0", "T0fix_r0.3_v0.3", "T2v1.0", "T2v1.5", "T2v2.5")}   # 기준선: 새 seed, 로컬
 A.update({k: M4["new_local"]["arm"][k] for k in ("L0", "RMR")})   # 학습 팔: 표 II와 같은 새 seed, 로컬
-OFF = {"T0": (0, 9, "center"), "T2v1.0": (0, -10, "center"), "T2v1.5": (4, 10, "right"), "T2v2.5": (7, 0, "left"),
-       "L0": (-7, 0, "right"), "RMR": (7, -2, "left")}
-for arm in ("T0", "T2v1.0", "T2v1.5", "T2v2.5", "L0", "RMR"):
+OFF = {"T0": (0, 13, "center"), "T0fix_r0.3_v0.3": (6, 0, "left"), "T2v1.0": (0, -14, "center"), "T2v1.5": (4, 10, "right"),
+       "T2v2.5": (7, 0, "left"), "L0": (-7, 0, "right"), "RMR": (7, -2, "left")}
+for arm in ("T0", "T0fix_r0.3_v0.3", "T2v1.0", "T2v1.5", "T2v2.5", "L0", "RMR"):
     t, c = A[arm]["t"], A[arm]["cep50"]
     ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=MK[arm], ms=4.5, color=COL[arm], mec="white", mew=0.5,
                 ecolor=COL[arm], elinewidth=0.8, capsize=1.3)
@@ -69,7 +74,7 @@ for arm in ("T0", "T2v1.0", "T2v1.5", "T2v2.5", "L0", "RMR"):
     ax.annotate(LAB[arm], (t[0], c[0]), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", fontsize=6.3,
                 color=TXT, fontweight="bold" if arm == "RMR" else "normal")
 ax.set_xlabel("Delivery time [s]"); ax.set_ylabel(YL)
-ax.set_xlim(3.4, 9.6); ax.set_ylim(0, 0.85); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
+ax.set_xlim(3.4, 11.6); ax.set_ylim(0, 0.85); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
 fig.savefig(os.path.join(HERE, "r1_fig_time.png")); plt.close(fig)
 
 # ---- 그림 5: (a) 풍속 구간 (b) 바람의 시간 구조 (c) 외란 세기 ----

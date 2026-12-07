@@ -1,0 +1,25 @@
+{
+ "meta": {
+  "source": "paper/data/r1_ext/r1exp/eval, eval seeds 6000-8000 (local), s=1",
+  "script": "paper/data/r1_ext/r1exp/baseline_extra.py"
+ },
+ "T0": {
+  "n_landed": 547,
+  "v_release_median": 0.5191310048103333,
+  "carry_median": 0.5768374754788551
+ },
+ "T0fix_r0.3_v0.3": {
+  "n_landed": 534,
+  "v_release_median": 0.22424621134996414,
+  "carry_median": 0.2515858533325313
+ },
+ "T0fix_r0.5_v0.1": {
+  "n_landed": 539,
+  "v_release_median": 0.08515583723783493,
+  "carry_median": 0.0956549154720487
+ },
+ "T2v2.5": {
+  "aim_err_min_median_landed": 0.6007013022899628,
+  "aim_err_min_median_finite": 0.656025767326355
+ }
+}

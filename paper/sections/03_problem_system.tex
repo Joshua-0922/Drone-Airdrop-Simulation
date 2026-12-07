@@ -168,7 +168,7 @@ g_{k+1} = \rho\, g_k + \sigma\sqrt{1-\rho^2}\;\eta_k, \quad \rho = e^{-\Delta t/
 잔차 없이 쓰는 강화학습 비행 정책을 \emph{기반 정책} $\pi_0$이라 부른다. 관측·행동·보상은 표~\ref{tab:policy}에 있다.
 관측 26채널에는 바람이 없고, 목표 지점에 의존하는 5채널은 검출 전에 0이다. 잔차를 붙였을 때 값이 바뀌는 채널은 예측 착지 오차 2채널과 그 크기 1채널뿐이다(\ref{sec:injection}절). % 출처: task_env.py:892, 906–909 (_ccip(for_obs=True)의 ccip_err, d_impact)
 행동은 7차원이며, 쓰지 않는 2차원(다른 실험의 출력 자리)은 환경이 무시하고 학습에서는 평균 0, 표준편차 0.8로 고정해 PPO의 비율·엔트로피 계산에서 뺐다. 요 각속도와 낙하 요청 차원의 표준편차는 1.0 이하로 제한했다. % 출처: residual_actor.py:217–250(pin_l0_noise), train.py:66–69, daily_2026-11-28.md:84
-보상의 시간 비용 2.3은 이전 시뮬레이션 설정에서 정지 낙하 기준선과 등속 통과 기준선의 총보상이 같아지도록 정한 값이며, 현재 설정에서 다시 맞추지 않았다. 셰이핑 항(조준)은 잔차가 들어가지 않은 공칭 예측 착지 오차로 계산한다. % 출처: task_env.py:771–778(_d_impact_nominal), 1212(d_impact = self._d_impact_nominal)
+보상의 시간 비용 2.3은 이전 시뮬레이션 설정에서 근접 저속 낙하 기준선과 등속 통과 기준선의 총보상이 같아지도록 정한 값이며, 현재 설정에서 다시 맞추지 않았다. 셰이핑 항(조준)은 잔차가 들어가지 않은 공칭 예측 착지 오차로 계산한다. % 출처: task_env.py:771–778(_d_impact_nominal), 1212(d_impact = self._d_impact_nominal)
 
 % 표 III: 관측·행동·보상 (13번 3.1절). 구판 tab:reward를 쓰지 않고 task_env.py에서 다시 확정(13번 3.0절).
 %  관측: task_env.py:900–934(marker_dep 5, own 16, prev_action 4, det 1; 정규화 분모는 코드의 c(x, s)의 s)
