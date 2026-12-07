@@ -1,0 +1,33 @@
+{
+ "REGR_T2v1.0_s6000": {
+  "ref": "paper/data/r1_ext/r1exp/eval/T2v1.0_dr1.0_s6000.json",
+  "fields_compared": 16,
+  "fields_differing": [],
+  "fields_only_in_one": [],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ },
+ "REGR_E20_WCv1.0_k1_alt5.3_s6000": {
+  "ref": "paper/data/e20/eval/E20_WCv1.0_k1_alt5.3_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ },
+ "REGR_SYOB_WCv1.0_s6000": {
+  "ref": "paper/data/pair/eval/SYOB_WCv1.0_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ }
+}

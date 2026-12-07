@@ -170,6 +170,13 @@ parser.add_argument("--wind_source", type=str, default="est", choices=["est", "t
                          "true = the env's true wind (PRIVILEGED, DIAGNOSTIC ONLY). zero = no wind.")
 parser.add_argument("--wind_lpf_tau", type=float, default=None, metavar="SEC",
                     help="Low-pass time constant of the wind estimate (default: baseline_wind.WIND_LPF_TAU_S).")
+parser.add_argument("--wind_est_state", type=str, default="true", choices=["true", "observed"],
+                    help="State the wind estimator of the wind-aware arms reads (E20o). true = the simulator's "
+                         "velocity and attitude (default; every run before E20o, including --state_source "
+                         "observed = E6). observed = the policy observation's velocity [6:9] x 10 m/s and "
+                         "attitude (roll/pi [9], pitch/pi [10], sin/cos yaw [11:13]) -- the same odometry delay, "
+                         "per-step noise and per-episode bias the policy sees; acceleration = difference of the "
+                         "observed velocity. Requires --state_source observed and a wind-aware arm.")
 parser.add_argument("--wind_lpf_domain", type=str, default=None, choices=["wind", "accel"],
                     help="Where the estimator's low-pass sits (default: baseline_wind.WIND_LPF_DOMAIN).")
 parser.add_argument("--wind_drag_M", type=float, default=None,
@@ -198,6 +205,8 @@ args_cli = parser.parse_args()
 app_launcher = AppLauncher(args_cli)
 simulation_app = app_launcher.app
 
+import math  # noqa: E402
+
 import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
@@ -225,6 +234,9 @@ def _perceived(u: torch.nn.Module, pos_xy: torch.Tensor) -> torch.Tensor:
 # Observation layout of the task env (task_env._get_observations): [0:2] target offset / 20 m,
 # [6:9] velocity / 10 m/s, [18] altitude / 20 m. observe_wind inserts its channels AFTER these.
 OBS_REL, OBS_VEL, OBS_ALT = slice(0, 2), slice(6, 9), 18
+# Attitude channels of the same layout: [9] roll / pi, [10] pitch / pi, [11] sin yaw, [12] cos yaw
+# (the channels the residual's accumulator reads, math_utils.tilt_channels).
+OBS_ROLL, OBS_PITCH, OBS_SYAW, OBS_CYAW = 9, 10, 11, 12
 
 
 def _observed_state(obs, u, aim_xy, pos_xy_true):
@@ -238,6 +250,18 @@ def _observed_state(obs, u, aim_xy, pos_xy_true):
     pos_xy = (torch.where(det.unsqueeze(-1), aim_xy - rel, pos_xy_true) if det is not None else pos_xy_true)
     vel = o[:, OBS_VEL] * 10.0
     return pos_xy, o[:, OBS_ALT] * 20.0, vel[:, :2], vel[:, 2]
+
+
+def _observed_wind_meas(obs):
+    """(vel_w [N,3], body_z_w [N,3]) for the wind estimator from the policy observation (--wind_est_state observed)."""
+    try:
+        o = obs["policy"]
+    except (TypeError, KeyError, IndexError):
+        o = obs
+    vel = o[:, OBS_VEL] * 10.0
+    roll, pitch = o[:, OBS_ROLL] * math.pi, o[:, OBS_PITCH] * math.pi
+    yaw = torch.atan2(o[:, OBS_SYAW], o[:, OBS_CYAW])
+    return vel, baseline_wind.body_z_from_euler(roll, pitch, yaw)
 
 
 def _predict_series(u, pos_xy, vel_xy, alt, vz, steps, dt):
@@ -411,7 +435,10 @@ class BaselineController:
                     else torch.zeros(u.num_envs, 2, device=u.device))
         if self.wind is not None:
             # Returns zeros in passive (identification-dump) mode.
-            residual = residual + self.wind.step(pos_xy, vel_xy, alt, vz)
+            if args_cli.wind_est_state == "observed":
+                residual = residual + self.wind.step(pos_xy, vel_xy, alt, vz, meas=_observed_wind_meas(obs))
+            else:
+                residual = residual + self.wind.step(pos_xy, vel_xy, alt, vz)
 
         # --- approach: P-control toward the target, capped at approach_speed.
         # Before acquisition the marker position is not observable, so hold the
@@ -545,6 +572,9 @@ def main():
     u = env.unwrapped
     if args_cli.state_source != "true" and args_cli.arm == "nmpc":
         raise SystemExit("[baseline] --state_source observed is not implemented for --arm nmpc")
+    if args_cli.wind_est_state != "true" and (args_cli.state_source != "observed"
+                                              or args_cli.arm not in baseline_wind.ARMS):
+        raise SystemExit("[baseline] --wind_est_state observed needs --state_source observed and a wind-aware arm")
     if args_cli.lat_steer_gain != 0.0 and args_cli.arm not in LAT_STEER_ARMS:
         _check_lat_steer(args_cli.arm, args_cli.lat_steer_gain, args_cli.pass_speed)  # raises (nmpc included)
     if args_cli.arm == "nmpc":
@@ -563,7 +593,8 @@ def main():
     if getattr(ctrl, "wind", None) is not None:
         wind_meta = {"wind_source": args_cli.wind_source, "wind_drag_M": ctrl.wind.lin_m,
                      "wind_drag_c": ctrl.wind.quad_c, "wind_lpf_tau": ctrl.wind.tau_s, "wind_lpf_domain": ctrl.wind.domain,
-                     "bd_wind_profile": not args_cli.bd_no_wind_profile}
+                     "bd_wind_profile": not args_cli.bd_no_wind_profile,
+                     **({"wind_est_state": args_cli.wind_est_state} if args_cli.wind_est_state != "true" else {})}
         print(f"[baseline] wind arm: {wind_meta} "
               f"{'(PRIVILEGED true wind, DIAGNOSTIC)' if wind_priv else ''}", flush=True)
 

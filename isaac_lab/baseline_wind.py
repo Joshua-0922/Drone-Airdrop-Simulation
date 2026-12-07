@@ -99,6 +99,19 @@ def body_z_from_quat(q: torch.Tensor) -> torch.Tensor:
                         1.0 - 2.0 * (x * x + y * y)], dim=-1)
 
 
+def body_z_from_euler(roll: torch.Tensor, pitch: torch.Tensor, yaw: torch.Tensor) -> torch.Tensor:
+    """World-frame body z axis from roll / pitch / yaw in the convention of
+    ``isaaclab.utils.math.euler_xyz_from_quat`` (q = q_z(yaw) q_y(pitch) q_x(roll)),
+    i.e. the third column of R_z R_y R_x. Equal to ``body_z_from_quat`` of that
+    quaternion (unit-tested). [N] x 3 -> [N,3]. Used by the observed-state
+    estimator (E20o), which reads the attitude from the policy observation."""
+    cr, sr, cp, sp, cy, sy = (torch.cos(roll), torch.sin(roll), torch.cos(pitch),
+                              torch.sin(pitch), torch.cos(yaw), torch.sin(yaw))
+    return torch.stack([cy * sp * cr + sy * sr,
+                        sy * sp * cr - cy * sr,
+                        cp * cr], dim=-1)
+
+
 def drag_specific_force(acc_w: torch.Tensor, body_z_w: torch.Tensor,
                         gravity: float = 9.81) -> torch.Tensor:
     """Horizontal aerodynamic specific force d_xy/m from acceleration + attitude.
@@ -171,7 +184,10 @@ class WindEstimator:
         self.meas_ok = torch.zeros(num_envs, dtype=torch.bool, device=device)
 
     def update(self, vel_w: torch.Tensor, quat_w: torch.Tensor, fresh: torch.Tensor) -> torch.Tensor:
-        bz = body_z_from_quat(quat_w)
+        return self.update_bz(vel_w, body_z_from_quat(quat_w), fresh)
+
+    def update_bz(self, vel_w: torch.Tensor, bz: torch.Tensor, fresh: torch.Tensor) -> torch.Tensor:
+        """``update`` with the attitude already given as the world-frame body z axis."""
         ok = self._has_prev & ~fresh
         acc = (vel_w - self._vel) / self.dt
         bz_mid = 0.5 * (bz + self._bz)
@@ -305,14 +321,23 @@ class WindArm:
             return torch.zeros_like(self.w_hat)
         return self.w_hat
 
-    def step(self, pos_xy, vel_xy, alt, vz) -> torch.Tensor:
+    def step(self, pos_xy, vel_xy, alt, vz, meas=None) -> torch.Tensor:
         """Advance the estimator and return the residual-channel action [N,2]
-        (impact correction / residual scale, clamped to +-1)."""
+        (impact correction / residual scale, clamped to +-1).
+
+        ``meas`` = None (default): the estimator reads the simulator's true
+        velocity and attitude (all arms before E20o, bit-identical).
+        ``meas`` = (vel_w [N,3], body_z_w [N,3]): the estimator reads these
+        instead -- baseline_drop.py ``--wind_est_state observed`` passes the
+        policy observation's velocity and attitude (E20o)."""
         u = self.u
         elb = u.episode_length_buf.float()
         fresh = elb <= self._elb_prev   # DirectRLEnv resets inside step()
         self._elb_prev = elb.clone()
-        self.w_hat = self.est.update(u._robot.data.root_lin_vel_w, u._robot.data.root_quat_w, fresh)
+        if meas is None:
+            self.w_hat = self.est.update(u._robot.data.root_lin_vel_w, u._robot.data.root_quat_w, fresh)
+        else:
+            self.w_hat = self.est.update_bz(meas[0], meas[1], fresh)
         if self._id_dump is not None:
             ok = self.est.meas_ok
             self._id_rows.append(torch.cat([self.est.meas_v[ok], self.est.meas_a[ok]], dim=-1).cpu())
