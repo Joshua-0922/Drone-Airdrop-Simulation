@@ -1,0 +1,20 @@
+{
+ "REGR_T2v1.0_s6000": {
+  "ref": "paper/data/r1_ext/r1exp/eval/T2v1.0_dr1.0_s6000.json",
+  "fields_compared": 16,
+  "fields_differing": [],
+  "fields_only_in_one": [],
+  "summary_identical": true,
+  "identical": true
+ },
+ "REGR_SY_T2v1.0_s6000": {
+  "ref": "paper/data/pair/eval/SY_T2v1.0_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "identical": true
+ }
+}

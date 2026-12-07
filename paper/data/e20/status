@@ -1,0 +1,167 @@
+=== 02:58:11 REGR_T2v1.0_s6000
+done REGR_T2v1.0_s6000 15 s
+=== 02:58:29 REGR_SY_T2v1.0_s6000
+done REGR_SY_T2v1.0_s6000 15 s
+regr DONE 02:58:47
+=== 02:58:47 K_T2v1.0_k0_s1000
+done K_T2v1.0_k0_s1000 15 s
+=== 02:59:05 K_WCv1.0_k0_s1000
+done K_WCv1.0_k0_s1000 18 s
+=== 02:59:26 K_T2v1.0_k0.5_s1000
+done K_T2v1.0_k0.5_s1000 15 s
+=== 02:59:44 K_WCv1.0_k0.5_s1000
+done K_WCv1.0_k0.5_s1000 18 s
+=== 03:00:05 K_T2v1.0_k1_s1000
+done K_T2v1.0_k1_s1000 15 s
+=== 03:00:23 K_WCv1.0_k1_s1000
+done K_WCv1.0_k1_s1000 18 s
+=== 03:00:44 K_T2v1.0_k2_s1000
+done K_T2v1.0_k2_s1000 15 s
+=== 03:01:02 K_WCv1.0_k2_s1000
+done K_WCv1.0_k2_s1000 15 s
+=== 03:01:23 K_T2v2.5_k0_s1000
+done K_T2v2.5_k0_s1000 15 s
+=== 03:01:41 K_WCv2.5_k0_s1000
+done K_WCv2.5_k0_s1000 18 s
+=== 03:02:02 K_T2v2.5_k0.5_s1000
+done K_T2v2.5_k0.5_s1000 15 s
+=== 03:02:20 K_WCv2.5_k0.5_s1000
+done K_WCv2.5_k0.5_s1000 18 s
+=== 03:02:41 K_T2v2.5_k1_s1000
+done K_T2v2.5_k1_s1000 15 s
+=== 03:02:59 K_WCv2.5_k1_s1000
+done K_WCv2.5_k1_s1000 18 s
+=== 03:03:20 K_T2v2.5_k2_s1000
+done K_T2v2.5_k2_s1000 15 s
+=== 03:03:38 K_WCv2.5_k2_s1000
+done K_WCv2.5_k2_s1000 19 s
+ksel DONE 03:04:00
+=== 03:04:18 E20_T2v1.0_k0.5_alt5.3_s6000
+done E20_T2v1.0_k0.5_alt5.3_s6000 12 s
+=== 03:04:36 E20_WCv1.0_k1_alt5.3_s6000
+done E20_WCv1.0_k1_alt5.3_s6000 15 s
+=== 03:04:57 E20_T2v1.5_k0.5_alt5.3_s6000
+done E20_T2v1.5_k0.5_alt5.3_s6000 15 s
+=== 03:05:15 E20_WCv1.5_k1_alt5.3_s6000
+done E20_WCv1.5_k1_alt5.3_s6000 15 s
+=== 03:05:36 E20_T2v2.5_k0.5_alt5.3_s6000
+done E20_T2v2.5_k0.5_alt5.3_s6000 15 s
+=== 03:05:54 E20_WCv2.5_k0.5_alt5.3_s6000
+done E20_WCv2.5_k0.5_alt5.3_s6000 15 s
+=== 03:06:15 E20_T2v1.0_k0.5_alt6.1_s6000
+done E20_T2v1.0_k0.5_alt6.1_s6000 12 s
+=== 03:06:33 E20_WCv1.0_k1_alt6.1_s6000
+done E20_WCv1.0_k1_alt6.1_s6000 16 s
+=== 03:06:55 E20_T2v1.5_k0.5_alt6.1_s6000
+done E20_T2v1.5_k0.5_alt6.1_s6000 15 s
+=== 03:07:13 E20_WCv1.5_k1_alt6.1_s6000
+done E20_WCv1.5_k1_alt6.1_s6000 15 s
+=== 03:07:34 E20_T2v2.5_k0.5_alt6.1_s6000
+done E20_T2v2.5_k0.5_alt6.1_s6000 15 s
+=== 03:07:52 E20_WCv2.5_k0.5_alt6.1_s6000
+done E20_WCv2.5_k0.5_alt6.1_s6000 15 s
+=== 03:08:13 E20_T2v1.0_k0.5_alt5.3_s7000
+done E20_T2v1.0_k0.5_alt5.3_s7000 12 s
+=== 03:08:31 E20_WCv1.0_k1_alt5.3_s7000
+done E20_WCv1.0_k1_alt5.3_s7000 15 s
+=== 03:08:49 E20_T2v1.5_k0.5_alt5.3_s7000
+done E20_T2v1.5_k0.5_alt5.3_s7000 15 s
+=== 03:09:07 E20_WCv1.5_k1_alt5.3_s7000
+done E20_WCv1.5_k1_alt5.3_s7000 15 s
+=== 03:09:28 E20_T2v2.5_k0.5_alt5.3_s7000
+done E20_T2v2.5_k0.5_alt5.3_s7000 15 s
+=== 03:09:46 E20_WCv2.5_k0.5_alt5.3_s7000
+done E20_WCv2.5_k0.5_alt5.3_s7000 15 s
+=== 03:10:07 E20_T2v1.0_k0.5_alt6.1_s7000
+done E20_T2v1.0_k0.5_alt6.1_s7000 15 s
+=== 03:10:25 E20_WCv1.0_k1_alt6.1_s7000
+done E20_WCv1.0_k1_alt6.1_s7000 15 s
+=== 03:10:46 E20_T2v1.5_k0.5_alt6.1_s7000
+done E20_T2v1.5_k0.5_alt6.1_s7000 12 s
+=== 03:11:04 E20_WCv1.5_k1_alt6.1_s7000
+done E20_WCv1.5_k1_alt6.1_s7000 15 s
+=== 03:11:25 E20_T2v2.5_k0.5_alt6.1_s7000
+done E20_T2v2.5_k0.5_alt6.1_s7000 15 s
+=== 03:11:43 E20_WCv2.5_k0.5_alt6.1_s7000
+done E20_WCv2.5_k0.5_alt6.1_s7000 15 s
+=== 03:12:05 E20_T2v1.0_k0.5_alt5.3_s8000
+done E20_T2v1.0_k0.5_alt5.3_s8000 15 s
+=== 03:12:23 E20_WCv1.0_k1_alt5.3_s8000
+done E20_WCv1.0_k1_alt5.3_s8000 15 s
+=== 03:12:44 E20_T2v1.5_k0.5_alt5.3_s8000
+done E20_T2v1.5_k0.5_alt5.3_s8000 15 s
+=== 03:13:02 E20_WCv1.5_k1_alt5.3_s8000
+done E20_WCv1.5_k1_alt5.3_s8000 15 s
+=== 03:13:23 E20_T2v2.5_k0.5_alt5.3_s8000
+done E20_T2v2.5_k0.5_alt5.3_s8000 15 s
+=== 03:13:41 E20_WCv2.5_k0.5_alt5.3_s8000
+done E20_WCv2.5_k0.5_alt5.3_s8000 18 s
+=== 03:14:02 E20_T2v1.0_k0.5_alt6.1_s8000
+done E20_T2v1.0_k0.5_alt6.1_s8000 12 s
+=== 03:14:20 E20_WCv1.0_k1_alt6.1_s8000
+done E20_WCv1.0_k1_alt6.1_s8000 15 s
+=== 03:14:41 E20_T2v1.5_k0.5_alt6.1_s8000
+done E20_T2v1.5_k0.5_alt6.1_s8000 15 s
+=== 03:14:59 E20_WCv1.5_k1_alt6.1_s8000
+done E20_WCv1.5_k1_alt6.1_s8000 15 s
+=== 03:15:20 E20_T2v2.5_k0.5_alt6.1_s8000
+done E20_T2v2.5_k0.5_alt6.1_s8000 15 s
+=== 03:15:38 E20_WCv2.5_k0.5_alt6.1_s8000
+done E20_WCv2.5_k0.5_alt6.1_s8000 15 s
+main DONE 03:15:59
+=== 03:15:59 SY_T2v1.0_alt6.1_s6000
+done SY_T2v1.0_alt6.1_s6000 15 s
+=== 03:16:17 SY_WCv1.0_alt6.1_s6000
+done SY_WCv1.0_alt6.1_s6000 18 s
+=== 03:16:38 SY_T2v1.5_alt6.1_s6000
+done SY_T2v1.5_alt6.1_s6000 12 s
+=== 03:16:56 SY_WCv1.5_alt6.1_s6000
+done SY_WCv1.5_alt6.1_s6000 15 s
+=== 03:17:17 SY_T2v2.5_alt6.1_s6000
+done SY_T2v2.5_alt6.1_s6000 15 s
+=== 03:17:35 SY_WCv2.5_alt6.1_s6000
+done SY_WCv2.5_alt6.1_s6000 16 s
+=== 03:17:57 SY_T2v1.0_alt6.1_s7000
+done SY_T2v1.0_alt6.1_s7000 12 s
+=== 03:18:15 SY_WCv1.0_alt6.1_s7000
+done SY_WCv1.0_alt6.1_s7000 15 s
+=== 03:18:33 SY_T2v1.5_alt6.1_s7000
+done SY_T2v1.5_alt6.1_s7000 15 s
+=== 03:18:51 SY_WCv1.5_alt6.1_s7000
+done SY_WCv1.5_alt6.1_s7000 15 s
+=== 03:19:12 SY_T2v2.5_alt6.1_s7000
+done SY_T2v2.5_alt6.1_s7000 15 s
+=== 03:19:30 SY_WCv2.5_alt6.1_s7000
+done SY_WCv2.5_alt6.1_s7000 15 s
+=== 03:19:51 SY_T2v1.0_alt6.1_s8000
+done SY_T2v1.0_alt6.1_s8000 12 s
+=== 03:20:09 SY_WCv1.0_alt6.1_s8000
+done SY_WCv1.0_alt6.1_s8000 15 s
+=== 03:20:30 SY_T2v1.5_alt6.1_s8000
+done SY_T2v1.5_alt6.1_s8000 12 s
+=== 03:20:48 SY_WCv1.5_alt6.1_s8000
+done SY_WCv1.5_alt6.1_s8000 15 s
+=== 03:21:09 SY_T2v2.5_alt6.1_s8000
+done SY_T2v2.5_alt6.1_s8000 15 s
+=== 03:21:27 SY_WCv2.5_alt6.1_s8000
+done SY_WCv2.5_alt6.1_s8000 15 s
+k0 DONE 03:21:48
+=== 03:21:48 SY_BDv1.0_alt6.1_s6000
+done SY_BDv1.0_alt6.1_s6000 18 s
+=== 03:22:09 SY_HWfix_r0.5_v0.1_alt6.1_s6000
+done SY_HWfix_r0.5_v0.1_alt6.1_s6000 18 s
+=== 03:22:30 SY_NMPCv1.0_alt6.1_s6000
+done SY_NMPCv1.0_alt6.1_s6000 24 s
+=== 03:23:00 SY_BDv1.0_alt6.1_s7000
+done SY_BDv1.0_alt6.1_s7000 18 s
+=== 03:23:21 SY_HWfix_r0.5_v0.1_alt6.1_s7000
+done SY_HWfix_r0.5_v0.1_alt6.1_s7000 18 s
+=== 03:23:42 SY_NMPCv1.0_alt6.1_s7000
+done SY_NMPCv1.0_alt6.1_s7000 24 s
+=== 03:24:09 SY_BDv1.0_alt6.1_s8000
+done SY_BDv1.0_alt6.1_s8000 18 s
+=== 03:24:30 SY_HWfix_r0.5_v0.1_alt6.1_s8000
+done SY_HWfix_r0.5_v0.1_alt6.1_s8000 19 s
+=== 03:24:52 SY_NMPCv1.0_alt6.1_s8000
+done SY_NMPCv1.0_alt6.1_s8000 24 s
+e4p DONE 03:25:19

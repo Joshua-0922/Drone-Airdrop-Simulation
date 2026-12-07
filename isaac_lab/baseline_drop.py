@@ -132,6 +132,14 @@ parser.add_argument("--release_descent", type=float, default=0.0,
                          "longer fall than a policy that dives. Needed to compare geometry-for-"
                          "geometry against L0 (which chose alt 3.53 m, vz -1.17 m/s).")
 parser.add_argument("--kp_z", type=float, default=0.8, help="Altitude P gain (1/s).")
+parser.add_argument("--lat_steer_gain", type=float, default=0.0, metavar="K",
+                    help="E20 lateral steering (argmin / windccip constant-speed pass only). The predicted "
+                         "landing-point error (the arm's own prediction: nominal CCIP for argmin, the "
+                         "wind-corrected prediction for windccip, minus the perceived target) is split into "
+                         "along-track and cross-track parts (track = ground velocity, commanded bearing below "
+                         "0.5 m/s); a cross-track velocity -K * e_cross (1/s, capped at the pass speed) is "
+                         "added to v_des and the sum is rescaled to the pass speed. 0 (default) = off, "
+                         "bit-identical to before. Rejected for every other arm (nmpc included).")
 parser.add_argument("--horizon", type=int, default=12,
                     help="argmin/oracle: predicted-impact horizon in policy steps.")
 parser.add_argument("--hover_radius", type=float, default=0.8,
@@ -251,6 +259,42 @@ def _predict_series(u, pos_xy, vel_xy, alt, vz, steps, dt):
     return torch.stack(out, dim=1)  # [N, steps+1, 2]
 
 
+LAT_STEER_ARMS = ("argmin", "windccip")
+
+
+def _lat_steer(v_des, err_xy, vel_xy, k, speed, v_min=0.5):
+    """E20: steer on the cross-track part of the predicted landing-point error.
+
+    v_des  [N,2] constant-speed pass command (|v_des| = speed);
+    err_xy [N,2] predicted landing point - target (the arm's own predictor);
+    vel_xy [N,2] ground velocity. Track direction = vel_xy / |vel_xy| when
+    |vel_xy| >= v_min, else the commanded bearing. The release timing can only
+    slide the landing point ALONG the track, so the cross-track part is what is
+    left for steering: v_lat = -k * e_cross (capped at +-speed) along the left
+    normal of the track. The sum is rescaled to ``speed``, so the term turns the
+    pass without changing the pass speed (the arm stays a constant-speed pass).
+    Returns (new v_des, e_cross)."""
+    s = torch.linalg.norm(vel_xy, dim=-1, keepdim=True)
+    d_cmd = v_des / torch.linalg.norm(v_des, dim=-1, keepdim=True).clamp(min=1e-6)
+    d = torch.where(s >= v_min, vel_xy / s.clamp(min=1e-6), d_cmd)
+    left = torch.stack([-d[:, 1], d[:, 0]], dim=-1)
+    e_cross = (err_xy * left).sum(-1, keepdim=True)
+    v = v_des + torch.clamp(-k * e_cross, -speed, speed) * left
+    return v / torch.linalg.norm(v, dim=-1, keepdim=True).clamp(min=1e-6) * speed, e_cross.squeeze(-1)
+
+
+def _check_lat_steer(arm, k, pass_speed):
+    """--lat_steer_gain is defined only on the constant-speed pass of argmin / windccip."""
+    if k == 0.0:
+        return
+    if k < 0.0:
+        raise SystemExit(f"[baseline] --lat_steer_gain must be >= 0 (got {k})")
+    if arm not in LAT_STEER_ARMS:
+        raise SystemExit(f"[baseline] --lat_steer_gain is only for --arm {'/'.join(LAT_STEER_ARMS)} (got {arm})")
+    if pass_speed is None or pass_speed <= 0.0:
+        raise SystemExit("[baseline] --lat_steer_gain needs a constant-speed pass (pass_speed > 0)")
+
+
 class BaselineController:
     """Scripted approach + one of the four release rules."""
 
@@ -291,6 +335,8 @@ class BaselineController:
         else:
             self.pass_speed = (0.0 if self.arm in ("hover", "hoverwind")
                                else float(args_cli.approach_speed))
+        self.lat_k = float(args_cli.lat_steer_gain)
+        _check_lat_steer(self.arm, self.lat_k, self.pass_speed)
 
         # Wind-aware arms (and the passive identification dump) -- baseline_wind.py.
         self.wind = None
@@ -393,6 +439,10 @@ class BaselineController:
             # you fly through and the computer picks the moment.
             brg = to_target / torch.linalg.norm(to_target, dim=-1, keepdim=True).clamp(min=1e-6)
             v_des = brg * self.pass_speed
+            if self.lat_k > 0.0:
+                # E20: the same predicted landing point the release rule tests (err_of in _want_drop).
+                pred = u._nominal_impact(pos_xy, vel_xy, vz, alt) + residual * self.res_scale
+                v_des, _ = _lat_steer(v_des, pred - aim_xy, vel_xy, self.lat_k, self.pass_speed)
         else:
             v_des = torch.clamp(args_cli.kp_xy * to_target,
                                 -args_cli.approach_speed, args_cli.approach_speed)
@@ -495,6 +545,8 @@ def main():
     u = env.unwrapped
     if args_cli.state_source != "true" and args_cli.arm == "nmpc":
         raise SystemExit("[baseline] --state_source observed is not implemented for --arm nmpc")
+    if args_cli.lat_steer_gain != 0.0 and args_cli.arm not in LAT_STEER_ARMS:
+        _check_lat_steer(args_cli.arm, args_cli.lat_steer_gain, args_cli.pass_speed)  # raises (nmpc included)
     if args_cli.arm == "nmpc":
         ctrl = baseline_nmpc.NmpcDropController(u, args_cli, _perceived)
     else:
@@ -528,6 +580,7 @@ def main():
               "flight_profile": "p_control" if ctrl.pass_speed <= 0.0 else "constant_speed_pass",
               "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed,
               **({"state_source": args_cli.state_source} if args_cli.state_source != "true" else {}),
+              **({"lat_steer_gain": args_cli.lat_steer_gain} if args_cli.lat_steer_gain != 0.0 else {}),
               **wind_meta, **getattr(ctrl, "extra_meta", {})},
         out_json=args_cli.out_json,
         scenario_seed=args_cli.seed if args_cli.scenario_sync else None,

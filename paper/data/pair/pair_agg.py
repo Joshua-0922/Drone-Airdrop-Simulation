@@ -112,6 +112,10 @@ def scenario_check(arms):
                 if n:   # reported, not a mismatch below 1e-6 (float rounding of the attitude, see the note)
                     key = "obs0_rounding" if dd.max() < 1e-6 else "mismatch"
                     out.setdefault(key, {})[f"{a.name}.obs0"] = [n, float(dd.max())]
+    if ref["obs0"] is None and os.path.exists(f"{HERE}/obs0_rounding.json"):
+        # paper/data copies carry no scn_obs0; reuse the result computed on the full JSONs (r3, byte-identical output)
+        rec = json.load(open(f"{HERE}/obs0_rounding.json"))
+        out["obs0_rounding"] = rec["obs0_rounding_e6"] if any(a.name.startswith("SYOB_") for a in arms) else rec["obs0_rounding"]
     return out
 
 
@@ -307,7 +311,89 @@ def main():
                 d = comp(a, base)
                 res["e11_diff"][f"{pre}{t}-L0"] = d
                 print(f"| {pre}{t} − {pre}L0 | {f3(d['paired'])} | {f3(d['two_level'])} |")
+    if RMR is not None:
+        five_metrics(res, L0, RMR, R)
+        undelivered(res, L0, RMR, R)
     json.dump(res, open(f"{HERE}/pair_stats.json", "w"), indent=1, default=float)
+
+
+def five_metrics(res, L0, RMR, R):
+    """D-1 (r3, 15번 9절): all five metrics per arm and the paired rule - RMR change of the 90th percentile and the
+    <=0.5 m share. Reads only what comp()/SB.summarise already computed (no new resampling, rng untouched), so the
+    sections above stay byte-identical. <=0.5 m share = landing error <= 0.5 m over ALL episodes (undelivered count
+    as misses), same definition as SB.stats s05 and the m1fresh/r1_ext tables."""
+    print("\n# D-1 (r3) — 다섯 지표와 쌍 90 백분위 변화\n")
+    print("≤0.5 m 비율의 분모는 전 에피소드(미배달은 0.5 m 밖으로 셈). Δ는 규칙 팔 − 잔차(쌍, 시나리오 재표집 10,000회, 95%).\n")
+    print("| 팔 | 고도 m | 배달률 % | 시간 s | CEP50 m | CEP90 m | ≤0.5 m % | 낙하 속도 m/s | Δ CEP50 % | Δ CEP90 % | Δ ≤0.5 m %p | Δ 배달률 %p | Δ 시간 s |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    res["five"] = {}
+    for a in [x for x in (L0, RMR) if x] + list(R.values()):
+        s = res["arm"][a.name]
+        t = a.name[3:]
+        d = res["diff"].get(f"{t}-RMR") if a is not RMR else None
+        if a is L0:
+            d = res["diff"].get("RMR-L0")
+        row = {"alt": s["alt"][0], "dl": s["dl"][0], "t": s["t"][0], "cep50": s["cep50"][0], "cep90": s["cep90"][0],
+               "s05": s["s05"][0], "v": s["v"][0]}
+        if d is not None:
+            p = d["paired_all"]
+            row.update({"r50": p["r50"], "r90": p["r90"], "ds05": p["ds05"], "ddl": p["ddl"], "dt": p["dt"],
+                        "orientation": "RMR - L0" if a is L0 else "rule - RMR"})
+        res["five"][a.name] = row
+        tail = (f"{f3(row['r50'])} | {f3(row['r90'])} | {f3(row['ds05'])} | {f3(row['ddl'])} | "
+                f"{row['dt'][0]:+.2f} [{row['dt'][1]:+.2f}, {row['dt'][2]:+.2f}]") if d is not None else "— | — | — | — | —"
+        if a is L0:
+            tail += " (잔차 − 기반 정책)"
+        print(f"| {NAMES.get(t, a.name)} | {row['alt']:.2f} | {row['dl']:.1f} | {row['t']:.2f} | {row['cep50']:.3f} | "
+              f"{row['cep90']:.3f} | {row['s05']:.1f} | {row['v']:.2f} | {tail} |")
+
+
+def undelivered(res, L0, RMR, R):
+    """D-2 (r3, 15번 9절): undelivered scenarios of the rule arms on the synchronised sample, the scenarios that ALL
+    rule arms failed, their causes, and the overlap with the learned arms' undelivered scenarios (any policy seed)."""
+    lab = json.load(open(glob.glob(f"{EV}/SY_T0_s*.json")[0]))["cause_labels"]
+    name = lambda c: lab[int(c)]  # noqa: E731
+    print("\n# D-2 (r3) — 동기 표본의 미배달과 공통 실패\n")
+    out = {"labels": lab, "arm": {}}
+    print("| 팔 | 미배달 / 에피소드 | 원인별 |\n|---|---|---|")
+    fails = {}
+    for a in [x for x in (L0, RMR) if x] + list(R.values()):
+        land = a.d["landed"]
+        cause = a.d["cause"]
+        cnt = {}
+        for k in range(a.K):
+            for i in np.where(~land[k])[0]:
+                cnt[name(cause[k, i])] = cnt.get(name(cause[k, i]), 0) + 1
+        fails[a.name] = ~land  # (K, 600)
+        out["arm"][a.name] = {"undelivered": int((~land).sum()), "episodes": int(land.size), "by_cause": cnt}
+        print(f"| {NAMES.get(a.name[3:], a.name)} | {int((~land).sum())} / {land.size} | "
+              f"{', '.join(f'{k} {v}' for k, v in sorted(cnt.items()))} |")
+    rules = [f"SY_{t}" for t in R]
+    allf = np.all(np.stack([fails[n][0] for n in rules]), 0)
+    anyf = np.any(np.stack([fails[n][0] for n in rules]), 0)
+    # causes of the common failures: same cause in every rule arm?
+    cz = np.stack([R[n[3:]].d["cause"][0] for n in rules])
+    same = int(sum(1 for i in np.where(allf)[0] if len(set(cz[:, i].tolist())) == 1))
+    ccnt = {}
+    for i in np.where(allf)[0]:
+        ccnt[name(cz[0, i])] = ccnt.get(name(cz[0, i]), 0) + 1
+    lf = np.any(fails[L0.name], 0) if L0 is not None else np.zeros(600, bool)
+    rf = np.any(fails[RMR.name], 0)
+    out["common"] = {"rule_arms": len(rules), "all_rule_failed": int(allf.sum()), "any_rule_failed": int(anyf.sum()),
+                     "all_rule_failed_same_cause": same, "all_rule_failed_by_cause_first_arm": ccnt,
+                     "learned_L0_failed_any_seed": int(lf.sum()), "learned_RMR_failed_any_seed": int(rf.sum()),
+                     "overlap_all_rule_and_L0": int((allf & lf).sum()), "overlap_all_rule_and_RMR": int((allf & rf).sum()),
+                     "overlap_any_rule_and_RMR": int((anyf & rf).sum()),
+                     "per_arm_outside_common": {n: int((fails[n][0] & ~allf).sum()) for n in rules}}
+    c = out["common"]
+    print(f"\n- 규칙 팔 {c['rule_arms']}개가 모두 배달하지 못한 시나리오: **{c['all_rule_failed']} / 600** "
+          f"(그중 모든 팔의 종료 원인이 같은 것 {c['all_rule_failed_same_cause']}; 원인 {c['all_rule_failed_by_cause_first_arm']})")
+    print(f"- 규칙 팔 가운데 하나라도 배달하지 못한 시나리오: {c['any_rule_failed']} / 600")
+    print(f"- 공통 실패 밖의 미배달(팔별): " + ", ".join(f"{NAMES[n[3:]]} {v}" for n, v in c["per_arm_outside_common"].items()))
+    print(f"- 학습 팔 미배달 시나리오(정책 seed 3개 가운데 하나라도): 기반 정책 {c['learned_L0_failed_any_seed']}, "
+          f"잔차 {c['learned_RMR_failed_any_seed']}; 규칙 팔 공통 실패와 겹침: 기반 정책 {c['overlap_all_rule_and_L0']}, "
+          f"잔차 {c['overlap_all_rule_and_RMR']}")
+    res["undelivered"] = out
 
 
 if __name__ == "__main__":
