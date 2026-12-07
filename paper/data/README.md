@@ -10,6 +10,13 @@
 | `hand9/eval` | L0 + RMR |
 | `gru10/eval` | L0 + GRU |
 | `a9x/eval` | 교차 주입 3×3 |
+| `m4_fresh/` | 개정 r1 주 비교(표 II 쌍 묶음, 그림 4 학습 팔, 초록 수치): 새 평가 seed 6000–8000(로컬) 평가 JSON `eval/`, 집계 `agg_final.md`·`m4_stats.json`(부트스트랩 5000회, 2단계 2000회)·`agg_table1_m4.md`, 스크립트 `m4_agg.py`. exp_065 |
+| `abl_ci/` | 표 III 구간 `ablation_ci.json`·`ablation_ci_tables.md`(10,000회)와 스크립트. 23_ablation_intervals.md |
+| `abl10/eval` | 표 III 제거 실험 평가 JSON(평가 seed 3000–5000, 서버). exp_058 |
+| `var10/` | 학습 환경 변형 8개(C0, C05, C15, B1, B2, B3, B4a, B4b)의 평가 JSON. exp_060 |
+| `selfcomp/rows_s{1,2,4}.npz` | 그림 3(자체 보정)의 에피소드별 값(착지 오차, 낙하 전 평균풍, 낙하 프레임의 표류와 바람). 덤프(수집 seed 1000·2000, 서버)에서 `paper/figures/make_fig_selfcomp.py --from_dumps`로 추출 |
+
+r1.1(2026-12-07): `abl_ci/ablation_ci.py`는 기본으로 이 폴더(abl10, grus8, hand9, gru10, var10)를 읽는다. 이 폴더만으로 다시 계산한 `ablation_ci.json`이 기존 파일과 같음을 확인했다(서버 컨테이너 파일과의 대조 점검 한 줄만 빠짐; `ABL_ROOT=~/yoonho_ws/isaac_verify_restore/tmp`로 돌리면 그 점검도 한다). `m4_fresh/m4_agg.py`도 저장소 상대 경로로 바꿨다. `abl_ci/abl10_paired_ci.py`(21번 Q20의 이전 계산, 원고 수치의 출처 아님)는 아직 서버 백업 복원본 경로를 가리킨다.
 
 평가 JSON 하나는 평가 시드 하나(200 에피소드)이고, 파일 이름은 `{팔}_{L0 시드}_{조건}_s{평가 시드}.json`이다.
 

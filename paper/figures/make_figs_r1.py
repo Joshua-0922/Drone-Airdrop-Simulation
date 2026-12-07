@@ -3,6 +3,7 @@
 실행 (CPU, 수 초):
   ~/yoonho_ws/env_isaaclab/bin/python paper/figures/make_figs_r1.py
 입력: paper/data/stat10/stats.json (isaac_lab/_stat10_boot.py 출력, 평가 seed 3000·4000·5000, 서버 값)
+      paper/data/m4_fresh/m4_stats.json (exp_065, 평가 seed 6000·7000·8000, 로컬 값; 그림 4의 학습 팔 두 점)
 출력: paper/figures/r1_fig_time.png, paper/figures/r1_fig_when.png
 
 isaac_lab/_fig_final_v7.py의 (a)(b)(c)(e)를 옮기고 다음만 바꿨다.
@@ -11,7 +12,10 @@ isaac_lab/_fig_final_v7.py의 (a)(b)(c)(e)를 옮기고 다음만 바꿨다.
     real A/B -> mild/strong gusts, model-error strength -> disturbance level.
   - GRU 잔차는 표 III에만 두므로(11번 3.7절) 두 그림에서 뺐다.
   - 그림 5는 풍속 구간(a), 바람의 시간 구조(b), 외란 세기(c)를 한 장의 2단 폭 그림으로 합쳤다.
-[M4] 표 II가 새 seed(로컬) 값으로 바뀌면 그림 4도 같은 JSON에서 다시 그린다(11번 3.7절, 서버 값과 섞지 않음).
+r1.1(12번 V-B-3, 25번 X4): 그림 4는 표 II와 같은 값을 그린다. 기준선 4점 = stat10(평가 seed 3000-5000, 서버),
+  학습 팔 2점 = m4_fresh new_local(평가 seed 6000-8000, 로컬). 표 II처럼 두 묶음이 섞여 있으며 캡션이 이를 밝힌다.
+  그림 5(b)의 첫 막대 "default"는 캡션에서 "기본(default, 학습 분포)"으로 정의한다(12번 V-D-1; 긴 이름은 옆 막대 이름과 겹침).
+[M4-rest] 기준선의 새 seed(로컬) 값이 나오면 그림 4 전체를 그 JSON 하나에서 다시 그린다(11번 3.7절, 서버 값과 섞지 않음).
 """
 import json, os
 import numpy as np
@@ -21,6 +25,8 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 S = json.load(open(os.path.join(HERE, '..', 'data', 'stat10', 'stats.json')))
+M4 = json.load(open(os.path.join(HERE, '..', 'data', 'm4_fresh', 'm4_stats.json')))
+assert M4["new_local"]["eval_seeds"] == [6000, 7000, 8000]
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
 WIND = ["steady", "realA", "realB", "tau10", "tau3", "tau1", "tau0.3"]
 COL = {"RMR": "#2a78d6", "L0": "#1baf7a", "T0": "#e87ba4", "T2v1.0": "#eb6834", "T2v1.5": "#eb6834", "T2v2.5": "#eb6834"}
@@ -51,7 +57,8 @@ def bars(ax, groups, get, ticklabels):
 
 # ---- 그림 4: 배달 시간 대 착지 오차 중앙값, s=1 ----
 fig, ax = plt.subplots(figsize=(3.4, 2.1))
-A = S["arm"]["dr1.0"]
+A = dict(S["arm"]["dr1.0"])                       # 기준선: 평가 seed 3000-5000, 서버
+A.update({k: M4["new_local"]["arm"][k] for k in ("L0", "RMR")})   # 학습 팔: 표 II와 같은 새 seed, 로컬
 OFF = {"T0": (0, 9, "center"), "T2v1.0": (0, -10, "center"), "T2v1.5": (4, 10, "right"), "T2v2.5": (7, 0, "left"),
        "L0": (-7, 0, "right"), "RMR": (7, -2, "left")}
 for arm in ("T0", "T2v1.0", "T2v1.5", "T2v2.5", "L0", "RMR"):

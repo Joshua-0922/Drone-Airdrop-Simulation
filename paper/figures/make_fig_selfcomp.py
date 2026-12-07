@@ -1,12 +1,16 @@
 """그림 3 (자체 보정과 과보정, (a) 기반 정책 단독) — 개정 r1.
 
-실행 (CPU, 약 2-3분, GPU·Isaac 불필요):
-  ~/yoonho_ws/env_isaaclab/bin/python paper/figures/make_fig_selfcomp.py
+실행 (CPU, GPU·Isaac 불필요):
+  ~/yoonho_ws/env_isaaclab/bin/python paper/figures/make_fig_selfcomp.py               # 저장소 자료에서 (수 초)
+  ~/yoonho_ws/env_isaaclab/bin/python paper/figures/make_fig_selfcomp.py --from_dumps  # 덤프에서 다시 추출 (약 2-3분)
 출력: paper/figures/r1_fig_selfcomp.png, 표준출력에 정책별 기울기와 자체 보정 비율
 
 자료: 잔차의 학습 자료로 쓴 기반 정책 단독 비행 기록(외란 세기 s=1, 수집 seed 1000·2000, 정책 seed 1·2·4 각 3000 에피소드).
-      평가 seed 3000-8000과 겹치지 않는다. 경로는 서버 /tmp 백업 복원본
-      ~/yoonho_ws/isaac_verify_restore/tmp/grus8/s{1,2,4}/v2_s1{a,b}.npz
+      평가 seed 3000-8000과 겹치지 않는다.
+      저장소 자료: paper/data/selfcomp/rows_s{1,2,4}.npz — 덤프에서 아래 load()로 뽑은 에피소드별 값(M, Wpre, D, Wr).
+      덤프 원본(정책·seed당 13-14 MB, 저장소에 넣지 않음): 서버 /tmp 백업 복원본
+      ~/yoonho_ws/isaac_verify_restore/tmp/grus8/s{1,2,4}/v2_s1{a,b}.npz  (--from_dumps, 환경 변수 SELFCOMP_DUMPS로 경로 변경)
+      r1.1(2026-12-07): 저장소 자료에서 그린 그림이 덤프에서 그린 그림과 바이트 단위로 같음을 확인했다.
 계산: notes/research/paper_revision/handback/bias_probe_v2.py의 load()와 자체 보정 비율 부분을 그대로 옮겼다
       (21_student_answers_r1.md 표 0-C, Q1, Q16). 좌표 규약은 같은 노트 0.1절.
   - 착지 오차 벡터 M = 착지점 - 목표 지점 (세계 좌표), 낙하 전 평균풍 Wpre, 낙하 직전 프레임의 바람 표류 D와 순간 바람 Wr
@@ -16,16 +20,20 @@
       점선은 바람 표류 기울기(정책이 전혀 보정하지 않았을 때의 기준).
 """
 import os
+import sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-R = os.path.expanduser('~/yoonho_ws/isaac_verify_restore/tmp/grus8')
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'r1_fig_selfcomp.png')
+HERE = os.path.dirname(os.path.abspath(__file__))
+R = os.environ.get('SELFCOMP_DUMPS', os.path.expanduser('~/yoonho_ws/isaac_verify_restore/tmp/grus8'))
+ROWS = os.path.join(HERE, '..', 'data', 'selfcomp')
+OUT = os.path.join(HERE, 'r1_fig_selfcomp.png')
+FROM_DUMPS = '--from_dumps' in sys.argv
 
 
-def load(seed):
+def load_dumps(seed):
     rows = {k: [] for k in ('M', 'Wpre', 'D', 'Wr')}
     for tag in 'ab':
         d = np.load(f'{R}/s{seed}/v2_s1{tag}.npz')
@@ -47,6 +55,17 @@ def load(seed):
                     rows['D'].append(drift[r, n])
                     rows['Wr'].append(wind[r, n])
     return {k: np.array(v) for k, v in rows.items()}
+
+
+def load(seed):
+    f = os.path.join(ROWS, f'rows_s{seed}.npz')
+    if FROM_DUMPS:
+        d = load_dumps(seed)
+        os.makedirs(ROWS, exist_ok=True)
+        np.savez_compressed(f, **d)
+        return d
+    z = np.load(f)
+    return {k: z[k] for k in ('M', 'Wpre', 'D', 'Wr')}
 
 
 plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False,

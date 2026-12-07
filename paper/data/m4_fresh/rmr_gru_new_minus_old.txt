@@ -1,0 +1,4 @@
+RMR-GRU new_local - old_local CEP50: +5.5 pp [-0.8, +11.6]
+RMR-GRU new_local - old_local CEP90: +3.4 pp [-2.4, +10.1]
+RMR-GRU new_local - old_server CEP50: +4.7 pp [-1.3, +10.3]
+RMR-GRU new_local - old_server CEP90: +7.2 pp [-0.0, +12.9]
