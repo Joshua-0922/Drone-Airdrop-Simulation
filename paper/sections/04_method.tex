@@ -59,7 +59,7 @@ $\pi_0$의 관측에는 바람이 기체에 남기는 속도 추종 오차와 �
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/r1_fig_selfcomp.png}
+\includegraphics[width=0.9\linewidth]{figures/r1_fig_selfcomp.png}
 \caption{기반 정책의 자체 보정. 점은 에피소드(정책마다 800개 표시), 가로축은 낙하 전 평균풍, 세로축은 착지 오차의 바람 방향 성분이다. 점선은 바람 표류의 기울기, 실선은 기반 정책이 남긴 착지 오차의 기울기이며, 제목의 수는 자체 보정 비율이다. 자료는 잔차의 학습에 쓴 단독 비행 기록($s=1$, 수집 seed 1000·2000, 서버)이다. 정책은 표류의 3분의 1가량에서 절반 가까이(0.33--0.45)를 스스로 보정한다.}
 \label{fig:selfcomp}
 \end{figure}
@@ -67,7 +67,7 @@ $\pi_0$의 관측에는 바람이 기체에 남기는 속도 추종 오차와 �
 % 그림 4(학습 곡선)는 III-E에서 인용하지만 13번 3.2절의 번호 순서(그림 2 구조, 3 자체 보정, 4 학습 곡선)를 지키려고 여기서 정의한다.
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/r2_fig_train.png}
+\includegraphics[width=0.9\linewidth]{figures/r2_fig_train.png}
 \caption{기반 정책의 학습 곡선($s=1$, 서버). (a) 학습 보상(보상 합 $\times 0.1$, 25회 이동 평균). 점선은 학습 초반에 추락 거동에 머물러 제외한 학습 seed 3이다. (b) 모델 선택용 seed 1000(시나리오 200개, 평가 seed와 겹치지 않음)에서의 착지 오차 중앙값, 250회 간격. 세로 점선이 사용한 1000회 모델이며, 이 선택은 2000회 모델의 평가 seed 결과를 본 뒤의 사후 결정이다. seed 4는 1000회까지만 학습했다(\ref{sec:policy}절).}
 % 출처: paper/data/train_curves/train_curves.json (train: 학습 로그의 Mean reward; val: val/L0_s*_i*_dr1.0_s1000.json 중앙값
 %   s1 0.477/0.369/0.287/0.325/0.326/0.419/0.446/0.427, s2 0.400/0.416/0.405/0.338/0.379/0.432/0.549/0.426, s4 0.407/0.331/0.352/0.362)

@@ -6,18 +6,20 @@
 %%        04 방법, 05 실험, 06 고찰, 07 한계, 08 결론, 09 재현성과 계산 비용(번호 없음), 10 부록). 본문에서 뺀 표는 appendix_supplement.tex(본문에 포함하지 않음).
 %% 수치 : 모든 수치의 출처는 각 절 파일 머리와 해당 줄의 주석에 적었다(노트 이름, 결과 JSON 경로).
 %%        출처 없는 수치를 추가하지 말 것.
-%% 대기 : 결과를 기다리는 자리는 PDF에 보이지 않는 주석으로만 둔다. 형식 `% [M1] ...`, `% [M4] ...`.
-%%        목록: grep -n "% \[[MS][0-9]" main.tex sections/*.tex  (notes/research/paper_revision/11_advisor_review_plan_r1.md 5.1절)
+%% 대기 : 결과를 기다리는 자리는 PDF에 보이지 않는 주석으로만 둔다. 형식 `% [E20] ...`, `% [U3] ...`(r3).
+%%        목록: grep -n "% \[\(E20\|E4p\|U[345]\)\]" main.tex sections/*.tex  (notes/research/paper_revision/11_advisor_review_plan_r1.md 5.1절)
 %% 개정 : r1 (2026-12-07), notes/research/paper_revision/22_student_revision_plan_r1.md, 11_advisor_review_plan_r1.md,
 %%        진행 기록 24_student_revision_log_r1.md
 %        r1.2 (2026-12-07): 관련 연구 확장(26_related_work_expansion.md), 인용 30편
-%        r2 1부 (2026-12-07): 학교 제출판 10–15쪽(13_advisor_page_plan_r1.md) 가운데 결과와 무관한 부분. 2부 대기 자리는 % [M1] [M2] [M3] [M4-rest]
+%        r2 1부 (2026-12-07): 학교 제출판 10–15쪽(13_advisor_page_plan_r1.md) 가운데 결과와 무관한 부분. 2부 대기 자리는 [M1] [M2] [M3] [M4-rest](r3에서 모두 해소)
 %        r2 2부 (2026-12-07): exp_066 반영 — [M4-rest](표 VI 전 행, 표 V 기준선, 그림 5, 표 IX 기준선 행, 한계 (d)), [M2](근접 저속 낙하 문턱), [M3](상수 편향 행) 채움.
 %        남은 대기 자리는 [M1]뿐(외부 비교 방법의 새 seed 평가 대기). 자료: paper/data/r1_ext/, paper/data/fail/fail_baselines.json
 %        r2.2 (2026-12-07): 리뷰어 1차 심사(30_review_r1.md) 가운데 원고 수정으로 해소할 수 있는 것(M11 세 곳, 잘린 문장 3곳, 식 (2), 캡션 서식, 경미 항목).
 %        답변서 초안 31_response_to_review_r1.md. [M1]과 실험 대기 항목은 그대로
 %        r2.3 (2026-12-07): exp_068 반영 — 그림 6 세 칸을 확인용 seed(6000–8000, 로컬)로 다시 그림(외란 세기 추세·빠른 돌풍 문장 수정), 잔차 적합 seed 변동(V-B),
 %        기준선 낙하 고도 맞춤(V-A, 부록 E 표 A4). 자료 paper/data/r2exp/. [M1]과 쌍 시나리오 기준선(27번 E5)은 사용자 결정 대기
+%        r3 (2026-12-08): 지도교수 결정 r3(15번) 반영 — [M1] 전부 채움(P-갑, U-1, G-1), 표 V 재구성(표준 표본, 10,000회), 새 표 tab:rules(동기 표본),
+%        그림 5 재작성, 부록 F·G, E11·돌풍·E6 문장. 대기 자리: % [E20], % [E4p](다른 작업 흐름의 실험), % [U3] % [U4] % [U5](사용자 결정). 기록 24번 r3 절
 %% ============================================================================
 \documentclass[letterpaper, 10 pt, conference]{ieeeconf}
 \IEEEoverridecommandlockouts
@@ -48,6 +50,7 @@
 \newcommand{\Econf}{\ensuremath{\mathcal{E}_{\mathrm{conf}}}} % 확인용 평가 집합: 평가 seed 6000–8000, 로컬
 \newcommand{\sig}{$^{*}$}   % 차이의 95% 구간이 0을 포함하지 않음
 
+% [U4] 제목의 범위 표시(부제, 예: "시뮬레이션") 여부는 사용자 결정 대기(15번 8.4절 U4, 30번 M3 권고). 결정 전에는 현재 제목을 유지한다.
 % 제목: 22_student_revision_plan_r1.md 1.1절 확정안 (11번 3.1절 승인)
 % 영어(번역용): Learning Landing-Point Residuals from a Frozen Flight Policy's Own Landing Errors
 %               for Fly-By Quadrotor Payload Delivery in Wind
@@ -55,7 +58,7 @@
 바람 속 쿼드로터의 이동 중 페이로드 낙하:\\ 동결한 비행 정책이 남긴 착지 오차로 학습하는 착지점 잔차
 }
 
-% TODO(저자): 이름·소속·전자우편을 채울 것. 아래는 자리표시이다.
+% [U5] 저자·소속·전자우편은 사용자 결정 대기(학교 제출 형식; 15번 8.4절 U5, 30번 경미 16). 아래는 자리표시이다.
 \author{저자 1$^{1}$, 저자 2$^{1}$, 저자 3$^{1}$%
 \thanks{$^{1}$소속 기관, 주소. {\tt\small 전자우편}}%
 }

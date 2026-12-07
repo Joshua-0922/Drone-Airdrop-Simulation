@@ -68,7 +68,8 @@ def load(seed):
     return {k: z[k] for k in ('M', 'Wpre', 'D', 'Wr')}
 
 
-plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False,
+plt.rcParams.update({"font.family": "Noto Sans CJK JP", "axes.unicode_minus": False, "font.size": 7,  # r3: 한국어 글자(30번 경미 6)
+                     "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False,
                      "savefig.dpi": 300, "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
 fig, axs = plt.subplots(1, 3, figsize=(3.5, 1.55), sharey=True)
 rng = np.random.default_rng(0)
@@ -84,13 +85,13 @@ for ax, seed in zip(axs, (1, 2, 4)):
     idx = rng.choice(len(w), size=min(800, len(w)), replace=False)
     ax.scatter(w[idx], along[idx], s=1.0, color='#1baf7a', alpha=0.35, lw=0, rasterized=True)
     xs = np.array([0, 6.5])
-    ax.plot(xs, g_drift * xs, '--', color='#52514e', lw=0.9, label='wind drift')
-    ax.plot(xs, g_miss * xs, '-', color='#0b6e4f', lw=1.1, label='base policy')
+    ax.plot(xs, g_drift * xs, '--', color='#52514e', lw=0.9, label='바람 표류')
+    ax.plot(xs, g_miss * xs, '-', color='#0b6e4f', lw=1.1, label='기반 정책')
     ax.axhline(0, color='#cccccc', lw=0.5, zorder=0)
-    ax.set_title(f'policy seed {seed}: {ratio:.2f}', fontsize=6.2, pad=4)
+    ax.set_title(f'정책 seed {seed}: {ratio:.2f}', fontsize=6.2, pad=4)
     ax.set_xlim(0, 6.5); ax.set_ylim(-0.9, 1.8); ax.set_xticks([0, 2, 4, 6])
-    ax.set_xlabel('mean wind [m/s]', fontsize=6.5)
-axs[0].set_ylabel('along-wind\nlanding error [m]', fontsize=6.5)
+    ax.set_xlabel('평균풍 [m/s]', fontsize=6.5)
+axs[0].set_ylabel('바람 방향\n착지 오차 [m]', fontsize=6.5)
 axs[0].legend(loc='upper left', fontsize=5.5, handlelength=1.6)
 fig.savefig(OUT)
 print('written', OUT)

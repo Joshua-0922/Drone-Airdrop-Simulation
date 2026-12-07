@@ -23,6 +23,10 @@ r2.3(exp_068, 30번 M7-② 재심 조건): 그림 5(PDF 번호 그림 6) 세 칸
   입력 paper/data/r2exp/r2_stats.json(r2_agg.py, 시나리오 군집 부트스트랩 10,000회, rng 20261207):
   (a) fig6_bins["dr1.0"], (b) fig6[dr1.0 + WIND], (c) fig6[DR](L0, RMR) + fig6_baselines[DR](T0, T2v1.0; 낙하 고도 5.3 m, 비쌍).
   s=1의 학습 팔 점은 표 V와 같은 값(m4_fresh JSON 재사용). stat10(구 seed 서버)은 이 그림에 더 이상 쓰지 않는다.
+r3(15번 나-9, 다-5, 권고 R-4; 31번 경미 6): 그림 5(r1_fig_time.png)를 동기 표본(paper/data/pair/pair_stats.json arm, exp_070)의
+  학습 팔 2점 + 규칙 팔 13점으로 다시 그린다. 바람을 추정하는 규칙 팔은 채운 표식, 추정하지 않는 팔(모델 예측 제어 포함)은 빈 표식,
+  학습 팔 배달 시간에 세로 점선. 그림 6(b)(c)에 바람 인지 등속 통과 1.0 m/s(paper/data/m1fresh/m1_stats.json sweep, E2.new; 고도 5.3 m, 참 상태,
+  학습 팔과 비쌍)를 더한다. 모든 글자를 한국어로(NotoSansCJK-Regular.ttc, matplotlib 등록명 "Noto Sans CJK JP").
   30번 6절 8: (b)의 "zero-mean gusts only" 표지를 점선 오른쪽 안쪽으로 옮겨 겹침·잘림을 없애고, (c) 범례에 근접 저속 낙하의 문턱을 적는다.
 """
 import json, os
@@ -35,6 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 M4 = json.load(open(os.path.join(HERE, '..', 'data', 'm4_fresh', 'm4_stats.json')))
 R1 = json.load(open(os.path.join(HERE, '..', 'data', 'r1_ext', 'r1_ext_stats.json')))
 R2 = json.load(open(os.path.join(HERE, '..', 'data', 'r2exp', 'r2_stats.json')))   # 그림 5(PDF 그림 6), r2.3
+PAIR = json.load(open(os.path.join(HERE, '..', 'data', 'pair', 'pair_stats.json')))   # r3 그림 5(동기 표본)
+M1 = json.load(open(os.path.join(HERE, '..', 'data', 'm1fresh', 'm1_stats.json')))     # r3 그림 6의 바람 인지 등속 통과
 assert R2["meta"]["eval_seeds"] == [6000, 7000, 8000]
 assert M4["new_local"]["eval_seeds"] == [6000, 7000, 8000]
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
@@ -42,13 +48,13 @@ WIND = ["steady", "realA", "realB", "tau10", "tau3", "tau1", "tau0.3"]
 COL = {"RMR": "#2a78d6", "L0": "#1baf7a", "T0": "#e87ba4", "T0fix_r0.3_v0.3": "#e87ba4", "T2v1.0": "#eb6834", "T2v1.5": "#eb6834", "T2v2.5": "#eb6834"}
 LAB = {"T0": "Near-target slow drop\n(0.8 m, 0.6 m/s)", "T0fix_r0.3_v0.3": "Near-target slow drop\n(0.3 m, 0.3 m/s)", "T2v1.0": "Constant-speed fly-by,\n1.0 m/s", "T2v1.5": "Constant-speed fly-by, 1.5 m/s",
        "T2v2.5": "Constant-speed fly-by, 2.5 m/s", "L0": "Base policy", "RMR": "Base policy + residual (ours)"}
-LAB_BAR = {"L0": "Base policy", "RMR": "+ residual (ours)"}
+LAB_BAR = {"L0": "기반 정책", "RMR": "+ 잔차(제안)"}
 MK = {"T0": "s", "T0fix_r0.3_v0.3": "P", "T2v1.0": "^", "T2v1.5": "v", "T2v2.5": "D", "L0": "o", "RMR": "o"}
 TXT, TXT2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
-plt.rcParams.update({"font.size": 7, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
+plt.rcParams.update({"font.family": "Noto Sans CJK JP", "axes.unicode_minus": False, "font.size": 7, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
                      "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False, "legend.fontsize": 6.5,
                      "savefig.dpi": 300, "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
-YL = "Median landing error [m]"
+YL = "착지 오차 중앙값 [m]"
 
 
 def err(v):
@@ -65,23 +71,41 @@ def bars(ax, groups, get, ticklabels):
     ax.grid(axis="y", color=GRID, lw=0.6); ax.set_axisbelow(True)
 
 
-# ---- 그림 4: 배달 시간 대 착지 오차 중앙값, s=1 ----
-fig, ax = plt.subplots(figsize=(3.4, 2.1))
-B = R1["A"]["base_new"]
-assert B["shared_with_learned"] == 0 and B["aligned_among"]
-A = {k: B["arm"][k] for k in ("T0", "T0fix_r0.3_v0.3", "T2v1.0", "T2v1.5", "T2v2.5")}   # 기준선: 새 seed, 로컬
-A.update({k: M4["new_local"]["arm"][k] for k in ("L0", "RMR")})   # 학습 팔: 표 II와 같은 새 seed, 로컬
-OFF = {"T0": (0, 13, "center"), "T0fix_r0.3_v0.3": (6, 0, "left"), "T2v1.0": (0, -14, "center"), "T2v1.5": (4, 10, "right"),
-       "T2v2.5": (7, 0, "left"), "L0": (-7, 0, "right"), "RMR": (7, -2, "left")}
-for arm in ("T0", "T0fix_r0.3_v0.3", "T2v1.0", "T2v1.5", "T2v2.5", "L0", "RMR"):
-    t, c = A[arm]["t"], A[arm]["cep50"]
-    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=MK[arm], ms=4.5, color=COL[arm], mec="white", mew=0.5,
-                ecolor=COL[arm], elinewidth=0.8, capsize=1.3)
-    dx, dy, ha = OFF[arm]
-    ax.annotate(LAB[arm], (t[0], c[0]), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", fontsize=6.3,
-                color=TXT, fontweight="bold" if arm == "RMR" else "normal")
-ax.set_xlabel("Delivery time [s]"); ax.set_ylabel(YL)
-ax.set_xlim(3.4, 11.6); ax.set_ylim(0, 0.85); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
+# ---- 그림 5(r3): 배달 시간 대 착지 오차 중앙값, s=1, 동기 표본(모두 쌍) ----
+PA = PAIR["arm"]
+assert abs(PA["SY_HAND"]["cep50"][0] - PAIR["five"]["SY_HAND"]["cep50"]) < 1e-12   # 표 tab:rules와 같은 값
+# (키, 계열, 표지 글) — 계열: 표식 모양과 채움(바람 추정 = 채움)
+PTS = [("SY_T0", "slow", "0.8/0.6"), ("SY_T0fix_r0.3_v0.3", "slow", "0.3/0.3"),
+       ("SY_T2v1.0", "cv", "1.0"), ("SY_T2v1.5", "cv", "1.5"), ("SY_T2v2.5", "cv", "2.5"),
+       ("SY_NMPCv1.0", "mpc", "1.0"), ("SY_NMPCv2.5", "mpc", "2.5"),
+       ("SY_WCv1.0", "wc", "1.0"), ("SY_WCv1.5", "wc", "1.5"), ("SY_WCv2.5", "wc", "2.5"),
+       ("SY_BDv1.0", "bd", "1.0"), ("SY_HW", "hw", "0.8/0.6"), ("SY_HWfix_r0.5_v0.1", "hw", "0.5/0.1")]
+FAM = {"slow": ("s", False, "#e87ba4", "근접 저속 낙하(문턱 m, m/s)"), "cv": ("^", False, "#eb6834", "등속 통과(m/s)"),
+       "mpc": ("p", False, "#7a5cc7", "모델 예측 제어 통과(m/s)"), "wc": ("^", True, "#c2410c", "바람 인지 등속 통과(m/s)"),
+       "bd": ("D", True, "#8a5a00", "PX4 낙하 기능의 재현(m/s)"), "hw": ("s", True, "#b0306b", "바람 보정 근접 저속·정지 후 낙하")}
+OFF = {"SY_T0": (5, 3), "SY_T0fix_r0.3_v0.3": (5, -1), "SY_T2v1.0": (-5, 6), "SY_T2v1.5": (5, 3), "SY_T2v2.5": (5, 2),
+       "SY_NMPCv1.0": (5, -6), "SY_NMPCv2.5": (5, -4), "SY_WCv1.0": (5, 6), "SY_WCv1.5": (5, 3), "SY_WCv2.5": (5, 2),
+       "SY_BDv1.0": (5, -6), "SY_HW": (-6, 0), "SY_HWfix_r0.5_v0.1": (5, 7)}
+fig, ax = plt.subplots(figsize=(3.4, 2.0))
+tl = 0.5 * (PA["SY_L0"]["t"][0] + PA["SY_HAND"]["t"][0])
+ax.axvline(tl, color=TXT2, lw=0.6, ls=":")
+seen = set()
+for k, fam, txt in PTS:
+    t, c = PA[k]["t"], PA[k]["cep50"]
+    mk, fill, col, lab = FAM[fam]
+    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=mk, ms=4.0, mfc=col if fill else "white", mec=col, mew=0.9,
+                ecolor=col, elinewidth=0.6, capsize=1.0, label=None if fam in seen else lab)
+    seen.add(fam)
+    dx, dy = OFF[k]
+    ax.annotate(txt, (t[0], c[0]), xytext=(dx, dy), textcoords="offset points", ha="left" if dx > 0 else "right", va="center",
+                fontsize=5.2, color=col)
+for k, lab, col in (("SY_L0", "기반 정책", COL["L0"]), ("SY_HAND", "+ 잔차(제안)", COL["RMR"])):
+    t, c = PA[k]["t"], PA[k]["cep50"]
+    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt="o", ms=4.5, color=col, mec="white", mew=0.5, ecolor=col,
+                elinewidth=0.7, capsize=1.0, label=lab)
+ax.set_xlabel("배달 시간 [s]"); ax.set_ylabel(YL)
+ax.set_xlim(5.6, 11.0); ax.set_ylim(0, 0.82); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
+ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.2), fontsize=5.2, handlelength=1.2, labelspacing=0.25, columnspacing=0.8, ncol=3)
 fig.savefig(os.path.join(HERE, "r1_fig_time.png")); plt.close(fig)
 
 # ---- 그림 5(PDF 그림 6): (a) 풍속 구간 (b) 바람의 시간 구조 (c) 외란 세기 — 확인용 seed 6000-8000(r2.3) ----
@@ -90,31 +114,39 @@ assert abs(F6["dr1.0"]["RMR"]["cep50"][0] - M4["new_local"]["arm"]["RMR"]["cep50
 fig, axs = plt.subplots(1, 3, figsize=(7.1, 1.85), gridspec_kw=dict(width_ratios=[0.75, 1.6, 1.25], wspace=0.28))
 ax = axs[0]
 bars(ax, ["<2", "2-4", ">=4"], lambda b: F6B[b], ["< 2", "2–4", "≥ 4"])
-ax.set_xlabel("Wind speed [m/s]"); ax.set_ylabel(YL); ax.set_ylim(0, 0.85); ax.tick_params(axis="x", length=0)
-ax.set_title("(a) wind-speed bins, s = 1", fontsize=7, loc="left")
+ax.set_xlabel("평균풍 [m/s]"); ax.set_ylabel(YL); ax.set_ylim(0, 0.85); ax.tick_params(axis="x", length=0)
+ax.set_title("(a) 평균풍 구간, s = 1", fontsize=7, loc="left")
 
 ax = axs[1]
-bars(ax, ["dr1.0"] + WIND, lambda c: F6[c], ["default", "mean\nonly", "mild\ngusts", "strong\ngusts", "10 s", "3 s", "1 s", "0.3 s"])
-ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.88), handlelength=1.0)
+bars(ax, ["dr1.0"] + WIND, lambda c: F6[c], ["기본", "평균풍\n만", "약한\n돌풍", "강한\n돌풍", "10 s", "3 s", "1 s", "0.3 s"])
+# r3: 바람 인지 등속 통과 1.0 m/s(고도 5.3 m, 참 상태, 비쌍). 기본(s=1) = E2.new, 나머지 = sweep
+WCB = [M1["E2"]["new"]["arm"]["WCv1.0"]["cep50"]] + [M1["sweep"][c]["arm"]["WCv1.0"]["cep50"] for c in WIND]
+WCB = np.array(WCB)
+ax.errorbar(np.arange(len(WCB)) + 0.19, WCB[:, 0], yerr=[WCB[:, 0] - WCB[:, 1], WCB[:, 2] - WCB[:, 0]], fmt="^", ms=3.2,
+            color="#c2410c", mec="#c2410c", ls="none", elinewidth=0.6, capsize=1.0, label="바람 인지 등속 통과 1.0 m/s")
+ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), handlelength=1.0, fontsize=5.4, labelspacing=0.25)
 ax.axvline(3.5, color=TXT2, lw=0.6, ls="--")
-ax.text(5.55, 0.835, "zero-mean gusts only,\ncorrelation time τ =", ha="center", va="top", fontsize=5.4, linespacing=1.1, color=TXT2)
-ax.text(1.5, 0.835, "mean wind (+ gusts)", ha="center", va="top", fontsize=5.6, color=TXT2)
+ax.text(5.55, 0.835, "평균이 0인 돌풍만,\n상관 시간 τ =", ha="center", va="top", fontsize=5.4, linespacing=1.1, color=TXT2)
+ax.text(1.5, 0.835, "평균풍(+ 돌풍)", ha="center", va="top", fontsize=5.6, color=TXT2)
 ax.set_ylim(0, 0.85); ax.tick_params(axis="x", labelsize=5.2, length=0)
-ax.set_title("(b) temporal structure of wind, s = 1", fontsize=7, loc="left")
+ax.set_title("(b) 바람의 시간 구조, s = 1", fontsize=7, loc="left")
 
 ax = axs[2]
 x = np.array([float(d[2:]) for d in DR])
 for k, arm in enumerate(("T0", "T2v1.0", "L0", "RMR")):
     src = F6BL if arm in ("T0", "T2v1.0") else F6
     v = np.array([src[d][arm]["cep50"] for d in DR])
-    lab = {"T0": "Near-target slow drop\n(0.8 m, 0.6 m/s)", "T2v1.0": "Fly-by 1.0 m/s", "L0": "Base policy", "RMR": "+ residual (ours)"}[arm]
+    lab = {"T0": "근접 저속 낙하(0.8 m, 0.6 m/s)", "T2v1.0": "등속 통과 1.0 m/s", "L0": "기반 정책", "RMR": "+ 잔차(제안)"}[arm]
     ax.errorbar(x + (k - 1.5) * 0.015, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=MK[arm], ls="-",
                 color=COL[arm], lw=1.0, ms=3.0, mec="white", mew=0.4, elinewidth=0.6, capsize=1.0, label=lab)
+WCD = np.array([(M1["E2"]["new"]["arm"]["WCv1.0"] if d == "dr1.0" else M1["sweep"][d]["arm"]["WCv1.0"])["cep50"] for d in DR])
+ax.errorbar(x + 0.03, WCD[:, 0], yerr=[WCD[:, 0] - WCD[:, 1], WCD[:, 2] - WCD[:, 0]], fmt="^", ls="--", color="#c2410c", lw=0.9, ms=3.0,
+            elinewidth=0.6, capsize=1.0, label="바람 인지 등속 통과 1.0 m/s")
 ax.axvspan(1.25, 2.65, color="#f3f2ee", zorder=0)
-ax.text(2.6, 0.03, "outside training range", ha="right", fontsize=5.8, color=TXT2)
-ax.set_xlabel("Disturbance level $s$ (training: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.35)
+ax.text(2.6, 0.03, "학습 범위 밖", ha="right", fontsize=5.8, color=TXT2)
+ax.set_xlabel("외란 세기 $s$ (학습: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.35)
 ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
 ax.legend(loc="upper left", fontsize=5.4, handlelength=1.5, labelspacing=0.3)
-ax.set_title("(c) disturbance level", fontsize=7, loc="left")
+ax.set_title("(c) 외란 세기", fontsize=7, loc="left")
 fig.savefig(os.path.join(HERE, "r1_fig_when.png")); plt.close(fig)
 print("written r1_fig_time.png, r1_fig_when.png")
