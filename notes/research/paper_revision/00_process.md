@@ -32,6 +32,7 @@ type: research
 | `13_advisor_page_plan_r1.md` | 지도교수의 10–15쪽(학교 제출) 구성안: 총 14쪽 배분, 표 9·그림 7·부록 표 6 | 완료 |
 | `14_advisor_review_draft_r2.md` | 지도교수의 r2 원고(12쪽) 검토: "수정 후", 필수 9건, M1 갈래별 서술 틀, 리뷰어 제출 조건 G1–G8 | 완료 |
 | `15_advisor_decision_r3.md` ([[research/paper_revision/15_advisor_decision_r3]]) | 지도교수 r3 결정: exp_069·070 해석, M1 서술(갑·U-1·G-1), 표 재구성, 필수 수정 44건, 추가 실험 E20·E4p, D1 문서 | 완료 |
+| `16_advisor_cut_plan_r3.md` ([[research/paper_revision/16_advisor_cut_plan_r3]]) | 지도교수 삭감 계획(17쪽→15쪽 이하, 29항목 약 2.1쪽)과 E20 결과에 따른 주장 재결정(결론 C-4 폐기, 장점=참 상태·바람 추정기·항력 식별 불필요), D-5 필수·E20o 권고 | 완료 |
 | `25b_number_audit_r2.md` | r2 원고 수치 1,151개 감사: 불일치 2·출처 없음 2·조건 다름 5·반올림 1 | 완료 |
 | `30_review_r1.md` | 리뷰어 1차 심사(r2.1): Weak reject(C, 평균 3.00), 미방어 중대 결함 M1·M11, 재심 조건 | 완료 |
 | `27_r1_results_and_next_experiments.md` | 오늘 실험 결과 종합(exp_066, 외부 비교 방법)과 추가로 필요한 실험 E1–E19 | 완료 |
