@@ -41,6 +41,7 @@ R1 = json.load(open(os.path.join(HERE, '..', 'data', 'r1_ext', 'r1_ext_stats.jso
 R2 = json.load(open(os.path.join(HERE, '..', 'data', 'r2exp', 'r2_stats.json')))   # 그림 5(PDF 그림 6), r2.3
 PAIR = json.load(open(os.path.join(HERE, '..', 'data', 'pair', 'pair_stats.json')))   # r3 그림 5(동기 표본)
 M1 = json.load(open(os.path.join(HERE, '..', 'data', 'm1fresh', 'm1_stats.json')))     # r3 그림 6의 바람 인지 등속 통과
+E20 = json.load(open(os.path.join(HERE, '..', 'data', 'e20', 'e20_stats.json')))      # r3.1 그림 5의 횡 조향 바람 인지 팔(exp_071)
 assert R2["meta"]["eval_seeds"] == [6000, 7000, 8000]
 assert M4["new_local"]["eval_seeds"] == [6000, 7000, 8000]
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
@@ -82,10 +83,17 @@ PTS = [("SY_T0", "slow", "0.8/0.6"), ("SY_T0fix_r0.3_v0.3", "slow", "0.3/0.3"),
        ("SY_BDv1.0", "bd", "1.0"), ("SY_HW", "hw", "0.8/0.6"), ("SY_HWfix_r0.5_v0.1", "hw", "0.5/0.1")]
 FAM = {"slow": ("s", False, "#e87ba4", "근접 저속 낙하(문턱 m, m/s)"), "cv": ("^", False, "#eb6834", "등속 통과(m/s)"),
        "mpc": ("p", False, "#7a5cc7", "모델 예측 제어 통과(m/s)"), "wc": ("^", True, "#c2410c", "바람 인지 등속 통과(m/s)"),
-       "bd": ("D", True, "#8a5a00", "PX4 낙하 기능의 재현(m/s)"), "hw": ("s", True, "#b0306b", "바람 보정 근접 저속·정지 후 낙하")}
+       "bd": ("D", True, "#8a5a00", "PX4 낙하 기능의 재현(m/s)"), "hw": ("s", True, "#b0306b", "바람 보정 근접 저속·정지 후 낙하"),
+       "wcl": ("*", True, "#7f1d1d", "바람 인지 + 횡 조향(m/s)")}
 OFF = {"SY_T0": (5, 3), "SY_T0fix_r0.3_v0.3": (5, -1), "SY_T2v1.0": (-5, 6), "SY_T2v1.5": (5, 3), "SY_T2v2.5": (5, 2),
        "SY_NMPCv1.0": (5, -6), "SY_NMPCv2.5": (5, -4), "SY_WCv1.0": (5, 6), "SY_WCv1.5": (5, 3), "SY_WCv2.5": (5, 2),
-       "SY_BDv1.0": (5, -6), "SY_HW": (-6, 0), "SY_HWfix_r0.5_v0.1": (5, 7)}
+       "SY_BDv1.0": (5, -6), "SY_HW": (-6, 0), "SY_HWfix_r0.5_v0.1": (5, 7),
+       "E20_WCv1.0@5.3": (5, -4), "E20_WCv1.5@5.3": (5, -4), "E20_WCv2.5@5.3": (5, -5)}
+# r3.1(16번 5절 E20-7): 횡 조향 바람 인지 팔 3점(고도 5.3 m, 동기 표본; e20_stats.json arm, 같은 학습 팔 값임을 확인)
+assert abs(E20["arm"]["RMR"]["cep50"][0] - PA["SY_HAND"]["cep50"][0]) < 1e-12
+for k in ("E20_WCv1.0@5.3", "E20_WCv1.5@5.3", "E20_WCv2.5@5.3"):
+    PA[k] = E20["arm"][k]
+PTS += [("E20_WCv1.0@5.3", "wcl", "1.0"), ("E20_WCv1.5@5.3", "wcl", "1.5"), ("E20_WCv2.5@5.3", "wcl", "2.5")]
 fig, ax = plt.subplots(figsize=(3.4, 2.0))
 tl = 0.5 * (PA["SY_L0"]["t"][0] + PA["SY_HAND"]["t"][0])
 ax.axvline(tl, color=TXT2, lw=0.6, ls=":")
@@ -93,7 +101,7 @@ seen = set()
 for k, fam, txt in PTS:
     t, c = PA[k]["t"], PA[k]["cep50"]
     mk, fill, col, lab = FAM[fam]
-    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=mk, ms=4.0, mfc=col if fill else "white", mec=col, mew=0.9,
+    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=mk, ms=5.5 if fam == "wcl" else 4.0, mfc=col if fill else "white", mec=col, mew=0.9,
                 ecolor=col, elinewidth=0.6, capsize=1.0, label=None if fam in seen else lab)
     seen.add(fam)
     dx, dy = OFF[k]

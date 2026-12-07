@@ -7,7 +7,7 @@
 %% 수치 : 모든 수치의 출처는 각 절 파일 머리와 해당 줄의 주석에 적었다(노트 이름, 결과 JSON 경로).
 %%        출처 없는 수치를 추가하지 말 것.
 %% 대기 : 결과를 기다리는 자리는 PDF에 보이지 않는 주석으로만 둔다. 형식 `% [E20] ...`, `% [U3] ...`(r3).
-%%        목록: grep -n "% \[\(E20\|E4p\|U[345]\)\]" main.tex sections/*.tex  (notes/research/paper_revision/11_advisor_review_plan_r1.md 5.1절)
+%%        목록: grep -n "% \[\(E20o\|U[345]\|U3-data\)\]" main.tex sections/*.tex  (notes/research/paper_revision/11_advisor_review_plan_r1.md 5.1절)
 %% 개정 : r1 (2026-12-07), notes/research/paper_revision/22_student_revision_plan_r1.md, 11_advisor_review_plan_r1.md,
 %%        진행 기록 24_student_revision_log_r1.md
 %        r1.2 (2026-12-07): 관련 연구 확장(26_related_work_expansion.md), 인용 30편
@@ -20,6 +20,8 @@
 %        기준선 낙하 고도 맞춤(V-A, 부록 E 표 A4). 자료 paper/data/r2exp/. [M1]과 쌍 시나리오 기준선(27번 E5)은 사용자 결정 대기
 %        r3 (2026-12-08): 지도교수 결정 r3(15번) 반영 — [M1] 전부 채움(P-갑, U-1, G-1), 표 V 재구성(표준 표본, 10,000회), 새 표 tab:rules(동기 표본),
 %        그림 5 재작성, 부록 F·G, E11·돌풍·E6 문장. 대기 자리: % [E20], % [E4p](다른 작업 흐름의 실험), % [U3] % [U4] % [U5](사용자 결정). 기록 24번 r3 절
+%        r3.1 (2026-12-08): 지도교수 삭감 계획과 E20 주장 재결정(16번) 반영 — E20·E4p·D-5 결과(paper/data/e20/), 삭감 1·2단계 C1–C25, 부록 이름 A(통계·정합)·B(외부 방법 구현)·C(비교·고도).
+%        대기 자리: % [E20o](사용자 승인 대기), % [U3] % [U3-data] % [U4] % [U5]. 기록 24번 r3.1 절
 %% ============================================================================
 \documentclass[letterpaper, 10 pt, conference]{ieeeconf}
 \IEEEoverridecommandlockouts

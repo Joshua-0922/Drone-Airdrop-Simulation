@@ -11,6 +11,10 @@ is the one exp_070 used):
   two-level  policy seed (K = 3, with replacement, learned arm) -> shared scenario resample (vectorised)
 Comparison = rule arm - RMR (relative CEP50 / CEP90 change %, delivery-rate and <= 0.5 m points, delivery time s).
 Pre-registered judgement: exp_071 sec. 0.2 (U-1..U-4 per altitude).
+D-5 (appended section, 2026-12-08; branches pre-registered in 24_student_revision_log_r1 r3.1-0): definition of how the
+existing delta-median treats undelivered episodes, and rule - RMR on the scenarios both delivered (paired IDX + two-level).
+Then (r3.1, table A5) each rule arm at 6.1 m minus the same arm at 5.3 m (paired, no extra rng draws).
+The sections above D-5 are byte-identical to the pre-D-5 output.
 """
 import json
 import os
@@ -125,6 +129,58 @@ def comp(a, b, two=True):
         sc = np.nanmean(ind, 0)
         d["share_rule_worse"] = SB.ci(100 * np.nanmean(sc), 100 * np.nanmean(sc[IDX], 1))
     return d
+
+
+def common_delivered(a, b):
+    """D-5 scenario mask: rule arm a (K = 1) delivered AND learned arm b delivered under every policy seed."""
+    return a.d["landed"][0] & b.d["landed"].all(0)
+
+
+def two_level_valid(a, b, common, chunk=2000):
+    """two_level() restricted to the common-delivered scenarios (mask resampled with its scenario)"""
+    r2 = np.random.default_rng(RNG + 1)
+    out = []
+    da = {k: v.reshape(1, -1) for k, v in a.d.items()}
+    db = {k: v.reshape(1, -1) for k, v in b.d.items()}
+    va, vb = common.reshape(1, -1), np.tile(common, b.K).reshape(1, -1)
+    for s in range(0, B, chunk):
+        n = min(chunk, B - s)
+        ix = r2.integers(0, 600, (n, 600))
+        kb = r2.integers(0, b.K, (n, b.K))
+        ixb = (kb[:, :, None] * 600 + ix[:, None, :]).reshape(n, -1)
+        ka = r2.integers(0, a.K, (n, a.K))
+        ixa = (ka[:, :, None] * 600 + ix[:, None, :]).reshape(n, -1)
+        sa, sb = SB.stats(da, ixa, valid=va), SB.stats(db, ixb, valid=vb)
+        out.append(100 * (sa["cep50"] / sb["cep50"] - 1))
+    return np.concatenate(out)
+
+
+def d5(a, b):
+    """D-5 (16_advisor_cut_plan_r3 sec. 8.4): rule a - learned b on the scenarios both delivered.
+    Same paired index IDX as the main table; two-level as two_level()."""
+    common = common_delivered(a, b)
+    va, vb = common[None, :], np.broadcast_to(common, b.d["landed"].shape)
+    pa, pb = SB.stats(a.d, valid=va), SB.stats(b.d, valid=vb)
+    ba, bb = SB.stats(a.d, IDX, valid=va), SB.stats(b.d, IDX, valid=vb)
+    d = SB.diff(pa, ba, pb, bb)
+    out = {"r50": d["r50"], "r90": d["r90"], "r50_two_level": SB.ci(d["r50"][0], two_level_valid(a, b, common)),
+           "cep50_rule": float(pa["cep50"][0]), "cep50_learned": float(pb["cep50"][0]),
+           "n_common": int(common.sum()), "n_rule_delivered": int(a.d["landed"][0].sum()),
+           "n_learned_delivered_all_seeds": int(b.d["landed"].all(0).sum()),
+           "n_learned_delivered_episodes": int(b.d["landed"].sum()),
+           "n_rule_only": int((a.d["landed"][0] & ~b.d["landed"].all(0)).sum()),
+           "n_learned_only": int((~a.d["landed"][0] & b.d["landed"].all(0)).sum())}
+    return out
+
+
+D5_DEF = ("Δ중앙값(기존 표의 정의): 각 팔의 착지 오차 중앙값을 **그 팔이 배달한 에피소드만으로** 계산한 뒤 "
+          "(규칙 팔 중앙값 / 잔차 중앙값 − 1) × 100. 규칙 팔은 600 시나리오 가운데 배달한 것, 잔차는 정책 seed 3 × 600 = 1800 "
+          "에피소드 가운데 배달한 것이 분모이므로 두 중앙값의 시나리오 집합이 다르다. 미배달 에피소드는 중앙값·90 백분위에서 빠지고, "
+          "배달률과 ≤0.5 m 비율(분모 = 전 에피소드)에만 들어간다. 쌍 재표집은 시나리오(600)를 같은 인덱스로 뽑으며, 뽑힌 시나리오 "
+          "가운데 각 팔이 배달한 것으로 중앙값을 다시 계산한다.")
+D5_DEF_COMMON = ("D-5(가) 공통 배달 시나리오: 규칙 팔이 배달했고 잔차가 정책 seed 셋 모두에서 배달한 시나리오. 두 팔의 중앙값을 "
+                 "이 같은 시나리오 집합에서 계산한다(잔차는 그 시나리오의 3 × 에피소드). 쌍 구간은 위와 같은 IDX(10,000회)로 시나리오와 "
+                 "공통 배달 표시를 함께 재표집하고, 2단계는 two_level()과 같은 rng(20261208)로 정책 seed → 시나리오를 재표집한다.")
 
 
 def judge(rows):
@@ -242,6 +298,38 @@ def main():
         res["vs_k0"][n] = dd
         print(f"| {a.label} | {alt} | {KSEL[f'{arm}v{v}']} | {f1(dd['r50'])} | {f1(dd['r90'])} | {f1(dd['ddl'])} | "
               f"{f2(dd['dt'])} | {sg['miss_left_k0']:.3f} → {sg['miss_left_k']:.3f} | {sg['miss_along_k0']:.3f} → {sg['miss_along_k']:.3f} |")
+    # D-5 (16_advisor_cut_plan_r3 sec. 8.4; branches pre-registered in 24_student_revision_log_r1 r3.1-0)
+    print("\n## D-5 — 미배달 처리와 공통 배달 시나리오의 중앙값 변화 (규칙 팔 − 잔차)\n")
+    print(f"(나) {D5_DEF}\n\n(가) {D5_DEF_COMMON}\n")
+    print("| 팔 | 고도 | 규칙 배달 /600 | 잔차 배달(정책 seed 셋 모두) /600 | 공통 배달 /600 | 규칙만 배달 | 잔차만 배달 | "
+          "Δ중앙값 % (기존, 각 팔 배달분) | Δ중앙값 % 공통 쌍 | Δ중앙값 % 공통 2단계 | ΔCEP90 % 공통 | 중앙값 m 공통 (규칙 / 잔차) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    res["d5"] = {"definition_existing": D5_DEF, "definition_common": D5_DEF_COMMON, "rows": {}}
+    targets = [n for n in ("E20_WCv1.0@5.3", "E20_WCv1.5@5.3", "E20_WCv2.5@5.3", "WCv1.0@5.3", "BDv1.0@5.3",
+                           "E20_WCv1.0@6.1", "E20_WCv1.5@6.1", "E20_WCv2.5@6.1", "WCv1.0@6.1", "BDv1.0@6.1")]
+    for n in targets:
+        a = A53.get(n) or A61.get(n)
+        if a is None:
+            continue
+        x = d5(a, RMR)
+        x["r50_existing"] = res["diff"][f"{n}-RMR"]["r50"]
+        res["d5"]["rows"][n] = x
+        print(f"| {a.label} | {n.split('@')[1]} | {x['n_rule_delivered']} | {x['n_learned_delivered_all_seeds']} | "
+              f"{x['n_common']} | {x['n_rule_only']} | {x['n_learned_only']} | {f1(x['r50_existing'])} | {f1(x['r50'])} | "
+              f"{f1(x['r50_two_level'])} | {f1(x['r90'])} | {x['cep50_rule']:.3f} / {x['cep50_learned']:.3f} |")
+    # r3.1 (16_advisor_cut_plan_r3 C1, table A5): each rule arm at 6.1 m minus the same arm at 5.3 m (paired, same IDX)
+    print("\n## 고도 6.1 m − 5.3 m (같은 규칙 팔, 동기 표본 쌍; 부록 표 A5의 '6.1 대 5.3' 열)\n")
+    print("| 팔 | Δ중앙값 % | ΔCEP90 % | Δ배달률 %p | Δ시간 s |")
+    print("|---|---|---|---|---|")
+    res["alt61_vs_53"] = {}
+    for n61, a61 in A61.items():
+        n53 = n61.replace("@6.1", "@5.3")
+        a53 = A53.get(n53)
+        if a53 is None:
+            continue
+        dd = comp(a61, a53, two=False)
+        res["alt61_vs_53"][n61] = dd
+        print(f"| {a61.label} | {f1(dd['r50'])} | {f1(dd['r90'])} | {f1(dd['ddl'])} | {f2(dd['dt'])} |")
     json.dump(res, open(f"{HERE}/e20_stats.json", "w"), indent=1, default=float)
 
 
