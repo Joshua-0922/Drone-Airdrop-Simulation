@@ -29,7 +29,7 @@ type: index
 - **다음 (10-03 확정):** 트랙 A sim2real — [[research/sim2real_strategy]]. −1단계(법규 서면 질의, 풍속 구간별 이득 계산, 후보지 풍황) → 구매 → SysID → 재학습 → SITL → 실기. YOLO는 트랙 B(다른 담당)로 병렬
 - **하드웨어 (10-25):** F450 조립·점검 중(이륙 실측 1,658 g + 미측정 약 60 g, 추정 T/W 2.1–2.3). Pixhawk·GPS(GPS2 포트, 3D fix)·텔레메트리(TELEM1, 양방향) 정상. 모터 스텝 응답 측정 → [[experiments/exp_044_f450_motor_step_response]]
 
-- **(12-07) 외부 비교 방법 후보군:** [[research/external_baseline_candidates]] — 후보 13개(바람 인지 CCIP, PX4 bottle_drop, NMPC 투하 팔, RMA식, E2E 등), T2는 AeroThrow 판정 규칙만 반영. 비교 대상 결정 대기. 로컬 실행 환경 복원·재현 확인: [[sessions/session_2026-12-07]]
+- **(12-07) 외부 비교 방법 후보군:** [[research/external_baseline_candidates]] — 후보 13개(바람 인지 CCIP, PX4 bottle_drop, NMPC 투하 팔, RMA식, E2E 등), T2는 AeroThrow 판정 규칙만 반영. 비교 대상 결정 대기. 로컬 실행 환경 복원·재현 확인: [[sessions/session_2026-12-07]] · [[sessions/session_2026-12-08]]
 - **(12-08) M1 외부 비교 판정(새 seed):** [[experiments/exp_069_m1fresh_external_baselines_fresh_seeds]] — 같은 정책 위 추정 바람 보정 대비 잔차 −22.6% [−26.5, −18.6](정책별 이득, 2단계·정책별 모두 유의) → **P-갑**. 규칙 팔은 5.3 m에서 U-1, 고도 6.1 m에서 U-2, 돌풍만 조건에서 G-1(느린 규칙 팔이 작음).
 - **(12-08) E20 횡 조향 규칙 팔·E4p:** [[experiments/exp_071_e20_lateral_steer_rule_arm]] — 예측 착지 오차의 횡 성분으로 조향하면 바람 인지 등속 통과가 잔차보다 유의하게 작아짐(1.0 m/s −53.8%, +2.65 s; 2.5 m/s −10.7%, +0.13 s, 고도 5.3 m) → 축 U **U-3**(U-4 없음, 2.5 m/s가 경계). 고도 6.1 m 쌍(E4p)에서는 비쌍의 U-2 경계가 U-1로. 원고 2.6절·초록 A-1 문장 교체 필요(15번 8.3절)
 
