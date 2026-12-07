@@ -84,16 +84,20 @@ PTS = [("SY_T0", "slow", "0.8/0.6"), ("SY_T0fix_r0.3_v0.3", "slow", "0.3/0.3"),
 FAM = {"slow": ("s", False, "#e87ba4", "근접 저속 낙하(문턱 m, m/s)"), "cv": ("^", False, "#eb6834", "등속 통과(m/s)"),
        "mpc": ("p", False, "#7a5cc7", "모델 예측 제어 통과(m/s)"), "wc": ("^", True, "#c2410c", "바람 인지 등속 통과(m/s)"),
        "bd": ("D", True, "#8a5a00", "PX4 낙하 기능의 재현(m/s)"), "hw": ("s", True, "#b0306b", "바람 보정 근접 저속·정지 후 낙하"),
-       "wcl": ("*", True, "#7f1d1d", "바람 인지 + 횡 조향(m/s)")}
-OFF = {"SY_T0": (5, 3), "SY_T0fix_r0.3_v0.3": (5, -1), "SY_T2v1.0": (-5, 6), "SY_T2v1.5": (5, 3), "SY_T2v2.5": (5, 2),
-       "SY_NMPCv1.0": (5, -6), "SY_NMPCv2.5": (5, -4), "SY_WCv1.0": (5, 6), "SY_WCv1.5": (5, 3), "SY_WCv2.5": (5, 2),
-       "SY_BDv1.0": (5, -6), "SY_HW": (-6, 0), "SY_HWfix_r0.5_v0.1": (5, 7),
+       "wcl": ("*", True, "#111111", "바람 인지 + 횡 조향(m/s)")}   # r3.4(32번 경미 4): 암적색 → 검정(자홍 hw와 구별)
+OFF = {"SY_T0": (5, 3), "SY_T0fix_r0.3_v0.3": (5, -1), "SY_T2v1.0": (-9, 9), "SY_T2v1.5": (5, 3), "SY_T2v2.5": (5, 2),
+       "SY_NMPCv1.0": (9, -9), "SY_NMPCv2.5": (5, -4), "SY_WCv1.0": (-9, 9), "SY_WCv1.5": (5, 3), "SY_WCv2.5": (5, 2),
+       "SY_BDv1.0": (9, -9), "SY_HW": (-6, 0), "SY_HWfix_r0.5_v0.1": (5, 7),
        "E20_WCv1.0@5.3": (5, -4), "E20_WCv1.5@5.3": (5, -4), "E20_WCv2.5@5.3": (5, -5)}
 # r3.1(16번 5절 E20-7): 횡 조향 바람 인지 팔 3점(고도 5.3 m, 동기 표본; e20_stats.json arm, 같은 학습 팔 값임을 확인)
 assert abs(E20["arm"]["RMR"]["cep50"][0] - PA["SY_HAND"]["cep50"][0]) < 1e-12
 for k in ("E20_WCv1.0@5.3", "E20_WCv1.5@5.3", "E20_WCv2.5@5.3"):
     PA[k] = E20["arm"][k]
 PTS += [("E20_WCv1.0@5.3", "wcl", "1.0"), ("E20_WCv1.5@5.3", "wcl", "1.5"), ("E20_WCv2.5@5.3", "wcl", "2.5")]
+# r3.4(16번 11.6, 32번 경미 4): 겹쳐 가려지던 두 쌍(등속 1.0 대 모델 예측 제어 1.0, 바람 인지 1.0 대 PX4 재현 1.0)은
+#   그리는 위치만 배달 시간 축으로 ±0.03 s 벌리고(값과 구간은 그대로, 캡션에 밝힘), 빈 표식은 속을 비워 겹쳐도 테두리가 보이게, 네 표지는 지시선으로.
+JIT = {"SY_T2v1.0": +0.03, "SY_NMPCv1.0": -0.03, "SY_WCv1.0": +0.03, "SY_BDv1.0": -0.03}
+LEAD = set(JIT)
 fig, ax = plt.subplots(figsize=(3.4, 2.0))
 tl = 0.5 * (PA["SY_L0"]["t"][0] + PA["SY_HAND"]["t"][0])
 ax.axvline(tl, color=TXT2, lw=0.6, ls=":")
@@ -101,12 +105,14 @@ seen = set()
 for k, fam, txt in PTS:
     t, c = PA[k]["t"], PA[k]["cep50"]
     mk, fill, col, lab = FAM[fam]
-    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=mk, ms=5.5 if fam == "wcl" else 4.0, mfc=col if fill else "white", mec=col, mew=0.9,
+    j = JIT.get(k, 0.0)
+    t = [t[0] + j, t[1] + j, t[2] + j]
+    ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt=mk, ms=5.5 if fam == "wcl" else 4.0, mfc=col if fill else "none", mec=col, mew=0.9,
                 ecolor=col, elinewidth=0.6, capsize=1.0, label=None if fam in seen else lab)
     seen.add(fam)
     dx, dy = OFF[k]
     ax.annotate(txt, (t[0], c[0]), xytext=(dx, dy), textcoords="offset points", ha="left" if dx > 0 else "right", va="center",
-                fontsize=5.2, color=col)
+                fontsize=5.2, color=col, arrowprops=dict(arrowstyle="-", lw=0.35, color=col, shrinkA=0, shrinkB=2) if k in LEAD else None)
 for k, lab, col in (("SY_L0", "기반 정책", COL["L0"]), ("SY_HAND", "+ 잔차(제안)", COL["RMR"])):
     t, c = PA[k]["t"], PA[k]["cep50"]
     ax.errorbar(t[0], c[0], xerr=err(t), yerr=err(c), fmt="o", ms=4.5, color=col, mec="white", mew=0.5, ecolor=col,
