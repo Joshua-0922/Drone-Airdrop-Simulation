@@ -74,6 +74,7 @@ notes/
 ### 연구 (research/)
 - [[research/paper_revision/00_process]] — 📝 **(12-07) 논문 전면 개정(대학원생·지도교수·리뷰어 반복)** — 진행 절차와 문서 지도; 지도교수 진단 [[research/paper_revision/10_advisor_memo_r1]], 개정 계획 [[research/paper_revision/22_student_revision_plan_r1]], 연구 계획 [[research/paper_revision/20_research_plan]], 수치 감사 [[research/paper_revision/25_number_audit_r1]], 관련 연구 [[research/paper_revision/26_related_work_expansion]]
 - [[research/fresh_eval_seed_selection_bias]] — **(12-07) 방법 선택 seed와 보고 seed 분리**: 새 seed에서 RMR − L0 이득은 그대로(−38.6%), 후보 간 차이 RMR − GRU는 5 pp 축소; 같은 기계 비트 재현, 기계 간 에피소드 불일치 (Rule 51, [[experiments/exp_065_m4eval_m4_fresh_eval_seeds]])
+- [[research/time_accuracy_tradeoff_and_bias_check]] — **(12-07) 규칙 기준선은 정확도를 시간으로 산다, 잔차는 상수 편향 보정이 아니다**: 바람 인지 규칙 1.0 m/s ≈ 잔차 중앙값(비쌍, +2.4 s), 정지 낙하는 진짜 정지 시 개선·시간 증가, 상수 편향 행 = L0 (Rule 52, [[experiments/exp_066_r1exp_r1_table3_baselines_constbias]]); 결과 종합·추가 실험 목록 [[research/paper_revision/27_r1_results_and_next_experiments]]
 - [[research/external_baseline_candidates]] — 🔎 **(12-07) 외부 비교 방법 후보군** — 규칙·모델 기반 6, 비RL 학습 3, RL 4; T2와 AeroThrow 대조표, NMPC 재구현 설계, 현재 L0 보상과 E2E 보상 각색안
 - [[research/paper_outline_v6]] — 📄 **논문 개요 v6** — 바람 속 투하: 비행 RL + 착탄점 잔차 지도학습, 단일 방법(GRU-S + EMA), 절별 표·ablation·한계
 - [[research/final_tables_v6]] — 📊 **최종 표 5개 + 그림 3장** — Table 1 · DR 스윕 · 바람 조건 · 미지 사거리 · ablation
@@ -126,6 +127,7 @@ notes/
 - [[experiments/exp_048_l0_s2r6_level_release_3seed]] — **(11-17) 시작 6–8 m·수평 투하, 3 seed × 2000: model_500 DR 1.0 CEP50 0.332 m·succ@0.5 67.2%(seed 0.318–0.356), 최종 0.464 m. std 폭주로 결정론 성능 비단조 → L0 = model_500 후보, 다음 GRU-S**
 - [[experiments/exp_049_l0_s2r7_std_fix_3seed]] — ⚠️ **(11-26) std 고정 재학습: seed 1·2 최종 DR 1.0 CEP50 0.400 m·succ@0.5 61.4%(exp_048 최종 0.464 m), seed 3은 학습 실패(추락 100%), 검증 곡선 비단조 지속**
 - [[experiments/exp_065_m4eval_m4_fresh_eval_seeds]] — ✅ **(12-07) M4 새 평가 seed {6000, 7000, 8000}**: RMR − L0 CEP50 −38.6% [−43.0, −35.6], CEP90 −45.1% [−47.9, −41.0](구 seed −38.7 / −46.4%), 배달률·시간 차이 0; RMR − GRU −10.3%로 축소. 발견: [[research/fresh_eval_seed_selection_bias]] (Rule 51)
+- [[experiments/exp_066_r1exp_r1_table3_baselines_constbias]] — ✅ **(12-07) r1 추가 실험(새 seed)**: 표 III 순서 유지(RMR −38.6%, 관측 경로 −37.1%, 상수 편향 +2.2% n.s. → 편향 보정 아님), 정지 낙하 판정 수정(바람 보정 정지 낙하 0.291 m, +2.4 s). M1 잠정 (갑). 발견: [[research/time_accuracy_tradeoff_and_bias_check]] (Rule 52), 종합: [[research/paper_revision/27_r1_results_and_next_experiments]]
 - [[experiments/exp_064_sitl_rmr_finetune_drag_mismatch]] — ✅ **(11-30) 항력 불일치 SITL에서 미세조정**: Isaac RMR −20.8%(유의하지 않음, x +0.28 m 치우침) → L0 비행 100회 미세조정 −50.0% [−62.1, −20.4], 50회 평균 기준 유의, 20회 유의하지 않음
 - [[daily/daily_2026-11-30]] — **(11-30) exp_063 재실행**: 항력을 맞춘 SITL 무작위 50개에서 Isaac RMR −38.6% [−52.2, −13.1](재적합 없음), 미세조정 100회 동급·20회 악화
 - [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] — ✅ **(11-30) L0 변형 8개**: 지연 없이 학습 0.897 m, 모터 모델 없이 학습 배달 80%(P 제어기 68%); 학습 DR 0 / 0.5 / 1.5는 L0 단독을 개선하지 않음; RMR은 전 변형에서 −31 ~ −51%

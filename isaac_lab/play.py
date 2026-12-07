@@ -164,6 +164,15 @@ parser.add_argument("--wind_residual_true", action="store_true",
 parser.add_argument("--wind_gain", type=float, default=1.0, metavar="G",
                     help="Scale the --wind_residual / --wind_residual_true correction before "
                          "saturation (the counterpart of --sl_gain).")
+parser.add_argument("--const_residual", type=float, nargs=2, default=None, metavar=("ALONG", "LEFT"),
+                    help="Constant-bias arm (M3): inject a FIXED impact-point correction in metres on the "
+                         "same channel, scale and saturation as --sl_residual (so --residual_path applies). "
+                         "Frame per --const_residual_frame. Meant to be set to L0's own mean landing miss on "
+                         "a validation seed: it answers whether the learned residual is just a bias offset.")
+parser.add_argument("--const_residual_frame", default="track", choices=["track", "world"],
+                    help="track (default): (along, left) of the CURRENT horizontal velocity, rotated to world "
+                         "every policy step (below 0.5 m/s the held approach heading _yaw_ref is used). "
+                         "world: the two numbers are world x, y.")
 parser.add_argument("--residual_path", default="both", choices=["both", "gate", "obs"],
                     help="Ablation A8: apply the injected correction to the release gate and the "
                          "L0 aim-error observation (both, default), the gate only, or the observation only.")
@@ -598,6 +607,20 @@ def _sl_save(dump, path, u):
           f"(obs dim {n_obs}) to {path}", flush=True)
 
 
+def _track_to_world(d_track, vel_xy, yaw, min_speed=0.5):
+    """(along, left) in the frame of the horizontal velocity -> world (x, y), per env.
+
+    Below ``min_speed`` the velocity heading is undefined/noisy, so the held
+    approach heading ``yaw`` is used instead. Pure torch (tests/test_const_residual.py
+    pulls this function out of play.py by source extraction).
+    """
+    sp = torch.linalg.norm(vel_xy, dim=-1)
+    psi = torch.where(sp >= min_speed, torch.atan2(vel_xy[:, 1], vel_xy[:, 0]), yaw)
+    c, s = torch.cos(psi), torch.sin(psi)
+    dx, dy = d_track[..., 0], d_track[..., 1]
+    return torch.stack([c * dx - s * dy, s * dx + c * dy], dim=-1)
+
+
 def run_policy_paired(env, policy_path, episodes):
     """Learned arm (T4/T5) through the SHARED harness — same collector, same
     metric definitions, same JSON schema as the rule-based baselines, so Table 1
@@ -616,9 +639,10 @@ def run_policy_paired(env, policy_path, episodes):
     # output is a wind estimate (m/s) rather than a correction (m).
     wr = _SLResidual(args_cli.wind_residual, env.unwrapped) if args_cli.wind_residual else None
     if (wr is not None) + bool(args_cli.wind_residual_true) + (sl is not None) + bool(
-            args_cli.oracle_residual or args_cli.oracle_residual_wind_only) > 1:
+            args_cli.oracle_residual or args_cli.oracle_residual_wind_only) + (
+            args_cli.const_residual is not None) > 1:
         raise SystemExit("[play] --wind_residual / --wind_residual_true / --sl_residual / "
-                         "--oracle_residual* write the same channel; pick one")
+                         "--oracle_residual* / --const_residual write the same channel; pick one")
 
     def act(obs, u):
         a = policy(obs)
@@ -636,6 +660,13 @@ def run_policy_paired(env, policy_path, episodes):
                                          _SL_BIG, wind_only=True, wind_xy=w) * _SL_BIG
             a = a.clone()
             a[:, 5:7] = torch.clamp(args_cli.wind_gain * d / float(u.cfg.residual.scale), -1.0, 1.0)
+        if args_cli.const_residual is not None:
+            vel = u._robot.data.root_lin_vel_w
+            d = torch.tensor(args_cli.const_residual, device=vel.device, dtype=vel.dtype).expand(u.num_envs, 2)
+            if args_cli.const_residual_frame == "track":
+                d = _track_to_world(d, vel[:, :2], u._yaw_ref)
+            a = a.clone()
+            a[:, 5:7] = torch.clamp(d / float(u.cfg.residual.scale), -1.0, 1.0)
         if args_cli.oracle_residual or args_cli.oracle_residual_wind_only:
             pos = u._robot.data.root_pos_w - u.scene.env_origins
             vel = u._robot.data.root_lin_vel_w
@@ -672,7 +703,11 @@ def run_policy_paired(env, policy_path, episodes):
             "policy": policy_path,
             **({"wind_residual": args_cli.wind_residual or "TRUE_WIND",
                 "wind_gain": args_cli.wind_gain}
-               if args_cli.wind_residual or args_cli.wind_residual_true else {})},
+               if args_cli.wind_residual or args_cli.wind_residual_true else {}),
+            **({"const_residual": list(args_cli.const_residual),
+                "const_residual_frame": args_cli.const_residual_frame,
+                "residual_path": args_cli.residual_path}
+               if args_cli.const_residual is not None else {})},
         out_json=args_cli.out_json,
     )
 
@@ -896,7 +931,8 @@ def main():
         env_cfg.residual.enabled = False
     if hasattr(env_cfg, "residual") and (
             args_cli.oracle_residual or args_cli.oracle_residual_wind_only
-            or args_cli.sl_residual or args_cli.wind_residual or args_cli.wind_residual_true):
+            or args_cli.sl_residual or args_cli.wind_residual or args_cli.wind_residual_true
+            or args_cli.const_residual is not None):
         # L0 was trained with the channel off; turn it on so the injected
         # correction actually reaches _ccip, and give it the oracle's wider
         # authority (the learned range is deliberately tighter). Nothing else
