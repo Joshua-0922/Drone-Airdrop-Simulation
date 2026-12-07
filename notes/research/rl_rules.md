@@ -1168,6 +1168,13 @@ RL만 떠안는다. ③ 학습 잔차 권한 1.0 m vs SL 평가 2.0 m로 클램�
 - 근거: [[experiments/exp_050_grus_s2r_dryrun_l0_self_compensation]] · [[experiments/exp_051_grus_s2r_gain05_3seed_quick]] · [[experiments/exp_052_grus_s2r_miss_label_3seed]] (DR 1.0 CEP50 −27%, 15개 seed×조건 전부 개선).
 - L0를 바꾸면(재학습·체크포인트 변경) 덤프와 적합을 그 L0로 다시 한다(Rule 47과 같은 결합).
 
+## Rule 51 — 방법을 고른 평가 seed와 최종 보고 seed를 분리한다
+
+- 검증 seed(체크포인트 선택), 선택 seed(방법 구성 비교, 지금까지 3000·4000·5000), 보고 seed(최종 표, 선택이 끝난 뒤 한 번만, 6000·7000·8000)를 나눈다. 보고 seed를 보고 방법을 바꾸면 그 seed는 선택 seed가 된다.
+- 근거: 새 seed에서 RMR − L0는 −38.6% [−43.0, −35.6]로 구 seed(−38.7%)와 같았지만, 후보끼리의 차이 RMR − GRU는 −15%에서 −10.3%로 줄었다(차이 +5 pp, 구간이 0을 겨우 포함). 이득이 클수록 선택 편향이 작고, 후보 간 비교일수록 크다.
+- 표 하나의 행은 같은 기계·같은 seed 집합에서 낸다. 학습 팔은 기계가 바뀌면 에피소드 단위로 달라진다(같은 기계에서는 비트 단위로 같다).
+- 근거 노트: [[experiments/exp_065_m4eval_m4_fresh_eval_seeds]] · [[research/fresh_eval_seed_selection_bias]]
+
 ---
 
 ## Known Failure Modes

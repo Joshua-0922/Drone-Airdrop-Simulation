@@ -72,6 +72,7 @@ notes/
 ## 노트 인덱스
 
 ### 연구 (research/)
+- [[research/fresh_eval_seed_selection_bias]] — **(12-07) 방법 선택 seed와 보고 seed 분리**: 새 seed에서 RMR − L0 이득은 그대로(−38.6%), 후보 간 차이 RMR − GRU는 5 pp 축소; 같은 기계 비트 재현, 기계 간 에피소드 불일치 (Rule 51, [[experiments/exp_065_m4eval_m4_fresh_eval_seeds]])
 - [[research/external_baseline_candidates]] — 🔎 **(12-07) 외부 비교 방법 후보군** — 규칙·모델 기반 6, 비RL 학습 3, RL 4; T2와 AeroThrow 대조표, NMPC 재구현 설계, 현재 L0 보상과 E2E 보상 각색안
 - [[research/paper_outline_v6]] — 📄 **논문 개요 v6** — 바람 속 투하: 비행 RL + 착탄점 잔차 지도학습, 단일 방법(GRU-S + EMA), 절별 표·ablation·한계
 - [[research/final_tables_v6]] — 📊 **최종 표 5개 + 그림 3장** — Table 1 · DR 스윕 · 바람 조건 · 미지 사거리 · ablation
@@ -123,6 +124,7 @@ notes/
 - [[sessions/migration_to_local_2026-12-03]] — **(12-03) 서버 → 로컬 PC 이전 안내**: 백업 압축의 구성, 로컬 환경 재구성 순서, Claude Code 메모리 복원
 - [[experiments/exp_048_l0_s2r6_level_release_3seed]] — **(11-17) 시작 6–8 m·수평 투하, 3 seed × 2000: model_500 DR 1.0 CEP50 0.332 m·succ@0.5 67.2%(seed 0.318–0.356), 최종 0.464 m. std 폭주로 결정론 성능 비단조 → L0 = model_500 후보, 다음 GRU-S**
 - [[experiments/exp_049_l0_s2r7_std_fix_3seed]] — ⚠️ **(11-26) std 고정 재학습: seed 1·2 최종 DR 1.0 CEP50 0.400 m·succ@0.5 61.4%(exp_048 최종 0.464 m), seed 3은 학습 실패(추락 100%), 검증 곡선 비단조 지속**
+- [[experiments/exp_065_m4eval_m4_fresh_eval_seeds]] — ✅ **(12-07) M4 새 평가 seed {6000, 7000, 8000}**: RMR − L0 CEP50 −38.6% [−43.0, −35.6], CEP90 −45.1% [−47.9, −41.0](구 seed −38.7 / −46.4%), 배달률·시간 차이 0; RMR − GRU −10.3%로 축소. 발견: [[research/fresh_eval_seed_selection_bias]] (Rule 51)
 - [[experiments/exp_064_sitl_rmr_finetune_drag_mismatch]] — ✅ **(11-30) 항력 불일치 SITL에서 미세조정**: Isaac RMR −20.8%(유의하지 않음, x +0.28 m 치우침) → L0 비행 100회 미세조정 −50.0% [−62.1, −20.4], 50회 평균 기준 유의, 20회 유의하지 않음
 - [[daily/daily_2026-11-30]] — **(11-30) exp_063 재실행**: 항력을 맞춘 SITL 무작위 50개에서 Isaac RMR −38.6% [−52.2, −13.1](재적합 없음), 미세조정 100회 동급·20회 악화
 - [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] — ✅ **(11-30) L0 변형 8개**: 지연 없이 학습 0.897 m, 모터 모델 없이 학습 배달 80%(P 제어기 68%); 학습 DR 0 / 0.5 / 1.5는 L0 단독을 개선하지 않음; RMR은 전 변형에서 −31 ~ −51%
