@@ -2,9 +2,14 @@
 %% IROS (IEEE RAS) 공식 학회 양식: ieeeconf.cls
 %%   출처: http://ras.papercept.net/conferences/support/tex.php (ieeeconf.zip)
 %% 컴파일: Overleaf 기본값(pdfLaTeX) 그대로. 한글은 kotex 패키지가 처리한다.
-%% 구조 : sections/ 아래 절별 파일. 세 명이 동시에 고칠 때 충돌을 줄이기 위해 나눴다.
-%% 수치 : 모든 수치의 출처는 각 절 파일 머리의 주석에 적었다(노트 이름, 결과 JSON 경로).
+%% 구조 : sections/ 아래 절별 파일. 파일 번호 = 절 번호(00 초록, 01 서론, 02 관련 연구, 03 문제와 시스템,
+%%        04 방법, 05 실험, 06 한계와 결론). 본문에서 뺀 표는 appendix_supplement.tex(본문에 포함하지 않음).
+%% 수치 : 모든 수치의 출처는 각 절 파일 머리와 해당 줄의 주석에 적었다(노트 이름, 결과 JSON 경로).
 %%        출처 없는 수치를 추가하지 말 것.
+%% 대기 : 결과를 기다리는 자리는 PDF에 보이지 않는 주석으로만 둔다. 형식 `% [M1] ...`, `% [M4] ...`.
+%%        목록: grep -n "% \[[MS][0-9]" main.tex sections/*.tex  (notes/research/paper_revision/11_advisor_review_plan_r1.md 5.1절)
+%% 개정 : r1 (2026-12-07), notes/research/paper_revision/22_student_revision_plan_r1.md, 11_advisor_review_plan_r1.md,
+%%        진행 기록 24_student_revision_log_r1.md
 %% ============================================================================
 \documentclass[letterpaper, 10 pt, conference]{ieeeconf}
 \IEEEoverridecommandlockouts
@@ -15,19 +20,23 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{multirow}
 \usepackage{cite}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
 
 \newcommand{\Lz}{기반 정책}   % 잔차 없이 쓰는 강화학습 비행 정책. 받침이 있으므로 조사는 은/이/을/과/으로
-\newcommand{\RMR}{RMR}
-\newcommand{\cepa}{CEP50}
-\newcommand{\cepb}{CEP90}
+\newcommand{\RMR}{RMR}       % 약어는 정의 문장과 표에만 쓴다(22번 8.2절)
+\newcommand{\cepa}{중앙값}    % 착지 오차 중앙값 (표 머리행)
+\newcommand{\cepb}{90 백분위} % 착지 오차 90 백분위 (표 머리행)
 \newcommand{\sig}{$^{*}$}   % 차이의 95% 구간이 0을 포함하지 않음
 
+% 제목: 22_student_revision_plan_r1.md 1.1절 확정안 (11번 3.1절 승인)
+% 영어(번역용): Learning Landing-Point Residuals from a Frozen Flight Policy's Own Landing Errors
+%               for Fly-By Quadrotor Payload Delivery in Wind
 \title{\LARGE \bf
-바람 속 쿼드로터 이동 투하: 물리 기반 착탄 예측기와\\ 착탄점 잔차 지도학습의 결합
+바람 속 쿼드로터의 이동 중 페이로드 낙하:\\ 동결한 비행 정책이 남긴 착지 오차로 학습하는 착지점 잔차
 }
 
 % TODO(저자): 이름·소속·전자우편을 채울 것. 아래는 자리표시이다.
@@ -43,10 +52,10 @@
 \input{sections/00_abstract}
 \input{sections/01_introduction}
 \input{sections/02_related_work}
-\input{sections/03_method}
-\input{sections/04_experiments}
-\input{sections/06_discussion}
-\input{sections/05_conclusion}
+\input{sections/03_problem_system}
+\input{sections/04_method}
+\input{sections/05_experiments}
+\input{sections/06_conclusion}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
