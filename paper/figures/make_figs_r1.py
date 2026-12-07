@@ -2,7 +2,8 @@
 
 실행 (CPU, 수 초):
   ~/yoonho_ws/env_isaaclab/bin/python paper/figures/make_figs_r1.py
-입력: paper/data/stat10/stats.json (isaac_lab/_stat10_boot.py 출력, 평가 seed 3000·4000·5000, 서버 값)
+입력: paper/data/r2exp/r2_stats.json (exp_068, 평가 seed 6000·7000·8000, 로컬 값; 그림 5 세 칸, r2.3)
+      (r2.2까지 그림 5에 쓰던 paper/data/stat10/stats.json(평가 seed 3000-5000, 서버)은 r2.3부터 읽지 않는다)
       paper/data/m4_fresh/m4_stats.json (exp_065, 평가 seed 6000·7000·8000, 로컬 값; 그림 4의 학습 팔 두 점)
 출력: paper/figures/r1_fig_time.png, paper/figures/r1_fig_when.png
 
@@ -18,6 +19,11 @@ r1.1(12번 V-B-3, 25번 X4): 그림 4는 표 II와 같은 값을 그린다. 기�
 r2.11([M4-rest][M2] 채움): 그림 4 전체를 새 평가 seed 6000-8000(로컬)에서 다시 그린다. 기준선 다섯 점 =
   paper/data/r1_ext/r1_ext_stats.json A.base_new.arm(exp_066; 근접 저속 낙하 두 문턱 T0, T0fix_r0.3_v0.3과 등속 통과 셋),
   학습 팔 두 점 = m4_fresh new_local. 서버 값과 섞지 않는다(11번 3.7절). 그림 5는 그대로(stat10, 구 seed 서버).
+r2.3(exp_068, 30번 M7-② 재심 조건): 그림 5(PDF 번호 그림 6) 세 칸을 모두 확인용 평가 seed 6000-8000(로컬)으로 다시 그린다.
+  입력 paper/data/r2exp/r2_stats.json(r2_agg.py, 시나리오 군집 부트스트랩 10,000회, rng 20261207):
+  (a) fig6_bins["dr1.0"], (b) fig6[dr1.0 + WIND], (c) fig6[DR](L0, RMR) + fig6_baselines[DR](T0, T2v1.0; 낙하 고도 5.3 m, 비쌍).
+  s=1의 학습 팔 점은 표 V와 같은 값(m4_fresh JSON 재사용). stat10(구 seed 서버)은 이 그림에 더 이상 쓰지 않는다.
+  30번 6절 8: (b)의 "zero-mean gusts only" 표지를 점선 오른쪽 안쪽으로 옮겨 겹침·잘림을 없애고, (c) 범례에 근접 저속 낙하의 문턱을 적는다.
 """
 import json, os
 import numpy as np
@@ -26,9 +32,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-S = json.load(open(os.path.join(HERE, '..', 'data', 'stat10', 'stats.json')))
 M4 = json.load(open(os.path.join(HERE, '..', 'data', 'm4_fresh', 'm4_stats.json')))
 R1 = json.load(open(os.path.join(HERE, '..', 'data', 'r1_ext', 'r1_ext_stats.json')))
+R2 = json.load(open(os.path.join(HERE, '..', 'data', 'r2exp', 'r2_stats.json')))   # 그림 5(PDF 그림 6), r2.3
+assert R2["meta"]["eval_seeds"] == [6000, 7000, 8000]
 assert M4["new_local"]["eval_seeds"] == [6000, 7000, 8000]
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
 WIND = ["steady", "realA", "realB", "tau10", "tau3", "tau1", "tau0.3"]
@@ -77,34 +84,37 @@ ax.set_xlabel("Delivery time [s]"); ax.set_ylabel(YL)
 ax.set_xlim(3.4, 11.6); ax.set_ylim(0, 0.85); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
 fig.savefig(os.path.join(HERE, "r1_fig_time.png")); plt.close(fig)
 
-# ---- 그림 5: (a) 풍속 구간 (b) 바람의 시간 구조 (c) 외란 세기 ----
+# ---- 그림 5(PDF 그림 6): (a) 풍속 구간 (b) 바람의 시간 구조 (c) 외란 세기 — 확인용 seed 6000-8000(r2.3) ----
+F6, F6B, F6BL = R2["fig6"], R2["fig6_bins"]["dr1.0"], R2["fig6_baselines"]
+assert abs(F6["dr1.0"]["RMR"]["cep50"][0] - M4["new_local"]["arm"]["RMR"]["cep50"][0]) < 1e-9   # s=1 점 = 표 V
 fig, axs = plt.subplots(1, 3, figsize=(7.1, 1.85), gridspec_kw=dict(width_ratios=[0.75, 1.6, 1.25], wspace=0.28))
 ax = axs[0]
-bars(ax, ["<2", "2-4", ">=4"], lambda b: S["bins"]["dr1.0"][b], ["< 2", "2–4", "≥ 4"])
-ax.set_xlabel("Wind speed [m/s]"); ax.set_ylabel(YL); ax.set_ylim(0, 0.8); ax.tick_params(axis="x", length=0)
+bars(ax, ["<2", "2-4", ">=4"], lambda b: F6B[b], ["< 2", "2–4", "≥ 4"])
+ax.set_xlabel("Wind speed [m/s]"); ax.set_ylabel(YL); ax.set_ylim(0, 0.85); ax.tick_params(axis="x", length=0)
 ax.set_title("(a) wind-speed bins, s = 1", fontsize=7, loc="left")
 
 ax = axs[1]
-bars(ax, ["dr1.0"] + WIND, lambda c: S["arm"][c], ["default", "mean\nonly", "mild\ngusts", "strong\ngusts", "10 s", "3 s", "1 s", "0.3 s"])
+bars(ax, ["dr1.0"] + WIND, lambda c: F6[c], ["default", "mean\nonly", "mild\ngusts", "strong\ngusts", "10 s", "3 s", "1 s", "0.3 s"])
 ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.88), handlelength=1.0)
 ax.axvline(3.5, color=TXT2, lw=0.6, ls="--")
-ax.text(5.6, 0.70, "zero-mean gusts only, τ =", ha="center", fontsize=5.6, color=TXT2)
-ax.text(1.5, 0.76, "mean wind (+ gusts)", ha="center", fontsize=5.6, color=TXT2)
-ax.set_ylim(0, 0.8); ax.tick_params(axis="x", labelsize=5.2, length=0)
+ax.text(5.55, 0.835, "zero-mean gusts only,\ncorrelation time τ =", ha="center", va="top", fontsize=5.4, linespacing=1.1, color=TXT2)
+ax.text(1.5, 0.835, "mean wind (+ gusts)", ha="center", va="top", fontsize=5.6, color=TXT2)
+ax.set_ylim(0, 0.85); ax.tick_params(axis="x", labelsize=5.2, length=0)
 ax.set_title("(b) temporal structure of wind, s = 1", fontsize=7, loc="left")
 
 ax = axs[2]
 x = np.array([float(d[2:]) for d in DR])
 for k, arm in enumerate(("T0", "T2v1.0", "L0", "RMR")):
-    v = np.array([S["arm"][d][arm]["cep50"] for d in DR])
-    lab = {"T0": "Near-target slow drop", "T2v1.0": "Fly-by 1.0 m/s", "L0": "Base policy", "RMR": "+ residual (ours)"}[arm]
+    src = F6BL if arm in ("T0", "T2v1.0") else F6
+    v = np.array([src[d][arm]["cep50"] for d in DR])
+    lab = {"T0": "Near-target slow drop\n(0.8 m, 0.6 m/s)", "T2v1.0": "Fly-by 1.0 m/s", "L0": "Base policy", "RMR": "+ residual (ours)"}[arm]
     ax.errorbar(x + (k - 1.5) * 0.015, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=MK[arm], ls="-",
                 color=COL[arm], lw=1.0, ms=3.0, mec="white", mew=0.4, elinewidth=0.6, capsize=1.0, label=lab)
 ax.axvspan(1.25, 2.65, color="#f3f2ee", zorder=0)
 ax.text(2.6, 0.03, "outside training range", ha="right", fontsize=5.8, color=TXT2)
-ax.set_xlabel("Disturbance level $s$ (training: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.25)
+ax.set_xlabel("Disturbance level $s$ (training: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.35)
 ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
-ax.legend(loc="upper left", fontsize=5.8, handlelength=1.5)
+ax.legend(loc="upper left", fontsize=5.4, handlelength=1.5, labelspacing=0.3)
 ax.set_title("(c) disturbance level", fontsize=7, loc="left")
 fig.savefig(os.path.join(HERE, "r1_fig_when.png")); plt.close(fig)
 print("written r1_fig_time.png, r1_fig_when.png")
