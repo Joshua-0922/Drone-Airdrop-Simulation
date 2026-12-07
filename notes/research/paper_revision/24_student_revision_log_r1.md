@@ -101,3 +101,26 @@ type: research
 | 3분의 1 이상, 약 2000, 약 27, 초기에 | 0 | 감사 정정 확인 |
 | 접근 경로 | 1 | 서론의 정밀 공중 낙하 문헌 서술(12번 4.3절에서 허용) |
 | 해야 한다(학습해야 한다, 학습해야 하며) | 3 | 재학습 비용 진술(초록, V-E, VI (a)); 12번 4.3절에서 허용 |
+
+## r1.2 — 관련 연구 확장(26번) 반영
+
+> 반영 문서: [[research/paper_revision/26_related_work_expansion]](문헌 표·BibTeX·세 문단 초안·서론 빈틈 문장), [[research/paper_revision/12_advisor_review_draft_r1]] II-1–II-4, I-2·I-3·I-4·I-7. 결과 대기 자리([M1], [M2], [M3], [M4-rest])는 주석 그대로 두었고, [M1] 기준선 팔의 출처 문헌은 refs.bib에 넣고 관련 연구에서 문헌으로만 서술했다(결과 없는 실험은 본문에 쓰지 않음). GPU·커밋 없음.
+
+| 순서 | 대상 | 한 줄 기록 |
+|---|---|---|
+| 2.1 | `refs.bib` | 26번 4절의 신규 12편 BibTeX 추가(yu2024dobwind, mathisen2020ballistic, meier2022wind, liuswanto2021airdrop, allison2020wind, tal2021indi, molchanov2019sim2multi, shi2019neurallander, torrente2021datadriven, ma2025throwing, schoellig2012ilc, turcato2025mcpilot). `zhai2026throw`는 howpublished를 arXiv:2606.27603v2로, note에 "accepted for publication in IEEE Robotics and Automation Letters"(IEEE 관례, DOI 미발급)를 적고 주석을 26번 D4대로 갱신. `li2026aerothrow`(학습 요소 없음, v1 확인)와 `zeng2020tossingbot`(학습 목표 = 착지점 역산 속도) 주석 추가. 주석 안의 `@` 문자가 BibTeX 항목으로 읽혀 오류가 나서 지움. 빌드 8쪽, 경고 변화 없음(새 항목은 아직 인용 전) |
+| 2.2 | II `02_related_work.tex` | 26번 5절 초안으로 다시 씀. 머리말 셋(정밀 공중 낙하·바람 추정·던지기 / 학습 기반 비행 제어와 외란 적응 / 잔차 학습과 결과 기반 보정), 각 묶음 끝에 차이 문장. 정정: AeroThrow를 "비선형 모델 예측 제어, 외란 보상, 낙하 시점의 온라인 재평가"로(학습 표현 없음, D1), TossingBot을 "실제 착지점을 탄도식으로 역산한 속도를 학습 목표로"(D2), 부재 진술은 본문 확인한 던지기 여섯 편으로 한정하고 정밀 낙하는 바람 1–8 m/s를 다룬다고 명시(D3), "기체의 추종 오차" → "로봇 자신의 운동 오차"(D7), 셋째 묶음 끝의 제거 실험 기여 문장 삭제(II-3). 초안과 다르게 한 곳: "정답" → "학습 목표"(원고 용어), "모션캡처 상태 추정" 구절 삭제(세 편 모두의 확인 기록 없음), AeroThrow 민감도 문장은 확인 "일치"(E2)라 유지. 인용 30편(관련 연구 절 24편). 빌드 8쪽(8쪽째 오른쪽 단 일부까지 참고문헌), Overfull 0, Underfull vbox 2(1·5쪽 출력 중; 서론 수정 뒤 재확인) |
+| 2.3 | I `01_introduction.tex` | 셋째 문단을 12번 I-2대로 "직관적인 방법은, 정밀 공중 낙하에서처럼 … 옮기는 것이다\cite{mathisen2017approach,mathisen2020ballistic}"로 시작해 넷째 문단과 잇고, 26번 6절 빈틈 문장 1·2를 조건으로 씀(정밀 낙하는 고정익 비행 시험의 바람 1–8 m/s까지 다루나 대기속도 센서·정지 비행 중 바람 추정에 기댐; 멀티로터 던지기는 바람 조건을 평가한 것을 조사 범위에서 찾지 못함). AeroThrow를 "학습 기반 던지기"에서 "비선형 모델 예측 제어와 외란 보상"으로 정정(D1). 적응 제어는 한 구절로 줄임(I-3). 넷째 문단에 빈틈 문장 3(잔차 위치) 추가, "잔차의 입력은 … 뿐이다" 삭제(I-4). 그림 1을 셋째 문단 뒤로 옮겨 첫 쪽 오른쪽 단 위로 보내고(I-7) (c) 파란 화살표에 "보정" 표지. 빌드 8쪽, Overfull 0, Underfull vbox 0(앞 빌드의 1·5쪽 2건 사라짐) |
+| 2.4 | IV `04_method.tex` | 12번 I-4: 주입 경로 소절의 "보정을 속도 명령이 아니라 예측 착지점에 넣으면 … 바로 얻는다"(서론과 같은 문장)를 "넣는 이유는 I절에서 밝혔다. 식 (1)의 예측기와 낙하 판정은 바꾸지 않고, 예측기의 출력인 예측 착지점만 옮긴다"로 줄임. 첫 판(“그 출력만 옮긴다”)에서 5쪽 Underfull vbox 1건이 생겨 문장을 위처럼 고친 뒤 0 |
+| 2.5 | `main.tex`, `main.pdf` | 머리 주석에 r1.2 한 줄. 최종 빌드를 `paper/main.pdf`로 복사 |
+
+### r1.2 처리 요약
+
+- **인용 편수.** 30편(`build/main.bbl`의 `\bibitem` 30개) = 26번 추천 29편 + `efron1993bootstrap`(V-A). 관련 연구 절에서 24편, 서론에서 10편. refs.bib 항목은 33개이며 인용하지 않은 3개(`chen2025simpleflight`, `kaufmann2023swift`, `milspec8785c`)는 PDF에 나오지 않는다. [M1] 기준선 팔의 출처 5편(allison2020wind, mathisen2020ballistic, meier2022wind, yu2024dobwind, liuswanto2021airdrop)은 관련 연구 첫 묶음에서 문헌으로만 인용했고, 기준선 실험은 서술하지 않았다(`02_related_work.tex:9`에 `% [M1]` 연결 주석).
+- **정정한 서술(26번 D1–D3, D7).** `grep -n "학습 기반 던지기\|실제 결과로\|바람 없는 조건\|li2026aerothrow\|zeng2020tossingbot"`(main.tex, sections/*.tex, appendix_supplement.tex)로 찾은 위치: (a) AeroThrow — `01_introduction.tex` 셋째 문단(이전 :56 "학습 기반 던지기 연구는 …\cite{zhai2026throw,li2026aerothrow}") → 현재 :25 "비선형 모델 예측 제어와 외란 보상\cite{li2026aerothrow}, 강화학습 정책\cite{zhai2026throw}"; `02_related_work.tex` 이전 :11 → 현재 :19. (b) TossingBot — `02_related_work.tex` 이전 :23 "잔차를 실제 결과로 학습한다" → 현재 :35 "실제 착지점을 탄도식으로 역산한 속도를 학습 목표로". (c) "선행 투척 연구는 바람 없는 조건에서만 평가" 문장은 r1에서 이미 지워져 원고에 없음을 grep으로 확인(0건). 새 부재 진술은 `02_related_work.tex:21`(던지기 여섯 편, 본문 확인)과 서론 :24–25("조사한 범위에서 찾지 못했다")로 한정했고, 정밀 낙하는 바람 1–8 m/s를 다룬다고 서론 :24와 관련 연구 :17에 적음. `appendix_supplement.tex:354`(PDF 미포함)의 AeroThrow 서술은 "모델 기반 낙하"라 정정 불필요.
+- **쪽수.** 8쪽(참고문헌 포함). 8쪽째는 왼쪽 단 전체와 오른쪽 단 약 1/3이 참고문헌. 본문 문장을 줄일 필요는 없었다. 표·그림·글꼴·여백 변경 없음.
+- **빌드 경고.** 글꼴 대체 3건(r1.1과 같음)뿐. Overfull 0, Underfull 0, 미정의 인용·참조 0, BibTeX 경고 0.
+- **금지 표현 grep(`pdftotext main.pdf`, 줄바꿈 제거).** 예정·TBD·??·TODO·처음·최초·유일·분리·강건·검증·L0·RMR·CEP·exp_·정답·투척 모두 0건. "조사한 범위에서" 3건(26번 6절 빈틈 문장 세 개). "접근 경로"는 서론 문장 교체로 0건이 됨.
+- **반영한 12번 권고.** II-1(바람 추정 문헌, 문헌 쪽만; V-A 인용은 [M1] 결과와 함께), II-3, II-4, I-2, I-3, I-4(서론 입력 문장 삭제, IV-C 중복 문장 축약), I-7(그림 1 오른쪽 단 위, "보정" 표지).
+- **반영하지 못한 권고.** II-2(등속 통과 낙하 판정이 `li2026aerothrow`에서 옮긴 것이라는 V-A 문장): 26번은 AeroThrow가 예측 상태로 낙하 시점을 재평가한다는 것까지 확인했으나, 우리 기준선의 판정 규칙(예측 구간의 착지 오차 최솟값이 현재이면 낙하)과 같은지는 확인하지 않아 쓰지 않음. 01_style_guide 5.6-4(재현하지 못한 선행 방법을 비교하지 않는 이유 한 문장)는 [M1] 결과(NMPC 팔)에 달려 있어 보류.
+
