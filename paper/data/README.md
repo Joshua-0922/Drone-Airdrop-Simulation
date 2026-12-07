@@ -33,3 +33,13 @@ PAPER_DATA=paper/data python isaac_lab/_fig_final_v7.py --out paper/figures
 `PAPER_DATA=paper/data python isaac_lab/_stat10_boot.py`를 실행한다. 난수 시드가 고정이라 `stats.json`이 그대로 재현된다.
 
 2026-12-02 확인: 이 폴더만으로 `stats.json`이 동일하게, 그림 5장이 `paper/figures/`와 바이트 단위로 동일하게 재생성된다(컨테이너의 matplotlib 기준. 버전이 다르면 픽셀은 조금 달라질 수 있다).
+
+### r2(2026-12-07) 추가 폴더 — 모두 CPU, `~/yoonho_ws/env_isaaclab/bin/python <스크립트>`
+
+| 폴더 | 내용 | 원고 위치 |
+|---|---|---|
+| `train_curves/` | `extract_train_curves.py`: 기반 정책 학습 로그(복원본 `l0_s2r7`, `l0_s2r7b`)의 반복별 보상·경과 시간과 모델 선택용 seed 1000 평가 JSON(`val/`, 28개) → `train_curves.json` | 그림 4, 재현성 절 |
+| `fail/` | `fail_paired.py`: `m4_fresh/eval`의 종료 원인 집계와 쌍 차이 → `fail_paired.json`, `paired_rows.npz` | 표 IX, 그림 7 |
+| `xfer/` | `eval/`(gru10 평가 30개: 공동·대상 제외·미세조정 100회) + `xfer_ci.py`(`_stat10_boot`와 같은 쌍 군집 부트스트랩) → `xfer_ci.json` | 표 VII 아래 묶음 |
+
+복사한 JSON의 `meta`에 남아 있던 이전 과제 이름은 바꿔 두었다. 그림은 `paper/figures/make_figs_r2.py`가 이 폴더에서 만든다.

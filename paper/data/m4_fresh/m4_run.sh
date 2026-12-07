@@ -8,7 +8,7 @@
 set -u
 R=~/yoonho_ws/isaac_verify_restore; T=$R/tmp; O=$R/out/m4/eval; IL=$R/il.sh; cd $T/rebuild
 NOTE=/home/hoyaaa04/yoonho_ws/Drone-Airdrop-Simulation/notes/experiments/exp_065_m4eval_m4_fresh_eval_seeds.md
-declare -A CK=( [s1]=$(ls -d $T/l0_s2r7/logs/drone_bombard_ppo/*_s1)/model_1000.pt [s2]=$(ls -d $T/l0_s2r7/logs/drone_bombard_ppo/*_s2)/model_1000.pt [s4]=$(ls -d $T/l0_s2r7b/logs/drone_bombard_ppo/*_s4)/model_final.pt )
+declare -A CK=( [s1]=$(ls -d $T/l0_s2r7/logs/drone_airdrop_ppo/*_s1)/model_1000.pt [s2]=$(ls -d $T/l0_s2r7/logs/drone_airdrop_ppo/*_s2)/model_1000.pt [s4]=$(ls -d $T/l0_s2r7b/logs/drone_airdrop_ppo/*_s4)/model_final.pt )
 M="--dr_scale 1.0 --marker_dist 18 22"
 wait_gpu() { while :; do
     read u t < <(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits | head -1 | tr -d ',')

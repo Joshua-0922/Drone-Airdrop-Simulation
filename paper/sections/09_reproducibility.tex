@@ -1,0 +1,16 @@
+% 재현성과 계산 비용 (개정 r2 1부, 13번 4.7절; 번호 없는 절)
+% 출처
+%  - 판 번호: notes/sessions/session_2026-12-07.md:16–20(서버 컨테이너 Isaac Sim 5.1.0 / Isaac Lab 2.3, torch 2.7.0+cu128, numpy 1.26.4,
+%      rsl-rl-lib 3.1.2, gymnasium 1.2.1, NVIDIA L4; 로컬 Isaac Sim 5.1.0.0 / Isaac Lab 2.3.2, RTX 5070 Ti)
+%  - 두 번째 시뮬레이터: exp_063:18 (PX4 v1.15.4 SITL + Gazebo Harmonic). 탑재 노드: sim2real_hardware_f450.md:31 (ROS 2 Jazzy)
+%  - 학습 시간: paper/data/train_curves/train_curves.json (학습 로그의 경과 시간; 1000회 시점 seed 1 12.12 h, seed 2 12.03 h, seed 3 10.99 h는
+%      L4 한 장에서 셋이 동시에 돈 값, seed 4 5.36 h는 단독). 환경 스텝 2048 × 96 × 1000 = 196,608,000
+%  - 평가 시간: session_2026-12-07.md:22 ("600 에피소드(3 seed × 200)는 팔당 약 45초", 로컬)
+%  - 잔차 학습 시간·기록 수집 시간: 기록 없음 → "측정하지 않았다"(13번 3.4절 C4)
+% [Q4] 13번 8절 Q4(공개 방식)의 답이 오면 공개 범위 문장을 더한다. 답 전에는 공개 여부를 쓰지 않는다.
+\section*{재현성과 계산 비용}
+\label{sec:repro}
+학습과 평가는 Isaac Sim 5.1.0, Isaac Lab 2.3, PyTorch 2.7.0, rsl\_rl 3.1.2로 했고, 두 번째 시뮬레이터는 PX4 v1.15.4 SITL과 Gazebo Harmonic, 탑재 노드는 ROS~2 Jazzy용이다.
+기반 정책 학습 1회(병렬 환경 2048, 반복 1000회, 환경 스텝 약 2억)는 NVIDIA L4 한 장에서 단독으로 5.4\,h 걸렸다. 학습 seed 1--3은 한 장에서 셋을 동시에 돌려 1000회까지 11--12\,h 걸렸다.
+평가 600 에피소드(정책 하나, 평가 seed 3개)는 로컬 컴퓨터(RTX 5070 Ti)에서 팔당 약 45\,s였다. 잔차 학습과 기록 수집의 시간은 측정하지 않았다.
+각 표와 그림의 수치는 평가 결과 파일과 집계 스크립트에서 다시 계산할 수 있도록 원고 원본에 원자료 위치를 적었다.
