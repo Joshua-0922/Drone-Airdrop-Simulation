@@ -11,6 +11,7 @@
 | `gru10/eval` | L0 + GRU |
 | `a9x/eval` | 교차 주입 3×3 |
 | `m4_fresh/` | 개정 r1 주 비교(표 II 쌍 묶음, 그림 4 학습 팔, 초록 수치): 새 평가 seed 6000–8000(로컬) 평가 JSON `eval/`, 집계 `agg_final.md`·`m4_stats.json`(부트스트랩 5000회, 2단계 2000회)·`agg_table1_m4.md`, 스크립트 `m4_agg.py`. exp_065 |
+| `r2exp/` | 재심 조건 실험(exp_068): 그림 6 전 조건 L0·L0 + RMR, 규칙 기준선 외란 세기 스윕, 잔차 적합 seed 1–4(`FS*`), 규칙 기준선 낙하 고도 6.1 m(`*_alt6.1_*`), 새 평가 seed 6000–8000(로컬) 평가 JSON `eval/`, 로컬 적합 가중치·로그 `fit/`, 집계 `r2_agg.py` → `r2_stats.json`·`agg_r2.md`(부트스트랩 10,000회), 실행 `r2_run.sh` |
 | `abl_ci/` | 표 III 구간 `ablation_ci.json`·`ablation_ci_tables.md`(10,000회)와 스크립트. 23_ablation_intervals.md |
 | `abl10/eval` | 표 III 제거 실험 평가 JSON(평가 seed 3000–5000, 서버). exp_058 |
 | `var10/` | 학습 환경 변형 8개(C0, C05, C15, B1, B2, B3, B4a, B4b)의 평가 JSON. exp_060 |
