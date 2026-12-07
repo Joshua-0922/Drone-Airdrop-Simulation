@@ -2,7 +2,7 @@
 % 문헌: refs.bib의 확인된 항목만 쓴다. 신규 12편과 기존 문헌의 원문 확인 기록은
 %   notes/research/paper_revision/26_related_work_expansion.md 1절(확인일 2026-12-07, 확인 수준 "본문").
 % 정정(26번 2절): AeroThrow는 NMPC·외란 보상 기반이며 학습 요소가 없다(D1). TossingBot의 학습 목표는 실제 착지점을
-%   탄도식으로 역산한 속도이다(D2). 부재 진술("바람 조건을 다루지 않는다")은 pdftotext 본문에서 확인한 던지기 연구
+%   포물선 운동식으로 역산한 속도이다(D2). 부재 진술("바람 조건을 다루지 않는다")은 pdftotext 본문에서 확인한 던지기 연구
 %   여섯 편(foehn2017fast, li2026aerothrow, zhai2026throw, zeng2020tossingbot, ma2025throwing, turcato2025mcpilot)으로 한정하고,
 %   정밀 공중 낙하는 실기 바람 1–8 m/s를 다룬다고 밝힌다(D3).
 % "모션캡처 상태 추정" 서술(26번 초안)은 세 던지기 연구 모두에 대해 확인 기록이 있지 않아 넣지 않았다.
@@ -42,4 +42,4 @@
 % r3(15번 7.2절 9): 다섯째 문단(잔차 학습과 결과 기반 보정)의 제목을 지우고 넷째 문단에 이음
 % r3.1(16번 C9): 잔차 학습·결과 기반 보정 열거를 묶음마다 한 구절로(인용 유지). C8: 마지막 문장(잔차의 위치)은 서론 넷째 문단과 같아 삭제
 공칭 모델이나 기존 제어기 위의 학습된 잔차는 지면 효과나 고속 공력의 동역학\cite{shi2019neurallander,torrente2021datadriven}, 기존 제어기\cite{johannink2019residual,silver2018residual}나 동결한 던지기 정책\cite{ma2025throwing} 위의 제어 명령에 쓰였다.
-결과 측정으로 보정하는 방법으로는 반복 비행의 외란으로 피드포워드 입력을 고치는 반복 학습 제어\cite{schoellig2012ilc}와 측정한 착지점으로 물체 모델과 낙하 지연을 맞추는 던지기 학습\cite{turcato2025mcpilot}이 있고, 가장 가까운 \cite{zeng2020tossingbot}는 탄도식의 던지기 속도에 잔차를 더하고 실제 착지점에서 역산한 속도를 학습 목표로 한다.
+결과 측정으로 보정하는 방법으로는 반복 비행의 외란으로 피드포워드 입력을 고치는 반복 학습 제어\cite{schoellig2012ilc}와 측정한 착지점으로 물체 모델과 낙하 지연을 맞추는 던지기 학습\cite{turcato2025mcpilot}이 있고, 가장 가까운 \cite{zeng2020tossingbot}는 포물선 운동식으로 구한 던지기 속도에 잔차를 더하고 실제 착지점에서 역산한 속도를 학습 목표로 한다.

@@ -119,7 +119,8 @@ fig.savefig(os.path.join(HERE, "r1_fig_time.png")); plt.close(fig)
 # ---- 그림 5(PDF 그림 6): (a) 풍속 구간 (b) 바람의 시간 구조 (c) 외란 세기 — 확인용 seed 6000-8000(r2.3) ----
 F6, F6B, F6BL = R2["fig6"], R2["fig6_bins"]["dr1.0"], R2["fig6_baselines"]
 assert abs(F6["dr1.0"]["RMR"]["cep50"][0] - M4["new_local"]["arm"]["RMR"]["cep50"][0]) < 1e-9   # s=1 점 = 표 V
-fig, axs = plt.subplots(1, 3, figsize=(7.1, 1.85), gridspec_kw=dict(width_ratios=[0.75, 1.6, 1.25], wspace=0.28))
+fig, axs = plt.subplots(1, 3, figsize=(7.1, 1.57),  # r3.2(16번 10.1절 N3): 높이 1.85 → 1.57(−15%)
+                         gridspec_kw=dict(width_ratios=[0.75, 1.6, 1.25], wspace=0.28))
 ax = axs[0]
 bars(ax, ["<2", "2-4", ">=4"], lambda b: F6B[b], ["< 2", "2–4", "≥ 4"])
 ax.set_xlabel("평균풍 [m/s]"); ax.set_ylabel(YL); ax.set_ylim(0, 0.85); ax.tick_params(axis="x", length=0)
@@ -131,7 +132,7 @@ bars(ax, ["dr1.0"] + WIND, lambda c: F6[c], ["기본", "평균풍\n만", "약한
 WCB = [M1["E2"]["new"]["arm"]["WCv1.0"]["cep50"]] + [M1["sweep"][c]["arm"]["WCv1.0"]["cep50"] for c in WIND]
 WCB = np.array(WCB)
 ax.errorbar(np.arange(len(WCB)) + 0.19, WCB[:, 0], yerr=[WCB[:, 0] - WCB[:, 1], WCB[:, 2] - WCB[:, 0]], fmt="^", ms=3.2,
-            color="#c2410c", mec="#c2410c", ls="none", elinewidth=0.6, capsize=1.0, label="바람 인지 등속 통과 1.0 m/s")
+            color="#c2410c", mec="#c2410c", ls="none", elinewidth=0.6, capsize=1.0, label="바람 인지 등속\n통과 1.0 m/s")  # r3.2: 높이를 줄인 뒤 점선과 겹쳐 두 줄로
 ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), handlelength=1.0, fontsize=5.4, labelspacing=0.25)
 ax.axvline(3.5, color=TXT2, lw=0.6, ls="--")
 ax.text(5.55, 0.835, "평균이 0인 돌풍만,\n상관 시간 τ =", ha="center", va="top", fontsize=5.4, linespacing=1.1, color=TXT2)
@@ -152,9 +153,9 @@ ax.errorbar(x + 0.03, WCD[:, 0], yerr=[WCD[:, 0] - WCD[:, 1], WCD[:, 2] - WCD[:,
             elinewidth=0.6, capsize=1.0, label="바람 인지 등속 통과 1.0 m/s")
 ax.axvspan(1.25, 2.65, color="#f3f2ee", zorder=0)
 ax.text(2.6, 0.03, "학습 범위 밖", ha="right", fontsize=5.8, color=TXT2)
-ax.set_xlabel("외란 세기 $s$ (학습: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.35)
+ax.set_xlabel("외란 세기 $s$ (학습: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.75)  # r3.2: 높이를 줄인 뒤 범례가 곡선과 겹쳐 위로 여유
 ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
-ax.legend(loc="upper left", fontsize=5.4, handlelength=1.5, labelspacing=0.3)
+ax.legend(loc="upper left", fontsize=5.4, handlelength=1.5, labelspacing=0.2)
 ax.set_title("(c) 외란 세기", fontsize=7, loc="left")
 fig.savefig(os.path.join(HERE, "r1_fig_when.png")); plt.close(fig)
 print("written r1_fig_time.png, r1_fig_when.png")
