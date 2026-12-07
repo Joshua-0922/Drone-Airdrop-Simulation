@@ -9,6 +9,8 @@ type: research
 
 관련: [[research/paper_revision/30_review_r1]] · [[experiments/exp_068_r2exp_fig6_fitseed_altitude]] · [[research/fresh_seed_condition_sweep_and_fit_seed]] · [[research/paper_revision/00_process]] · [[research/paper_revision/24_student_revision_log_r1]] · [[research/paper_revision/03_reviewer_rubric]]
 
+> **r3.3 갱신(2026-12-08):** 수치 감사 [[research/paper_revision/25c_number_audit_r3]] 반영(24번 r3.3 절). 14.82쪽(15쪽). 표·그림 번호 변화 없음. V-E 대상 정책 제외 문장과 III-E 모델 선택 시점 문장이 PDF에 다시 나타난다(줄 중간 주석 문제).
+
 > **r3.2 갱신(2026-12-08):** 지도교수 16번 10절. 14.74쪽(15쪽). 학습 곡선 그림 삭제로 **그림 5 → 4(배달 시간), 6 → 5(조건별)**; 표 VIII 미세조정 100회 행 삭제; 용어 정리(표 III 보상 항 이름 "목표 맞춤" 포함, "포물선 운동식", "향하는 점"), 의미 변화 없음; D-5 문장을 두 팔 대칭으로; 표 VI 구간 정수 표기. 이 문서의 r3·r3.1 행 가운데 현재 위치 열의 그림 번호는 r3.2 번호로 고쳤다(r2.3 이전 행은 당시 번호).
 >
 > **r3.1 갱신(2026-12-08):** 아래 "r3.1" 절. 위치 갱신: 표 X·그림 7 삭제(마지막이라 앞 번호 그대로), 부록 D/F/G → A/B/C, 옛 표 A3(정합)는 부록 A 문단, 옛 표 A4는 1단 표 A3(조건별)·A4(고도 6.1 m, 동기 표본 쌍)로 나뉨. 이 문서의 r3 행 위치는 r3.1 이름으로 고쳤다.

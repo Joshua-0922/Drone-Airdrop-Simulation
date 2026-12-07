@@ -190,7 +190,7 @@ $\tau$를 평균풍으로 나눈 것은 고정된 지점에서 본 동결 난류
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-% r3.2(16번 10.6절): 보상 항 이름 "목표 맞춤" = 코드의 aim 셰이핑 항(isaac_lab/drone_airdrop/math_utils.py aim_error_reward, w_aim). 옛 이름 "조준"에서 바꿈, 의미 변화 없음
+% r3.2(16번 10.6절): 보상 항 이름 "목표 맞춤" = 코드의 aim 셰이핑 항(isaac_lab/drone_airdrop/math_utils.py aim_error_reward, w_aim). r3.2에서 이름만 바꿈, 의미 변화 없음
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{6.2cm}|>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
 \toprule
 \multicolumn{2}{@{}l|}{\textit{관측 (26채널)}} & \multicolumn{2}{l@{}}{\textit{보상 항}} \\
@@ -214,7 +214,8 @@ $\tau$를 평균풍으로 나눈 것은 고정된 지점에서 본 동결 난류
 
 PPO\cite{schulman2017ppo}(rsl\_rl 구현\cite{rudin2022rslrl})로 병렬 환경 2048개에서 학습한다. 행위자와 비평자는 은닉 256\,$\times$\,2의 MLP이며, 나머지 설정은 부록 표~\ref{tab:hyper}에 있다.
 최종 설정에서 학습 seed 4개 가운데 1개(seed 3)는 학습 초반에 낙하를 발견하지 못하고 추락으로 끝나는 거동에 머물러 제외했고, 나머지 3개(이하 정책 seed 1, 2, 4)를 쓴다. 이 제외 기준은 붕괴를 본 뒤에 정했다. % 출처: 21번 Q5, 02b C4, exp_049 "seed 3: 모든 조건에서 200/200 추락"
-사전 규칙은 최종 모델을 쓰는 것이었으나, 2000회까지 학습한 seed 1·2의 모델 선택용 seed(1000)에서의 착지 오차 중앙값이 750--1000회에서 가장 작고 그 뒤 커져(250회 간격 평가), 모든 정책에서 1000회 시점의 모델을 쓰기로 사후에 바꿨다(seed 4는 1000회까지만 학습). % r3.2(16번 10.1절 C26): 그림 4 삭제, 사실은 이 문장에 남김. 출처 paper/data/train_curves/train_curves.json 이 결정은 2000회 모델의 평가 seed 결과를 본 뒤 내렸다(\ref{sec:exp_setup}절).
+사전 규칙은 최종 모델을 쓰는 것이었으나, 2000회까지 학습한 seed 1·2의 모델 선택용 seed(1000)에서의 착지 오차 중앙값이 750--1000회에서 가장 작고 그 뒤 커져(250회 간격 평가), 모든 정책에서 1000회 시점의 모델을 쓰기로 사후에 바꿨다(seed 4는 1000회까지만 학습). 이 결정은 2000회 모델의 평가 seed 결과를 본 뒤 내렸다(\ref{sec:exp_setup}절).
+% r3.2(16번 10.1절 C26): 그림 4 삭제, 사실은 위 문장에 남김. 출처 paper/data/train_curves/train_curves.json. r3.3(25c 감사 M1과 같은 유형): 줄 중간 주석이 "이 결정은 …" 문장을 삼켰던 것을 복원
 학습 보상은 세 정책 모두 약 500회 이후 거의 평평하므로, 모델 선택용 곡선의 변화는 학습 보상에 드러나지 않는다.
 
 
