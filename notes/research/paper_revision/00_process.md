@@ -31,7 +31,7 @@ type: research
 | `12_advisor_review_draft_r1.md` | 지도교수의 1차 개정 원고 검토("수정 후", 필수 15건) | 완료 |
 | `13_advisor_page_plan_r1.md` | 지도교수의 10–15쪽(학교 제출) 구성안: 총 14쪽 배분, 표 9·그림 7·부록 표 6 | 완료 |
 | `14_advisor_review_draft_r2.md` | 지도교수의 r2 원고(12쪽) 검토: "수정 후", 필수 9건, M1 갈래별 서술 틀, 리뷰어 제출 조건 G1–G8 | 완료 |
-| `25b_number_audit_r2.md` | r2 원고 수치 감사 | 진행 중 |
+| `25b_number_audit_r2.md` | r2 원고 수치 1,151개 감사: 불일치 2·출처 없음 2·조건 다름 5·반올림 1 | 완료 |
 | `27_r1_results_and_next_experiments.md` | 오늘 실험 결과 종합(exp_066, 외부 비교 방법)과 추가로 필요한 실험 E1–E19 | 완료 |
 | `20_research_plan.md` · `proposal_*.md` 5개 | 추가 연구 계획과 제안서(사용자 결정 대상) | 완료 |
 | `21_student_answers_r1.md` | 지도교수 질문 22개에 대한 답 | 완료 |
