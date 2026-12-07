@@ -51,8 +51,10 @@ R = np.load(os.path.join(D, "fail", "paired_rows.npz"))
 J = json.load(open(os.path.join(D, "fail", "fail_paired.json")))["paired"]
 dlt = R["delta"]
 fig, (a, b) = plt.subplots(1, 2, figsize=(3.45, 1.45), gridspec_kw=dict(width_ratios=[1.7, 1], wspace=0.45))
-edges = np.arange(-1.6, 0.65, 0.05)
-cnt, _ = np.histogram(np.clip(dlt, -1.6, 0.649), edges)
+# r2.1(25b E48): 칸 끝을 0.65 m까지 두고, 범위 밖 값은 양 끝 칸에 넣는다(캡션 "−1.6 m 아래와 0.65 m 위는 양 끝 칸").
+edges = np.arange(-1.6, 0.651, 0.05)
+cnt, _ = np.histogram(np.clip(dlt, edges[0], edges[-1] - 1e-9), edges)
+assert cnt.sum() == len(dlt), (cnt.sum(), len(dlt))
 cen = 0.5 * (edges[1:] + edges[:-1])
 a.bar(cen, cnt, width=0.046, color=np.where(cen > 0, "#f47230", "#257de0"), lw=0)
 a.axvline(0, color=TXT, lw=0.6)
@@ -66,7 +68,7 @@ b.bar(range(3), fr, width=0.6, color="#f47230", lw=0)
 for i, (f, k) in enumerate(zip(fr, bins)):
     b.text(i, f + 1, f"{f:.0f}", ha="center", fontsize=6, color=TXT)
 b.set_xticks(range(3)); b.set_xticklabels(["<2", "2-4", "≥4"])
-b.set_xlabel("Wind bin [m/s]"); b.set_ylabel("Larger with residual [%]", fontsize=6.3)
+b.set_xlabel("End wind [m/s]"); b.set_ylabel("Larger with residual [%]", fontsize=6.3)
 b.set_ylim(0, 45); b.grid(axis="y", color=GRID, lw=0.6); b.set_axisbelow(True)
 b.set_title("(b)", fontsize=7, loc="left")
 fig.savefig(os.path.join(HERE, "r2_fig_paired.png")); plt.close(fig)
