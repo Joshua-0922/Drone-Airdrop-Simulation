@@ -72,6 +72,7 @@ notes/
 ## 노트 인덱스
 
 ### 연구 (research/)
+- [[research/paper_revision/00_process]] — 📝 **(12-07) 논문 전면 개정(대학원생·지도교수·리뷰어 반복)** — 진행 절차와 문서 지도; 지도교수 진단 [[research/paper_revision/10_advisor_memo_r1]], 개정 계획 [[research/paper_revision/22_student_revision_plan_r1]], 연구 계획 [[research/paper_revision/20_research_plan]], 수치 감사 [[research/paper_revision/25_number_audit_r1]], 관련 연구 [[research/paper_revision/26_related_work_expansion]]
 - [[research/fresh_eval_seed_selection_bias]] — **(12-07) 방법 선택 seed와 보고 seed 분리**: 새 seed에서 RMR − L0 이득은 그대로(−38.6%), 후보 간 차이 RMR − GRU는 5 pp 축소; 같은 기계 비트 재현, 기계 간 에피소드 불일치 (Rule 51, [[experiments/exp_065_m4eval_m4_fresh_eval_seeds]])
 - [[research/external_baseline_candidates]] — 🔎 **(12-07) 외부 비교 방법 후보군** — 규칙·모델 기반 6, 비RL 학습 3, RL 4; T2와 AeroThrow 대조표, NMPC 재구현 설계, 현재 L0 보상과 E2E 보상 각색안
 - [[research/paper_outline_v6]] — 📄 **논문 개요 v6** — 바람 속 투하: 비행 RL + 착탄점 잔차 지도학습, 단일 방법(GRU-S + EMA), 절별 표·ablation·한계
