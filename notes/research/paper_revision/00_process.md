@@ -48,3 +48,5 @@ type: research
 | 12-07 00:50 | 연구 기록 근거 대장 에이전트도 같은 안전장치(`general_harms`)로 중단됨. `02_evidence_dossier.md`는 완성되지 않음 | 사용자 확인 대기 |
 | 12-07 01:00 | 사용자 지시: 에이전트 지시문과 검색어를 드론 배송·페이로드 낙하 중심 표현으로 바꿔 다시 진행. 지도교수 1차 진단을 다시 시작하고, 근거 대장은 둘로 나눔(`02a_claim_evidence_ledger.md`: 논문 수치 대조, `02b_unreported_results_and_weaknesses.md`: 미수록 결과·취약점) | 진행 중 |
 | 12-07 08:56 | 새 세션(Opus 5.5) 인수인계 파일 작성, 하위 보고서 원본을 `handback/`에 저장, md 용어 치환 | 완료. [[research/paper_revision/99_handoff_for_new_session]] 참조 |
+| 12-07 09:10 | 새 세션(Opus 5.5) 재개. 준비 산출물 점검: 01·02a·02b·10 완료, 03은 2–5절 미완. 다른 세션은 E2E 학습 2개와 바람 인지 규칙 기준선·NMPC 평가 진행 중(M1 담당) | 1단계 병렬 시작: 리뷰어 03 완성, 학생 질문 답변(`21_student_answers_r1.md`), 학생 연구 계획(`20_research_plan.md`, `proposal_*.md`), M4 새 평가 seed 재평가 |
+| 12-07 09:21 | M4 (3) 제거 실험 행의 쌍 부트스트랩 구간(CPU 재집계, 서버 JSON, 10,000회, `handback/ablation_ci.py`) | 완료. 논문 점추정값 불일치 0건. 구간이 0 포함: 바람 표류량 정답 대 L0(+6.2% [−0.5, +13.7]), 정답 수 100 대 L0, 은닉 폭·적합 seed 대 전체. 관측 경로 몫 91.0% [84.9, 97.6]로 주장 지지. 서술 수정 3곳 제안. [[research/paper_revision/23_ablation_intervals]] |
