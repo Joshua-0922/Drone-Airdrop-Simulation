@@ -930,6 +930,14 @@ class DroneAirdropEnv(DirectRLEnv):
         self._release_speed_xy = torch.zeros(N, device=device)
         self._release_vz = torch.zeros(N, device=device)
         self._release_alt = torch.zeros(N, device=device)
+        # Signed-error bookkeeping (E11, read only by eval_harness under
+        # --scenario_sync): horizontal velocity vector at the release command,
+        # and the two impact predictions the release gate saw at that instant
+        # (nominal CCIP, and the gate's residual-corrected one). Written by the
+        # task env; pure latches, no effect on dynamics or the RNG stream.
+        self._release_vel_xy = torch.zeros(N, 2, device=device)
+        self._release_nom_xy = torch.zeros(N, 2, device=device)
+        self._release_gate_xy = torch.zeros(N, 2, device=device)
 
         # v16 physical-payload state (buffers always exist; only used when the
         # cfg hook is on). _payload_free: released and falling (physics active);
@@ -1544,6 +1552,7 @@ class DroneAirdropEnv(DirectRLEnv):
                 armable, torch.linalg.norm(v[:, :2], dim=-1), self._release_speed_xy)
             self._release_vz = torch.where(armable, v[:, 2], self._release_vz)
             self._release_alt = torch.where(armable, alt, self._release_alt)
+            self._release_vel_xy = torch.where(armable.unsqueeze(-1), v[:, :2], self._release_vel_xy)
 
     def _step_release_latency(self, dt: float) -> torch.Tensor:
         """Tick the pending-release countdowns by one physics step and detach the
@@ -2394,6 +2403,9 @@ class DroneAirdropEnv(DirectRLEnv):
         self._release_speed_xy[env_ids] = 0.0
         self._release_vz[env_ids] = 0.0
         self._release_alt[env_ids] = 0.0
+        self._release_vel_xy[env_ids] = 0.0
+        self._release_nom_xy[env_ids] = 0.0
+        self._release_gate_xy[env_ids] = 0.0
 
         # v16 physical-payload flags. Position needs no reset: _step_payload_physics
         # re-seats a carried payload under the drone on the next physics tick.
@@ -2560,6 +2572,12 @@ class DroneAirdropEnv(DirectRLEnv):
             "release_vz": self._release_vz[env_ids].clone(),
             "release_alt": self._release_alt[env_ids].clone(),
             "release_aim_xy": self._release_aim_xy[env_ids].clone(),
+            # E11 signed-error inputs (landing point, release velocity, the
+            # gate's two predictions); consumed by eval_harness only.
+            "payload_impact_xy": self._payload_impact_xy[env_ids].clone(),
+            "release_vel_xy": self._release_vel_xy[env_ids].clone(),
+            "release_nom_xy": self._release_nom_xy[env_ids].clone(),
+            "release_gate_xy": self._release_gate_xy[env_ids].clone(),
             "release_target_xy": self._release_target_xy[env_ids].clone(),
             "aim_err_min": self._aim_err_min[env_ids].clone(),
             "target_vel_xy": self._target_vel_xy[env_ids].clone(),

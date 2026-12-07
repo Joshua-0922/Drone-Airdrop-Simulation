@@ -81,24 +81,116 @@ def _step(env, action):
     return out
 
 
+# --scenario_sync only: the step at which every slot's wind vector is sampled as
+# a cross-arm check of the per-step noise synchronisation (3 s of sim time; no
+# arm delivers before ~5 s, so every slot is still in its scored episode).
+CHK_STEP = 30
+
+
+def _obs_tensor(obs) -> torch.Tensor:
+    """policy observation from either step signature (dict / TensorDict / tensor)."""
+    try:
+        return obs["policy"]
+    except (TypeError, KeyError, IndexError):
+        return obs
+
+
+def _scenario_fields(u, obs) -> dict:
+    """Per-slot scenario identity, read right after the scored reset (before any
+    action): everything the reset drew that decides the episode, plus the first
+    observation. Indexed by env slot."""
+    o = u.scene.env_origins
+    pos = (u._robot.data.root_pos_w - o).detach().cpu().clone()
+    vel = u._robot.data.root_lin_vel_w.detach().cpu().clone()
+    tgt = u._target_xy.detach().cpu().clone()
+    cu = getattr(u, "_cruise_unit", None)
+    if cu is None:
+        y = u._yaw_ref.detach().cpu().clone()
+        cu = torch.stack([torch.cos(y), torch.sin(y)], -1)
+    else:
+        cu = cu.detach().cpu().clone()
+    wm = getattr(u, "_wind_mean", u._wind_xy).detach().cpu().clone()
+    return {"scn_target_x": tgt[:, 0], "scn_target_y": tgt[:, 1],
+            "scn_spawn_x": pos[:, 0], "scn_spawn_y": pos[:, 1], "scn_spawn_z": pos[:, 2],
+            "scn_vel0_x": vel[:, 0], "scn_vel0_y": vel[:, 1],
+            "scn_cruise_yaw": torch.atan2(cu[:, 1], cu[:, 0]),
+            "scn_wind_x": wm[:, 0], "scn_wind_y": wm[:, 1],
+            "scn_d0": torch.linalg.norm(tgt - pos[:, :2], dim=-1),
+            "scn_bc": u._payload_bc_scale.detach().cpu().clone(),
+            "scn_delay": u._release_delay.detach().cpu().clone(),
+            "scn_obs0": _obs_tensor(obs).detach().float().cpu().clone()}
+
+
+def _frame(v: torch.Tensor, unit: torch.Tensor):
+    """(along, left) of world vectors ``v`` in the frame of unit vectors ``unit``."""
+    return (v * unit).sum(-1), unit[:, 0] * v[:, 1] - unit[:, 1] * v[:, 0]
+
+
+def signed_fields(snap: dict, cruise_unit: torch.Tensor, min_speed: float = 0.5) -> dict:
+    """E11 signed landing-error fields for one snapshot batch (CPU tensors).
+
+    Track frame = heading of the horizontal velocity at the release COMMAND,
+    falling back to the scenario's approach axis below ``min_speed`` (the same
+    convention as play.py ``_track_to_world``). ``*_app`` = approach-axis frame
+    (scenario-fixed, identical across arms). left = positive to the left of
+    travel. Undefined entries (not landed / not released) are NaN."""
+    g = lambda k: snap[k].detach().cpu().float()  # noqa: E731
+    nan = float("nan")
+    tgt, imp, rv = g("target_xy"), g("payload_impact_xy"), g("release_vel_xy")
+    landed, rel = g("landed").bool(), g("released").bool()
+    sp = torch.linalg.norm(rv, dim=-1, keepdim=True)
+    tu = torch.where(sp >= min_speed, rv / sp.clamp(min=1e-9), cruise_unit)
+    miss = imp - tgt
+    out = {"miss_x": miss[:, 0], "miss_y": miss[:, 1], "release_vx": rv[:, 0], "release_vy": rv[:, 1]}
+    out["miss_along"], out["miss_left"] = _frame(miss, tu)
+    out["miss_along_app"], out["miss_left_app"] = _frame(miss, cruise_unit)
+    out["wind_along"], out["wind_left"] = _frame(g("wind_mean_xy"), tu) if "wind_mean_xy" in snap else (
+        torch.full_like(miss[:, 0], nan), torch.full_like(miss[:, 0], nan))
+    out["pred_nom_along"], out["pred_nom_left"] = _frame(g("release_nom_xy") - tgt, tu)
+    out["pred_gate_along"], out["pred_gate_left"] = _frame(g("release_gate_xy") - tgt, tu)
+    for k in ("miss_x", "miss_y", "miss_along", "miss_left", "miss_along_app", "miss_left_app"):
+        out[k] = torch.where(landed, out[k], torch.full_like(out[k], nan))
+    for k in ("release_vx", "release_vy", "pred_nom_along", "pred_nom_left", "pred_gate_along", "pred_gate_left"):
+        out[k] = torch.where(rel, out[k], torch.full_like(out[k], nan))
+    return out
+
+
 def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20000,
-            verbose: bool = True) -> dict:
+            verbose: bool = True, scenario_seed: int | None = None) -> dict:
     """Roll out ``act_fn`` and return per-episode tensors.
 
     ``act_fn(obs, unwrapped_env) -> action``. With ``paired=True`` the run needs
-    ``num_envs >= episodes`` and scores env slot k's first episode only."""
+    ``num_envs >= episodes`` and scores env slot k's first episode only.
+
+    ``scenario_seed`` (``--scenario_sync``): re-seed every generator immediately
+    before the scored reset, so the scenarios no longer depend on what the
+    calling script did to the RNG before (play.py's RslRlVecEnvWrapper resets
+    once in its constructor and the rsl_rl runner computes an observation, both
+    of which draw from the stream; baseline_drop.py does neither). Adds the
+    per-slot scenario identity, the step-``CHK_STEP`` wind check and the E11
+    signed-error fields to the records. ``None`` = the original behaviour."""
     u = env.unwrapped
     n = u.num_envs
     if paired and n < episodes:
         raise ValueError(
             f"paired evaluation needs num_envs >= episodes (got num_envs={n}, "
             f"episodes={episodes}). Re-run with --num_envs {episodes}.")
+    sync = scenario_seed is not None
+    if sync and not paired:
+        raise ValueError("--scenario_sync needs the paired protocol (one episode per env slot)")
 
     rec = {k: [] for k in _FIELDS + _FLAGS}
     rec["cause"] = []
     slots = torch.zeros(n, dtype=torch.bool)   # paired: has this slot been scored?
     n_done = 0
+    if sync:
+        u.seed(int(scenario_seed))
     obs, _ = env.reset()
+    if sync:
+        scn = _scenario_fields(u, obs)
+        wchk = torch.full((n, 2), float("nan"))
+        extra = {"slot": [], "sgn": []}
+        step_i = 0
 
     for _ in range(max_steps):
         if paired and bool(slots.all()):
@@ -108,6 +200,11 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
         with torch.inference_mode():
             action = act_fn(obs, u)
         obs, _rew, dones, _info = _step(env, action)
+        if sync:
+            step_i += 1
+            if step_i == CHK_STEP:
+                wchk = u._wind_xy.detach().cpu().clone()
+                wchk[slots] = float("nan")   # slot already scored -> not its scored episode
         if not bool(dones.any()):
             continue
         snap = getattr(u, "_last_final_snapshot", None)
@@ -146,6 +243,11 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
         rec["release_delay"].append(snap["release_delay"].detach().cpu()[keep])
         rec["wind_speed"].append(
             torch.linalg.norm(snap["wind_xy"].detach().cpu(), dim=-1)[keep])
+        if sync:
+            cu = torch.stack([torch.cos(scn["scn_cruise_yaw"][ids]), torch.sin(scn["scn_cruise_yaw"][ids])], -1)
+            sn = dict(snap, wind_mean_xy=torch.stack([scn["scn_wind_x"][ids], scn["scn_wind_y"][ids]], -1))
+            extra["slot"].append(ids[keep])
+            extra["sgn"].append({k: v[keep] for k, v in signed_fields(sn, cu).items()})
         n_done += int(keep.sum())
         if verbose and n_done % 100 < int(keep.sum()):
             print(f"  [eval] {n_done} episodes scored", flush=True)
@@ -153,6 +255,16 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
     out = {k: (torch.cat(v) if v else torch.zeros(0)) for k, v in rec.items()}
     if not paired:  # trim the tail so every arm reports exactly `episodes`
         out = {k: v[:episodes] for k, v in out.items()}
+    if sync:
+        # appended AFTER the original fields, so the original columns (and their
+        # order in the JSON) are untouched; every new column is in episode order.
+        sl = torch.cat(extra["slot"]) if extra["slot"] else torch.zeros(0, dtype=torch.long)
+        out["slot"] = sl
+        for k, v in scn.items():
+            out[k] = v[sl]
+        out["chk_wind_x"], out["chk_wind_y"] = wchk[sl, 0], wchk[sl, 1]
+        for k in (extra["sgn"][0] if extra["sgn"] else {}):
+            out[k] = torch.cat([d[k] for d in extra["sgn"]])
     return out
 
 
@@ -306,11 +418,11 @@ def write_json(path: str, meta: dict, summary: dict, rec: dict) -> None:
 
 
 def run_and_report(env, act_fn, *, name: str, episodes: int, paired: bool,
-                   meta: dict, out_json: str | None) -> dict:
+                   meta: dict, out_json: str | None, scenario_seed: int | None = None) -> dict:
     """collect -> summarize -> print -> (optional) JSON. The single entry point
     both play.py and baseline_drop.py call, so no arm can drift."""
     u = env.unwrapped
-    rec = collect(env, act_fn, episodes, paired=paired)
+    rec = collect(env, act_fn, episodes, paired=paired, scenario_seed=scenario_seed)
     task_reward = getattr(u.cfg, "task_reward", None)
     radius = float(task_reward.success_radius if task_reward is not None
                    else getattr(u.cfg.phase_cfg, "success_impact_radius", 1.0))
@@ -318,6 +430,10 @@ def run_and_report(env, act_fn, *, name: str, episodes: int, paired: bool,
     print_summary(name, summary)
     meta = dict(meta, arm=name, paired=paired, episodes_requested=episodes,
                 num_envs=int(u.num_envs), success_radius_m=radius)
+    if scenario_seed is not None:   # key absent by default -> default JSON unchanged
+        meta["scenario_sync"] = {"seed": int(scenario_seed),
+                                 "noise_sync_seed": getattr(u.cfg, "noise_sync_seed", None),
+                                 "chk_step": CHK_STEP}
     if out_json:
         write_json(out_json, meta, summary, rec)
     return summary

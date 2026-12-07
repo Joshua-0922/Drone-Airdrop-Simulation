@@ -1191,6 +1191,13 @@ RL만 떠안는다. ③ 학습 잔차 권한 1.0 m vs SL 평가 2.0 m로 클램�
 - 규칙 기준선의 조건 차이(낙하 고도)는 맞춘 행을 함께 낸다. 5.3 → 6.1 m에서 규칙 팔은 14–20% 나빠졌다.
 - 근거 노트: [[experiments/exp_068_r2exp_fig6_fitseed_altitude]] · [[research/fresh_seed_condition_sweep_and_fit_seed]]
 
+## Rule 54 — 스크립트가 다른 팔의 쌍 비교는 `--scenario_sync`로 만들고, 시나리오 필드 일치를 단언한 뒤에만 쌍이라고 쓴다
+
+- 같은 `--seed`·`--num_envs`라도 `play.py`(rsl_rl 래퍼가 생성자에서 리셋·관측 계산으로 난수를 씀)와 `baseline_drop.py`(원시 환경)는 다른 시나리오를 뽑는다(공유 0). 두 스크립트 모두 `--scenario_sync`로 돌리면 채점 리셋 직전 재시드 + 스텝 난수 슬롯 고정으로 시나리오·돌풍 시계열이 같아진다.
+- 집계는 식별값 (평가 seed, 슬롯)으로 정렬하고 `scn_*` 필드가 모든 팔에서 같은지 먼저 단언한다(`paper/data/pair/pair_agg.py`). 옵션 없이 만든 기존 JSON과 같은 묶음에 섞지 않는다.
+- 쌍으로 만들어도 CEP50 구간은 거의 좁아지지 않았다(폭 비 0.86–0.99; 규칙 팔–잔차의 시나리오별 오차 상관 0–0.43). 쌍의 가치는 "다른 표본" 반론 제거와 시나리오별 부호 통계(승률)에 있다.
+- 근거 노트: [[experiments/exp_070_pair_paired_scenarios_rule_vs_learned]] · [[research/paired_scenarios_rule_vs_learned]]
+
 ---
 
 ## Known Failure Modes

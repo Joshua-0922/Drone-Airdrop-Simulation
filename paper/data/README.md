@@ -12,6 +12,7 @@
 | `a9x/eval` | 교차 주입 3×3 |
 | `m4_fresh/` | 개정 r1 주 비교(표 II 쌍 묶음, 그림 4 학습 팔, 초록 수치): 새 평가 seed 6000–8000(로컬) 평가 JSON `eval/`, 집계 `agg_final.md`·`m4_stats.json`(부트스트랩 5000회, 2단계 2000회)·`agg_table1_m4.md`, 스크립트 `m4_agg.py`. exp_065 |
 | `r2exp/` | 재심 조건 실험(exp_068): 그림 6 전 조건 L0·L0 + RMR, 규칙 기준선 외란 세기 스윕, 잔차 적합 seed 1–4(`FS*`), 규칙 기준선 낙하 고도 6.1 m(`*_alt6.1_*`), 새 평가 seed 6000–8000(로컬) 평가 JSON `eval/`, 로컬 적합 가중치·로그 `fit/`, 집계 `r2_agg.py` → `r2_stats.json`·`agg_r2.md`(부트스트랩 10,000회), 실행 `r2_run.sh` |
+| `pair/` | 규칙 팔과 학습 팔의 쌍 시나리오(exp_070, E5·E6·E11): `--scenario_sync`로 같은 시나리오를 비행한 L0·L0 + RMR(정책 1·2·4)과 규칙 팔 13개(근접 저속 낙하 2, 등속 통과 3, 바람 인지 등속 3, PX4 낙하 재현, 바람 보정 정지 낙하 2, NMPC 2; `SY_*`), 관측 경로 규칙 팔(`SYOB_*`, E6), 부호 있는 착지 오차 팔($s=0$·1의 관측 경로만·낙하 판정만·참 바람 보정, `SY0_*`·`SY_GATE`·`SY_OBSPATH`·`SY_TRUEW`), 회귀(`REGR_*`)·dry(`DRY_*`). 새 평가 seed 6000–8000(로컬). JSON은 압축하고 첫 관측 `scn_obs0`을 뺐다(점검 결과 `obs0_check.json`). 집계 `pair_agg.py` → `agg_pair.md`·`pair_stats.json`(쌍 시나리오 재표집·2단계 10,000회), 실행 `pair_run.sh`, 점검 `pair_check.py`, 복사 `pair_copy.py` |
 | `abl_ci/` | 표 III 구간 `ablation_ci.json`·`ablation_ci_tables.md`(10,000회)와 스크립트. 23_ablation_intervals.md |
 | `abl10/eval` | 표 III 제거 실험 평가 JSON(평가 seed 3000–5000, 서버). exp_058 |
 | `var10/` | 학습 환경 변형 8개(C0, C05, C15, B1, B2, B3, B4a, B4b)의 평가 JSON. exp_060 |

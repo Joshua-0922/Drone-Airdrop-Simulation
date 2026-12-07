@@ -588,6 +588,16 @@ class DroneAirdropTaskCfg(DroneAirdropEnvCfg):
 
     action_space: int = 7   # [0:4] velocity + yaw rate, [4] drop signal, [5:7] impact residual
 
+    noise_sync_seed: int | None = None
+    """Paired-scenario evaluation (``--scenario_sync``). None (default) leaves the
+    RNG stream untouched. An int re-seeds the global torch generator at the top of
+    every ``_pre_physics_step`` and every ``_get_observations`` from
+    (this seed, ``common_step_counter``, phase), so every per-step draw (actuation
+    noise, odometry delay, Dryden/OU gusts, observation noise) of env slot k at
+    step t is the same in every arm, whatever the arm does in between: the
+    controller's own calls, and resets of OTHER slots (whose draw size depends on
+    how many episodes ended), can no longer shift the stream."""
+
     accum_obs: bool = False
     """Append the residual's accumulator channels to the observation: the causal
     per-episode mean of :func:`math_utils.tilt_channels` (10) and the prefix-mean
@@ -717,6 +727,13 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
     # ------------------------------------------------------------------
     # helpers
     # ------------------------------------------------------------------
+    def _noise_sync(self, phase: int) -> None:
+        """See ``DroneAirdropTaskCfg.noise_sync_seed``. No-op (no RNG touched) when unset."""
+        s = self.cfg.noise_sync_seed
+        if s is None:
+            return
+        torch.manual_seed((int(s) * 1_000_003 + 2 * int(self.common_step_counter) + phase) % (2 ** 62))
+
     def _kinematics(self):
         """The state as the Jetson sees it: PX4 odometry arrives 0-12 ms late, so with
         probability ``_obs_delay_p`` a row reads the previous physics step's state."""
@@ -770,6 +787,9 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
             use = rescfg.enabled and (rescfg.path == "both" or (rescfg.path == "obs") == for_obs)
             impact = (apply_ccip_residual(nominal, self._residual_action, rescfg.scale)
                       if use else nominal)
+        # last (nominal, gate/obs prediction) pair, latched at the release command
+        # by _resolve_release for the signed-error fields (E11). Bookkeeping only.
+        self._ccip_last = (nominal, impact)
 
         ccip_err = impact - perceived
         # DELIBERATE (reward-hacking guard, exp_018 / err_20260830): the dense
@@ -799,6 +819,7 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
         decision or the impact residual would blur the two mechanisms the paper
         is trying to measure into the sensor-noise axis.
         """
+        self._noise_sync(0)
         actions = self._perturb_actions(actions)
         self._fired_in_window[:] = False
         self._action_sat_sum += (actions.abs() > 1.0).float().mean(dim=-1)
@@ -876,6 +897,10 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
         crossed = d_impact >= self._d_impact_sub_prev
         fire = self._wants_drop & gate & crossed & (~self._released)
 
+        nom, imp = self._ccip_last
+        f2 = fire.unsqueeze(-1)
+        self._release_nom_xy = torch.where(f2, nom, self._release_nom_xy)
+        self._release_gate_xy = torch.where(f2, imp, self._release_gate_xy)
         self.request_release(fire)
         self._fired_in_window = self._fired_in_window | fire
         self._released = self._released | fire
@@ -885,6 +910,7 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
     # Observation
     # ------------------------------------------------------------------
     def _get_observations(self) -> dict:
+        self._noise_sync(1)
         self._update_markers()
         cfg = self.cfg
         pos, vel, ang, roll, pitch, yaw = self._kinematics()

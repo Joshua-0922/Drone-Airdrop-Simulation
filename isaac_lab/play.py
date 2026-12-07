@@ -104,6 +104,13 @@ parser.add_argument("--paired_eval", action="store_true",
 parser.add_argument("--unpaired", action="store_true",
                     help="--paired_eval variant that scores every episode instead of one per env "
                          "slot (larger n, but no cross-arm pairing).")
+parser.add_argument("--scenario_sync", action="store_true",
+                    help="Paired scenarios across SCRIPTS (E5): re-seed right before the scored reset and keep the "
+                         "per-step noise in lock-step per env slot (cfg noise_sync_seed = --seed), so "
+                         "play.py --paired_eval and baseline_drop.py at the same --seed/--num_envs fly the "
+                         "same scenario in every slot. Also writes per-slot scenario fields and the signed "
+                         "landing-error fields (E11). Off by default: without it the run is bit-identical "
+                         "to before.")
 parser.add_argument("--arm_name", type=str, default=None,
                     help="Label for this arm in the JSON/report (e.g. T5_ours_full).")
 parser.add_argument("--out-json", dest="out_json", type=str, default=None,
@@ -709,6 +716,7 @@ def run_policy_paired(env, policy_path, episodes):
                 "residual_path": args_cli.residual_path}
                if args_cli.const_residual is not None else {})},
         out_json=args_cli.out_json,
+        scenario_seed=args_cli.seed if args_cli.scenario_sync else None,
     )
 
     if dump is not None:
@@ -960,6 +968,10 @@ def main():
     # after the edits above or a checkpoint will load against the wrong width.
     if hasattr(env_cfg, "model_err"):
         env_cfg.__post_init__()
+    if args_cli.scenario_sync:
+        if not hasattr(env_cfg, "noise_sync_seed"):
+            raise SystemExit("[play] --scenario_sync is task-env only")
+        env_cfg.noise_sync_seed = int(args_cli.seed)
     env = gym.make(args_cli.task, cfg=env_cfg)
     env = RslRlVecEnvWrapper(env)
 

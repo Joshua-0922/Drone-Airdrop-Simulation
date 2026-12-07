@@ -82,6 +82,21 @@ parser.add_argument("--seed", type=int, default=1000,
                     help="Eval seed. Keep DISJOINT from the training seeds (42/43/44).")
 parser.add_argument("--unpaired", action="store_true",
                     help="Score every episode instead of one per env slot (loses pairing).")
+parser.add_argument("--state_source", type=str, default="true", choices=["true", "observed"],
+                    help="State the release rule and the approach controller read (E6). true = the "
+                         "simulator's state (default, the original arms). observed = the policy's own "
+                         "observation channels: velocity and altitude decoded from the perturbed "
+                         "observation (odometry delay, per-step noise, per-episode bias), and the "
+                         "horizontal position from the observed target offset once the marker is "
+                         "detected (the true position before, when the arm flies blind anyway). "
+                         "Not for --arm nmpc (its own state path).")
+parser.add_argument("--scenario_sync", action="store_true",
+                    help="Paired scenarios across SCRIPTS (E5): re-seed right before the scored reset and keep the "
+                         "per-step noise in lock-step per env slot (cfg noise_sync_seed = --seed), so "
+                         "play.py --paired_eval and baseline_drop.py at the same --seed/--num_envs fly the "
+                         "same scenario in every slot. Also writes per-slot scenario fields and the signed "
+                         "landing-error fields (E11). Off by default: without it the run is bit-identical "
+                         "to before.")
 parser.add_argument("--out-json", type=str, default=None)
 # --- approach controller knobs (shared by every arm) ---
 parser.add_argument("--approach_speed", type=float, default=4.0, help="m/s cap on the run-in.")
@@ -197,6 +212,24 @@ def _perceived(u: torch.nn.Module, pos_xy: torch.Tensor) -> torch.Tensor:
     if p is None or not bool(u.cfg.perception.pixel_quantize):
         return u._target_xy
     return p
+
+
+# Observation layout of the task env (task_env._get_observations): [0:2] target offset / 20 m,
+# [6:9] velocity / 10 m/s, [18] altitude / 20 m. observe_wind inserts its channels AFTER these.
+OBS_REL, OBS_VEL, OBS_ALT = slice(0, 2), slice(6, 9), 18
+
+
+def _observed_state(obs, u, aim_xy, pos_xy_true):
+    """(pos_xy, alt, vel_xy, vz) as the policy observes them (--state_source observed)."""
+    try:
+        o = obs["policy"]
+    except (TypeError, KeyError, IndexError):
+        o = obs
+    det = getattr(u, "_detected", None)
+    rel = o[:, OBS_REL] * 20.0
+    pos_xy = (torch.where(det.unsqueeze(-1), aim_xy - rel, pos_xy_true) if det is not None else pos_xy_true)
+    vel = o[:, OBS_VEL] * 10.0
+    return pos_xy, o[:, OBS_ALT] * 20.0, vel[:, :2], vel[:, 2]
 
 
 def _predict_series(u, pos_xy, vel_xy, alt, vz, steps, dt):
@@ -322,6 +355,8 @@ class BaselineController:
         pos_xy, alt, vel_xy, vz = pos[:, :2], pos[:, 2], vel[:, :2], vel[:, 2]
 
         aim_xy = _perceived(u, pos_xy)
+        if args_cli.state_source == "observed":
+            pos_xy, alt, vel_xy, vz = _observed_state(obs, u, aim_xy, pos_xy)
         detected = getattr(u, "_detected", None)
         if detected is None:
             detected = torch.ones_like(alt, dtype=torch.bool)
@@ -443,6 +478,10 @@ def main():
         env_cfg.viewer.lookat = (0.0, 0.0, 0.0)
 
     env_cfg.__post_init__()
+    if args_cli.scenario_sync:
+        if not hasattr(env_cfg, "noise_sync_seed"):
+            raise SystemExit("[baseline] --scenario_sync is task-env only")
+        env_cfg.noise_sync_seed = int(args_cli.seed)
 
     env = gym.make(args_cli.task, cfg=env_cfg,
                    render_mode="rgb_array" if args_cli.video else None)
@@ -454,6 +493,8 @@ def main():
             video_length=args_cli.video_length, disable_logger=True)
         print(f"[baseline] recording {args_cli.video_length} frames -> {args_cli.video}", flush=True)
     u = env.unwrapped
+    if args_cli.state_source != "true" and args_cli.arm == "nmpc":
+        raise SystemExit("[baseline] --state_source observed is not implemented for --arm nmpc")
     if args_cli.arm == "nmpc":
         ctrl = baseline_nmpc.NmpcDropController(u, args_cli, _perceived)
     else:
@@ -486,8 +527,10 @@ def main():
               "pass_speed": ctrl.pass_speed,
               "flight_profile": "p_control" if ctrl.pass_speed <= 0.0 else "constant_speed_pass",
               "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed,
+              **({"state_source": args_cli.state_source} if args_cli.state_source != "true" else {}),
               **wind_meta, **getattr(ctrl, "extra_meta", {})},
         out_json=args_cli.out_json,
+        scenario_seed=args_cli.seed if args_cli.scenario_sync else None,
     )
     if getattr(ctrl, "wind", None) is not None:
         ctrl.wind.finish(args_cli.out_json)

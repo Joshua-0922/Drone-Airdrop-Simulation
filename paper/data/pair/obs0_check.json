@@ -1,0 +1,1334 @@
+{
+ "SY0_GATE_s1_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s1_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s1_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s2_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s2_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s2_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s4_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s4_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_GATE_s4_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s1_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s1_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s1_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s2_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s2_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s2_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s4_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s4_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_HAND_s4_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s1_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s1_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s1_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s2_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s2_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s2_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s4_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s4_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_L0_s4_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s1_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s1_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s1_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s2_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s2_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s2_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s4_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s4_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_OBSPATH_s4_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s1_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s1_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s1_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s2_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s2_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s2_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s4_s6000.json": {
+  "ref": "SY0_GATE_s1_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s4_s7000.json": {
+  "ref": "SY0_GATE_s1_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY0_TRUEW_s4_s8000.json": {
+  "ref": "SY0_GATE_s1_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_BDv1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_BDv1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_BDv1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_HW_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_HW_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_HW_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_HWfix_r0.5_v0.1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_HWfix_r0.5_v0.1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_HWfix_r0.5_v0.1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T0fix_r0.3_v0.3_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T0fix_r0.3_v0.3_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T0fix_r0.3_v0.3_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v1.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v1.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v1.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v2.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v2.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_T2v2.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv1.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv1.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv1.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv2.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv2.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SYOB_WCv2.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_BDv1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_BDv1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_BDv1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_GATE_s1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s2_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s2_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s2_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s4_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s4_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_GATE_s4_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s2_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s2_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s2_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s4_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s4_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HAND_s4_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_HW_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_HW_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_HW_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_HWfix_r0.5_v0.1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_HWfix_r0.5_v0.1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_HWfix_r0.5_v0.1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_L0_s1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s2_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s2_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s2_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s4_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s4_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_L0_s4_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_NMPCv1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_NMPCv1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_NMPCv1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_NMPCv2.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_NMPCv2.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_NMPCv2.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_OBSPATH_s1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s2_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s2_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s2_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s4_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s4_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_OBSPATH_s4_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_T0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T0fix_r0.3_v0.3_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T0fix_r0.3_v0.3_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T0fix_r0.3_v0.3_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v1.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v1.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v1.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v2.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v2.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_T2v2.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_TRUEW_s1_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s1_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s1_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s2_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s2_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s2_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s4_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 118,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s4_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 137,
+  "max_abs_diff": 8.940696716308594e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_TRUEW_s4_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 136,
+  "max_abs_diff": 5.960464477539063e-08,
+  "channels": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "SY_WCv1.0_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv1.0_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv1.0_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv1.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv1.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv1.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv2.5_s6000.json": {
+  "ref": "SYOB_BDv1.0_s6000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv2.5_s7000.json": {
+  "ref": "SYOB_BDv1.0_s7000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ },
+ "SY_WCv2.5_s8000.json": {
+  "ref": "SYOB_BDv1.0_s8000.json",
+  "slots_differing": 0,
+  "max_abs_diff": 0.0,
+  "channels": []
+ }
+}
