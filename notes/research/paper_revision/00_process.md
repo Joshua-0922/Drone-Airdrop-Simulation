@@ -36,6 +36,7 @@ type: research
 | `25b_number_audit_r2.md` | r2 원고 수치 1,151개 감사: 불일치 2·출처 없음 2·조건 다름 5·반올림 1 | 완료 |
 | `25c_number_audit_r3.md` ([[research/paper_revision/25c_number_audit_r3]]) | r3.2 원고 수치 2,010개 감사: 불일치 3곳(주석으로 사라진 문장 포함)·조건 다름 2·반올림 4 | 완료 |
 | `30_review_r1.md` | 리뷰어 1차 심사(r2.1): Weak reject(C, 평균 3.00), 미방어 중대 결함 M1·M11, 재심 조건 | 완료 |
+| `32_review_r2.md` ([[research/paper_revision/32_review_r2]]) | 리뷰어 2차 심사(r3.3): Borderline(B−, 평균 3.71), 미방어 중대 결함 N1(요구 조건 이점의 근거·학습 정책 사용 이유), 서술 3곳 수정 시 Weak accept | 완료 |
 | `27_r1_results_and_next_experiments.md` | 오늘 실험 결과 종합(exp_066, 외부 비교 방법)과 추가로 필요한 실험 E1–E19 | 완료 |
 | `20_research_plan.md` · `proposal_*.md` 5개 | 추가 연구 계획과 제안서(사용자 결정 대상) | 완료 |
 | `21_student_answers_r1.md` | 지도교수 질문 22개에 대한 답 | 완료 |
