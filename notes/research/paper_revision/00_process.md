@@ -38,6 +38,7 @@ type: research
 | `30_review_r1.md` | 리뷰어 1차 심사(r2.1): Weak reject(C, 평균 3.00), 미방어 중대 결함 M1·M11, 재심 조건 | 완료 |
 | `32_review_r2.md` ([[research/paper_revision/32_review_r2]]) | 리뷰어 2차 심사(r3.3): Borderline(B−, 평균 3.71), 미방어 중대 결함 N1(요구 조건 이점의 근거·학습 정책 사용 이유), 서술 3곳 수정 시 Weak accept | 완료 |
 | `33_review_r3.md` ([[research/paper_revision/33_review_r3]]) | 리뷰어 3차 심사(r3.4): **Weak accept(B, 4.0), 통과**. 치명·미방어 중대 0. 제출 전 조건: N1 한정문 세 곳 유지, U5 저자 채우기, E20o 시 사전 갈래대로 | 완료 |
+| `34_local_reproduction_plan.md` ([[research/paper_revision/34_local_reproduction_plan]]) | 원고의 서버(L4) 수치를 한 컴퓨터(RTX 5070 Ti)에서 다시 만드는 계획: A 평가만 13항목(필수 362회 약 3.4 h, 권장 +3.3 h), B 적합 재계산 2, C 학습 5(하드웨어 사실로 서술), D SITL 2(재구축 약 10 h CPU 또는 삭제), 선택용 seed 서술·재확인 판정, Isaac Lab 판(기록상 서버도 v2.3.2). 초안 `paper/data/localrepro/` | 계획(미실행) |
 | `27_r1_results_and_next_experiments.md` | 오늘 실험 결과 종합(exp_066, 외부 비교 방법)과 추가로 필요한 실험 E1–E19 | 완료 |
 | `20_research_plan.md` · `proposal_*.md` 5개 | 추가 연구 계획과 제안서(사용자 결정 대상) | 완료 |
 | `21_student_answers_r1.md` | 지도교수 질문 22개에 대한 답 | 완료 |
