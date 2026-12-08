@@ -1,0 +1,45 @@
+{
+ "meta": {
+  "method": "Same data, mask, label, episode split and features as\n  isaac_lab/_fit_sl_residual.py <v2_s1a.npz> <v2_s1b.npz> --label miss --gi --export_arm tilt --seed 0\n(the data loop below is a copy of that script for --mask attached --label miss), but instead of training it\nevaluates the exported TorchScript files (raw features -> metres, normalisation baked in):\n  mlp_obs.pt : 26 instantaneous observation channels       (paper: \"instantaneous observation\", 0.25-0.38)\n  mlp_gi.pt  : + 12 causal episode running means (tilt + gi)  (paper: \"+ running mean\", 0.47-0.59)\nR2 = 1 - SSE/SST on the held-out third of episodes (split rng seed 0), SST about the TRAIN mean, as report().\nCorrelation with the true wind: mlp_gi prediction at the release frame (last carried frame) of every landed\nepisode vs the wind at that frame, mean of the x and y Pearson coefficients (as isaac_lab/_r2_release.py).",
+  "split_seed": 0
+ },
+ "s1": {
+  "frames": 146195,
+  "episodes": 2900,
+  "train_frames": 97320,
+  "train_eps": 1934,
+  "test_frames": 48875,
+  "test_eps": 966,
+  "r2_heldout_obs": 0.2535005211830139,
+  "r2_heldout_obs_plus_running_mean": 0.4646528363227844,
+  "release_eps": 2900,
+  "corr_pred_vs_true_wind_release": 0.7881809370109407,
+  "corr_label_vs_true_wind_release": 0.690916173980433
+ },
+ "s2": {
+  "frames": 144653,
+  "episodes": 2962,
+  "train_frames": 96405,
+  "train_eps": 1975,
+  "test_frames": 48248,
+  "test_eps": 987,
+  "r2_heldout_obs": 0.35660678148269653,
+  "r2_heldout_obs_plus_running_mean": 0.5397293269634247,
+  "release_eps": 2962,
+  "corr_pred_vs_true_wind_release": 0.8424068212323486,
+  "corr_label_vs_true_wind_release": 0.8032929439167604
+ },
+ "s4": {
+  "frames": 142777,
+  "episodes": 2944,
+  "train_frames": 95208,
+  "train_eps": 1963,
+  "test_frames": 47569,
+  "test_eps": 981,
+  "r2_heldout_obs": 0.3832150101661682,
+  "r2_heldout_obs_plus_running_mean": 0.5847426652908325,
+  "release_eps": 2944,
+  "corr_pred_vs_true_wind_release": 0.8577755933514819,
+  "corr_label_vs_true_wind_release": 0.8145536510329017
+ }
+}

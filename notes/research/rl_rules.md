@@ -1219,6 +1219,21 @@ RL만 떠안는다. ③ 학습 잔차 권한 1.0 m vs SL 평가 2.0 m로 클램�
 - 우위 서술은 "같은 관측 조건, 재조정한 규칙 기준선(이 추정기 구조·사전 격자) 대비"로 한정한다.
 - 근거 노트: [[experiments/exp_073_e20o_lateral_steer_observed_retuned]] · [[research/rule_arm_observed_state_gap]]
 
+
+## Rule 58 — SITL의 외란 입력은 한 번 발행하지 말고, 구독을 확인해 반복 발행한 뒤 비행마다 설정을 기록·집계한다
+
+- 일정풍을 `gz topic -p`로 시작 4 s에 한 번 보내던 launch에서, 메시지가 사라져 무풍으로 돈 비행이 나왔다(이 컴퓨터 전 부하 시 맞바람 규칙 팔 3회 중 2회, 서버 원 실행 규칙 팔 바람 비행 60회 중 1회). 학습 팔은 결과만으로 손실을 가릴 수 없다.
+- 구독자 수 확인 → 같은 값 3회 발행 → `WIND_SET ... subscribers=N`을 로그에 남기고, 집계 스크립트가 단계마다 센다.
+- PX4 SITL은 Gazebo 시계에 lockstep이지만 Gazebo–ROS 경로는 아니다. "lockstep이라 결과가 CPU와 무관"이라고 쓰지 않고 반복 간 차이를 보고한다.
+- 근거 노트: [[experiments/exp_074_sitl_local_rebuild_px4_1162]] · [[research/sitl_wind_publish_and_lockstep]]
+
+## Rule 59 — 다른 GPU에서 다시 낸 수치는 미리 정한 판정 규칙으로 비교하고, 구간 끝이 0 근처인 판정은 경계로 다룬다
+
+- 같은 체크포인트·가중치·평가 seed라도 GPU가 바뀌면 학습 팔은 에피소드 단위로 다르고, 규칙 기준선도 외란이 크면 다르다($s \le 1$ 99.7%가 1 mm 안, $s \ge 1.5$ 3.8%가 다름, 최대 1.17 m). "규칙 팔은 기계와 무관하게 같다"는 조건을 붙여 쓴다.
+- 재실행 전에 "같은 선택"의 판정(순서, 구간의 0 포함)을 적고 그 규칙으로만 결론을 낸다. L4 → RTX 5070 Ti에서 방법 선택 네 개(S1–S4)는 모두 같았지만, 구간 하한이 0에서 수 %p 안이던 판정 두 개(돌풍만 τ 1 s, 교차 주입 제외 행 seed 2)는 뒤집혔다.
+- 진행 기록의 "FAILED"는 JSON summary(배달 수·종료 원인)를 열어 본 뒤 재실행을 정한다. 착지 0개(정책 seed 3, 200/200 추락)에서 요약 분위수가 빈 목록으로 실패한 것이 평가 실패로 보였다.
+- 근거 노트: [[experiments/exp_075_localrepro_server_results_on_local]] · [[research/cross_gpu_reproduction_verdict]]
+
 ---
 
 ## Known Failure Modes

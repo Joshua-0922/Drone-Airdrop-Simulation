@@ -1,5 +1,9 @@
 #!/bin/bash
-# 초안(DRAFT, 2026-12-08) — 실행하지 않았다. 계획: notes/research/paper_revision/34_local_reproduction_plan.md
+# 실행본(2026-12-08, exp_075). 계획: notes/research/paper_revision/34_local_reproduction_plan.md
+# 초안에서 바꾼 것(판정 규칙·인자·seed는 그대로): 실행 사본 = 커밋된 코드(git archive HEAD isaac_lab → tmp/rebuild_local,
+#   해시는 tmp/rebuild_local/COMMIT_HASH.txt), 모든 Isaac 실행을 flock $R/out/gpu.lock 으로 감쌈(다른 에이전트와 GPU 교대),
+#   GPU 대기·시작 시각 기록은 잠금 안의 gpu_exec.sh가 함(시간 초과는 시작 시각부터), 진행 기록은 $O/progress.md,
+#   regr에 잔차 팔(VERIFY_both = ablation_ci.py가 요구하는 칸)을 추가, 숫자 비교는 numpy가 있는 venv python.
 #
 # 목적: 원고에서 서버(NVIDIA L4 컨테이너)에서 나온 Isaac 평가 수치를 이 컴퓨터(RTX 5070 Ti, Isaac Sim 5.1.0,
 #       Isaac Lab 2.3.2)에서 같은 체크포인트·같은 가중치·같은 인자로 다시 평가한다. 재학습·재적합은 하지 않는다.
@@ -23,10 +27,21 @@ set -u
 R=~/yoonho_ws/isaac_verify_restore; T=$R/tmp; IL=$R/il.sh
 O=$R/out/localrepro; L=$O/sel; ST=$O/status
 REPO=/home/hoyaaa04/yoonho_ws/Drone-Airdrop-Simulation
-NOTE=${NOTE:-$REPO/notes/experiments/exp_074_localrepro_sel_seed_rerun.md}   # 실행할 때 만들 실험 노트(번호는 그때 확인)
+NOTE=$O/progress.md                                                           # 평가 한 줄 기록(실험 노트 exp_075가 요약)
 M4=$R/out/m4/eval                                                            # exp_065의 로컬 구 seed JSON(L0, HAND, GRU)
-mkdir -p $O; cd $T/rebuild
-# 실행 전: 저장소 isaac_lab/과 실행 사본을 맞춘다 → rsync -a $REPO/isaac_lab/ $T/rebuild/  (regr 단계가 결과 동일성을 확인)
+LOCK=$R/out/gpu.lock; PY=~/yoonho_ws/env_isaaclab/bin/python
+mkdir -p $O; cd $T/rebuild_local
+# 실행 사본: git archive HEAD isaac_lab | tar -x → $T/rebuild_local (작업 트리 rsync 금지; regr 단계가 결과 동일성을 확인)
+cat > $O/gpu_exec.sh <<'EOS'
+#!/bin/bash
+# flock 안에서: GPU 여유 >= 4.5 GiB까지 기다린 뒤 시작 시각을 남기고 il.sh로 exec
+M=$1; shift
+while :; do read u t < <(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits | head -1 | tr -d ',')
+  [ $((t-u)) -ge 4608 ] && break; sleep 30; done
+date +%s > "$M"
+exec ~/yoonho_ws/isaac_verify_restore/il.sh "$@"
+EOS
+chmod +x $O/gpu_exec.sh
 
 POL() { ls -d $T/l0_s2r7/logs/drone_airdrop_ppo/*_$1 2>/dev/null || ls -d $T/l0_s2r7b/logs/drone_airdrop_ppo/*_$1; }
 declare -A CK=( [s1]=$(POL s1)/model_1000.pt [s2]=$(POL s2)/model_1000.pt [s4]=$(POL s4)/model_final.pt )
@@ -68,17 +83,19 @@ desc() { local p; for p in $(ps -o pid= --ppid $1 2>/dev/null); do desc $p; echo
 okjson() { python3 -c 'import json,sys; json.load(open(sys.argv[1]))["episodes"]' "$1" 2>/dev/null; }
 run() {  # OUTFILE EPISODES SCRIPT ARGS...   (r2_run.sh와 같은 감시: JSON 뒤 90 s 넘게 살아 있으면 kill, JSON 없이 900 s면 kill)
   local f=$1 ep=$2; shift 2; mkdir -p $(dirname $f); [ -s "$f" ] && return
-  wait_gpu; st "=== $(date +%T) $f"; local t0=$(date +%s) tj="" extra=""
-  $IL -p "$@" --headless --episodes $ep --num_envs $ep --out-json "$f" < /dev/null > "${f%.json}.log" 2>&1 &
+  st "=== $(date +%T) $f"; local mk="${f%.json}.started" t0="" tj="" extra=""; rm -f "$mk"
+  flock $LOCK $O/gpu_exec.sh "$mk" -p "$@" --headless --episodes $ep --num_envs $ep --out-json "$f" < /dev/null > "${f%.json}.log" 2>&1 &
   local pid=$!
   while kill -0 $pid 2>/dev/null; do
     sleep 3
+    [ -z "$t0" ] && [ -s "$mk" ] && t0=$(cat "$mk")
     if [ -z "$tj" ] && [ -s "$f" ] && okjson "$f"; then tj=$(date +%s); fi
     if [ -n "$tj" ] && [ $(( $(date +%s) - tj )) -gt 90 ]; then
-      kill -9 $(desc $pid) $pid 2>/dev/null; st "HANG-KILL $f"; extra=" (종료 멈춤 → kill)"; break; fi
-    if [ -z "$tj" ] && [ $(( $(date +%s) - t0 )) -gt 900 ]; then
-      kill -9 $(desc $pid) $pid 2>/dev/null; st "TIMEOUT-KILL $f"; break; fi
+      kill -9 $(desc $pid) 2>/dev/null; st "HANG-KILL $f"; extra=" (종료 멈춤 → kill)"; break; fi
+    if [ -n "$t0" ] && [ -z "$tj" ] && [ $(( $(date +%s) - t0 )) -gt 900 ]; then
+      kill -9 $(desc $pid) 2>/dev/null; st "TIMEOUT-KILL $f"; break; fi
   done
+  [ -z "$t0" ] && [ -s "$mk" ] && t0=$(cat "$mk"); [ -z "$t0" ] && t0=$(date +%s); rm -f "$mk"
   wait $pid 2>/dev/null; local rc=$?
   okjson "$f" || { st "FAIL $f rc=$rc"; mv -f "$f" "$f.bad" 2>/dev/null; }
   [ -n "$tj" ] && local dt=$(( tj - t0 )) || local dt=$(( $(date +%s) - t0 ))
@@ -99,14 +116,17 @@ G() { echo $T/grus8/$1/res_gru_S.pt; }              # GRU 잔차(제거 실험 �
 
 stage_regr() {  # (1) 학습 팔: 기존 로컬 m4 JSON과 비트 일치 (2) 규칙 팔: 서버 base9 JSON과 에피소드 단위 일치(≤ 1 mm)
   pl $O/regr/L0_s1_dr1.0_s3000.json ${CK[s1]} 3000 1.0 $MD --no_residual --arm_name L0_s1
+  pl $L/abl10/eval/VERIFY_both_s1_s3000.json ${CK[s1]} 3000 1.0 $MD --sl_residual $(H s1) --arm_name HAND_s1   # = abl10 VERIFY_both
   bd $O/regr/T0_dr1.0_s3000.json 3000 1.0 $MD --arm hover
-  python3 - $O/regr/L0_s1_dr1.0_s3000.json $M4/L0_s1_dr1.0_s3000.json $O/regr/T0_dr1.0_s3000.json \
-      $REPO/paper/data/base9/eval/T0_dr1.0_s3000.json >> $ST <<'PY'
+  $PY - $O/regr/L0_s1_dr1.0_s3000.json $M4/L0_s1_dr1.0_s3000.json $O/regr/T0_dr1.0_s3000.json \
+      $REPO/paper/data/base9/eval/T0_dr1.0_s3000.json $L/abl10/eval/VERIFY_both_s1_s3000.json $M4/HAND_s1_dr1.0_s3000.json <<'PY' | tee -a $ST
 import json, sys
 import numpy as np
 E = lambda p: json.load(open(p))["episodes"]
-a, b, c, d = (E(p) for p in sys.argv[1:5])
-same = all(a[k] == b[k] for k in ("release_impact_err", "landed", "payload_bc_scale", "release_delay", "deliver_time_s"))
+a, b, c, d, h, m = (E(p) for p in sys.argv[1:7])
+K = ("release_impact_err", "landed", "payload_bc_scale", "release_delay", "deliver_time_s")
+same = all(a[k] == b[k] for k in K)
+print("REGR residual (VERIFY_both) identical to out/m4 HAND:", all(h[k] == m[k] for k in K))
 dmax = float(np.nanmax(np.abs(np.asarray(c["release_impact_err"], float) - np.asarray(d["release_impact_err"], float))))
 print("REGR learned identical to out/m4:", same, "-> run stage m4sel" if not same else "")
 print("REGR rule max |diff| vs server base9 [m]:", round(dmax, 6), "(expect <= 0.001)")
