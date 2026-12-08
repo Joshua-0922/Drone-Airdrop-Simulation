@@ -15,8 +15,8 @@ plugins of the airframe and the payload use it as the air velocity. Steady and u
 """
 import argparse, json, math, os, subprocess, time
 
-MODELS = "/workspace/gazebo_models"
-PKG = "/workspace/ros2_ws/src/drop_policy"
+MODELS = os.environ.get("DROP_GZ_MODELS", "/workspace/gazebo_models")         # container defaults;
+PKG = os.environ.get("DROP_POLICY_PKG", "/workspace/ros2_ws/src/drop_policy")  # scripts/sitl/ sets both
 SCENARIOS = {  # name: heading_deg, speed, alt, marker_dist, lateral, wind (x, y) ENU m/s
     # inside the Isaac handoff ranges (task_env.HandoffCfg): alt 6-8 m, speed 2-6 m/s, heading +-30 deg,
     # marker 18-22 m, lateral +-3 m; wind inside the training range (0-6 m/s). exp_043 used alt 9-11 m.
@@ -105,6 +105,7 @@ def run(name, sc, arm, out, video=False, rep=0, models=f"{PKG}/models/drop_polic
         subprocess.Popen(["bash", "-c", f"sleep 6; {subs}; wait"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     while time.time() - t0 < 240 and not os.path.exists(res):
         time.sleep(1)
+    wall_to_result = time.time() - t0   # land_sim_t / this = real-time factor (sim clock starts with gz sim)
     time.sleep(3)
     p.terminate()
     try:
@@ -118,6 +119,7 @@ def run(name, sc, arm, out, video=False, rep=0, models=f"{PKG}/models/drop_polic
     r = json.load(open(res))
     rel = r.get("release") or {}
     r.update(scenario=name, rep=rep, wind_enu=list(sc["wind"]), wind_steady=True, wall_s=round(time.time() - t0, 1),
+             wall_to_result_s=round(wall_to_result, 1),
              release_speed=rel.get("speed_xy"), release_alt=rel.get("alt"), release_vz=rel.get("vz"))
     json.dump(r, open(res, "w"), indent=1)
     print(f"{tag}: {r['outcome']} err={r.get('impact_err')} release v={rel.get('speed_xy')} alt={rel.get('alt')} "

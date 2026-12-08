@@ -54,8 +54,13 @@ class DroneControllerNode(Node):
             Float32, '/drone/cmd/yaw', self.yaw_command_callback, 10)
         self.target_yaw_ned = float('nan')
 
+        # PX4 v1.16 publishes VehicleStatus (message version 1) on '/fmu/out/vehicle_status_v1';
+        # v1.15 on '/fmu/out/vehicle_status'. Subscribe to both so either firmware works.
         self.status_sub = self.create_subscription(
             VehicleStatus, '/fmu/out/vehicle_status',
+            self.vehicle_status_callback, sub_qos)
+        self.status_sub_v1 = self.create_subscription(
+            VehicleStatus, '/fmu/out/vehicle_status_v1',
             self.vehicle_status_callback, sub_qos)
 
         # #3: ack stream — lets us log *why* PX4 rejected an arm command

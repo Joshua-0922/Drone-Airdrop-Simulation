@@ -1,0 +1,33 @@
+cond  run                     err[m]  rel_v  rel_alt  deliver  sim_s/wall_s
+idle  S1_straight_L0_r0        0.267  1.26  6.55  6.36  0.92
+idle  S1_straight_L0_r1        0.220  1.31  6.68  6.37  0.93
+idle  S1_straight_L0_r2        0.286  1.93  6.28  6.01  0.93
+idle  S1_straight_T0_r0        0.045  0.30  5.28  8.91  0.92
+idle  S1_straight_T0_r1        0.033  0.27  5.37  8.87  0.94
+idle  S1_straight_T0_r2        0.043  0.31  5.22  8.96  0.94
+idle  W2_head4_L0_r0           0.128  2.00  6.56  6.39  0.94
+idle  W2_head4_L0_r1           0.150  2.22  6.43  6.17  0.93
+idle  W2_head4_L0_r2           0.181  2.07  6.44  6.26  0.93
+idle  W2_head4_T0_r0           0.370  0.13  5.31  11.95  0.94
+idle  W2_head4_T0_r1           0.418  0.09  5.34  12.80  0.93
+idle  W2_head4_T0_r2           0.393  0.14  5.20  12.02  0.94
+load  S1_straight_L0_r0        0.266  1.13  6.30  6.40  0.93
+load  S1_straight_L0_r1        0.182  1.80  6.59  6.03  0.92
+load  S1_straight_L0_r2        0.373  1.58  6.92  6.23  0.93
+load  S1_straight_T0_r0        0.043  0.29  5.25  9.05  0.93
+load  S1_straight_T0_r1        0.056  0.29  5.30  8.87  0.94
+load  S1_straight_T0_r2        0.038  0.28  5.28  8.99  0.92
+load  W2_head4_L0_r0           0.167  2.19  6.59  6.21  0.93
+load  W2_head4_L0_r1           0.144  2.16  6.61  6.31  0.93
+load  W2_head4_L0_r2           0.354  2.72  6.29  6.01  0.91
+load  W2_head4_T0_r0           0.409  0.08  5.28  12.78  0.94
+load  W2_head4_T0_r1           0.397  0.12  5.25  12.24  0.93
+load  W2_head4_T0_r2           0.406  0.11  5.20  12.46  0.93
+idle S1_straight_L0: n=3 median 0.267 min 0.220 max 0.286
+idle S1_straight_T0: n=3 median 0.043 min 0.033 max 0.045
+idle W2_head4_L0: n=3 median 0.150 min 0.128 max 0.181
+idle W2_head4_T0: n=3 median 0.393 min 0.370 max 0.418
+load S1_straight_L0: n=3 median 0.266 min 0.182 max 0.373
+load S1_straight_T0: n=3 median 0.043 min 0.038 max 0.056
+load W2_head4_L0: n=3 median 0.167 min 0.144 max 0.354
+load W2_head4_T0: n=3 median 0.406 min 0.397 max 0.409

@@ -1,0 +1,38 @@
+2026-12-08T09:10:30+09:00 batch start (PX4 v1.16.2, gz 8.15.0, ROS jazzy)
+2026-12-08T09:10:30+09:00 plant match: <rotorDragCoefficient>0 
+2026-12-08T09:10:30+09:00 stage gz_ft_data start (0/100)
+2026-12-08T10:25:20+09:00 stage gz_ft_data done (100/100)
+2026-12-08T10:25:20+09:00 fine-tune gz_ft from gz_ft_data: N = 20 100
+2026-12-08T10:25:24+09:00 fine-tune gz_ft done: L0 miss in Gazebo: mean [0.116 0.12 ] m, rms 0.470 m; Isaac RMR at release: R2 0.393, residual rms after correction 0.343 m
+2026-12-08T10:25:24+09:00 stage gz_rand_L0 start (0/50)
+2026-12-08T11:02:37+09:00 stage gz_rand_L0 done (50/50)
+2026-12-08T11:02:37+09:00 stage gz_rand_RMR start (0/50)
+2026-12-08T11:39:41+09:00 stage gz_rand_RMR done (50/50)
+2026-12-08T11:39:41+09:00 stage gz_rand_ft20 start (0/50)
+2026-12-08T12:16:59+09:00 stage gz_rand_ft20 done (50/50)
+2026-12-08T12:16:59+09:00 stage gz_rand_ft100 start (0/50)
+2026-12-08T12:54:09+09:00 stage gz_rand_ft100 done (50/50)
+2026-12-08T12:54:09+09:00 plant drag: <rotorDragCoefficient>8.06428e-05 
+2026-12-08T12:54:09+09:00 stage gzd_data start (0/100)
+2026-12-08T14:10:09+09:00 stage gzd_data done (100/100)
+2026-12-08T14:10:09+09:00 fine-tune gzd_ft from gzd_data: N = 20 50 100
+2026-12-08T14:10:13+09:00 fine-tune gzd_ft done: L0 miss in Gazebo: mean [0.37  0.173] m, rms 0.619 m; Isaac RMR at release: R2 -0.318, residual rms after correction 0.535 m
+2026-12-08T14:10:13+09:00 stage gzd_rand_L0 start (0/50)
+2026-12-08T14:47:46+09:00 stage gzd_rand_L0 done (50/50)
+2026-12-08T14:47:46+09:00 stage gzd_rand_RMR start (0/50)
+2026-12-08T15:25:19+09:00 stage gzd_rand_RMR done (50/50)
+2026-12-08T15:25:19+09:00 stage gzd_rand_ft20 start (0/50)
+2026-12-08T16:02:48+09:00 stage gzd_rand_ft20 done (50/50)
+2026-12-08T16:02:48+09:00 stage gzd_rand_ft50 start (0/50)
+2026-12-08T16:40:30+09:00 stage gzd_rand_ft50 done (50/50)
+2026-12-08T16:40:30+09:00 stage gzd_rand_ft100 start (0/50)
+2026-12-08T17:18:01+09:00 stage gzd_rand_ft100 done (50/50)
+2026-12-08T17:18:01+09:00 plant match: <rotorDragCoefficient>0 
+2026-12-08T17:18:01+09:00 stage gz_eval_exp063b start (0/120)
+2026-12-08T18:49:50+09:00 stage gz_eval_exp063b done (120/120)
+2026-12-08T18:49:50+09:00 plant match: <rotorDragCoefficient>0 
+2026-12-08T18:50:35+09:00 stage pitch_match done
+2026-12-08T18:50:35+09:00 plant drag: <rotorDragCoefficient>8.06428e-05 
+2026-12-08T18:51:21+09:00 stage pitch_drag done
+2026-12-08T18:51:21+09:00 plant match: <rotorDragCoefficient>0 
+2026-12-08T18:51:21+09:00 batch done: 772 / 772 flights with a result
