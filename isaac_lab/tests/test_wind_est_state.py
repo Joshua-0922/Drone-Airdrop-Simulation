@@ -197,6 +197,7 @@ def test_flag_default_true_and_observed_call_only_behind_it():
 
 def test_meta_key_and_guard():
     assert '**({"wind_est_state": args_cli.wind_est_state} if args_cli.wind_est_state != "true" else {})' in SRC
+    # E21 (exp_078): --arm nmpc added to the accepted arms (its disturbance observer, test_nmpc_observed.py)
     assert ('if args_cli.wind_est_state != "true" and (args_cli.state_source != "observed"\n'
-            '                                              or args_cli.arm not in baseline_wind.ARMS):') in SRC
+            '                                              or args_cli.arm not in baseline_wind.ARMS + ("nmpc",)):') in SRC
     assert "--wind_est_state observed needs --state_source observed and a wind-aware arm" in SRC

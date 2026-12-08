@@ -1,0 +1,57 @@
+{
+ "REGR_SY_NMPCv1.0_s6000": {
+  "ref": "paper/data/pair/eval/SY_NMPCv1.0_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ },
+ "REGR_SY_NMPCv2.5_s6000": {
+  "ref": "paper/data/pair/eval/SY_NMPCv2.5_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ },
+ "REGR_SY_NMPCv1.0_alt6.1_s6000": {
+  "ref": "paper/data/e20/eval/SY_NMPCv1.0_alt6.1_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ },
+ "REGR_SYOB_T2v1.0_s6000": {
+  "ref": "paper/data/pair/eval/SYOB_T2v1.0_s6000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ },
+ "REGR_K_WCv2.5_k0.5_t1.0_s1000": {
+  "ref": "paper/data/e20o/eval/K_WCv2.5_k0.5_t1.0_s1000.json",
+  "fields_compared": 46,
+  "fields_differing": [],
+  "fields_only_in_one": [
+   "scn_obs0"
+  ],
+  "summary_identical": true,
+  "meta_identical": true,
+  "identical": true
+ }
+}

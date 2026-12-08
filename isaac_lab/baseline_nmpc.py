@@ -521,10 +521,19 @@ class NmpcDropController:
     impact predictor. It does not read the wind, the per-episode ballistic
     coefficient, the release latency, the env's internal command filter state
     or its perturbed previous action.
+
+    E21 (exp_078), both optional and off by default (the default path is unchanged bit for bit):
+      ``observed_fn(obs, u, aim_xy, pos_xy_true) -> (pos_xy, alt, vel_xy, vz)`` replaces the vehicle state the MPC,
+      the reference, the blind cruise and the release rule read (``baseline_drop._observed_state``,
+      ``--state_source observed``);
+      ``dob_meas_fn(obs) -> (vel [N,3], ...)`` replaces the measured velocity the disturbance observer reads
+      (``baseline_drop._observed_wind_meas``, ``--wind_est_state observed``). Without it the observer reads the
+      simulator's velocity, as before.
     """
 
-    def __init__(self, u, args, perceived_fn, params: NmpcParams | None = None):
+    def __init__(self, u, args, perceived_fn, params: NmpcParams | None = None, observed_fn=None, dob_meas_fn=None):
         self.u, self.args, self._perceived = u, args, perceived_fn
+        self._observed, self._dob_meas = observed_fn, dob_meas_fn
         self.arm = "nmpc"
         a = u.cfg.action
         dev = u.device
@@ -623,6 +632,13 @@ class NmpcDropController:
         first_ep = self.ep_index == 0
 
         aim_xy = self._perceived(u, pos_xy)
+        v_dob = vel
+        if self._observed is not None:
+            pos_xy, alt, vel_xy, vz = self._observed(obs, u, aim_xy, pos_xy)
+            pos = torch.cat([pos_xy, alt.unsqueeze(-1)], dim=-1)
+            vel = torch.cat([vel_xy, vz.unsqueeze(-1)], dim=-1)
+        if self._dob_meas is not None:
+            v_dob = self._dob_meas(obs)[0]
         detected = getattr(u, "_detected", None)
         if detected is None:
             detected = torch.ones(n, dtype=torch.bool, device=u.device)
@@ -641,7 +657,7 @@ class NmpcDropController:
             self.latched = self.latched & ~fresh
             self.mpc_was_on = self.mpc_was_on & ~fresh
         if self.use_dob:
-            d_new = self.dob.update(self.d_hat, vel, self.v_model_nod)
+            d_new = self.dob.update(self.d_hat, v_dob, self.v_model_nod)
             self.d_hat = torch.where(fresh.unsqueeze(-1), self.d_hat, d_new)
         d_hat = self.d_hat
 

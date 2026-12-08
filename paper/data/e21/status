@@ -1,0 +1,352 @@
+=== 23:31:51 REGR_SY_NMPCv1.0_s6000
+done REGR_SY_NMPCv1.0_s6000 27 s
+=== 23:32:21 REGR_SY_NMPCv2.5_s6000
+done REGR_SY_NMPCv2.5_s6000 24 s
+=== 23:32:48 REGR_SY_NMPCv1.0_alt6.1_s6000
+done REGR_SY_NMPCv1.0_alt6.1_s6000 24 s
+=== 23:33:18 REGR_SYOB_T2v1.0_s6000
+done REGR_SYOB_T2v1.0_s6000 12 s
+=== 23:33:36 REGR_K_WCv2.5_k0.5_t1.0_s1000
+done REGR_K_WCv2.5_k0.5_t1.0_s1000 18 s
+regr DONE 23:33:57
+=== 23:33:57 DRY_CCv1.0
+done DRY_CCv1.0 12 s
+=== 23:34:13 DRY_WCv1.0
+done DRY_WCv1.0 12 s
+=== 23:34:28 DRY_BDv1.0
+done DRY_BDv1.0 15 s
+=== 23:34:46 DRY_HW
+done DRY_HW 15 s
+=== 23:35:04 DRY_NMv1.0
+done DRY_NMv1.0 15 s
+=== 23:35:25 DRY_NMv2.5
+done DRY_NMv2.5 15 s
+dry DONE 23:35:43
+=== 23:36:00 G_WCv1.0_t0.5
+done G_WCv1.0_t0.5 18 s
+=== 23:36:21 G_WCv1.0_t1.0
+done G_WCv1.0_t1.0 18 s
+=== 23:36:42 G_WCv1.0_t2.0
+done G_WCv1.0_t2.0 15 s
+=== 23:37:03 G_WCv1.0_t4.0
+done G_WCv1.0_t4.0 18 s
+=== 23:37:24 G_WCv1.0_t8.0
+done G_WCv1.0_t8.0 18 s
+=== 23:37:45 G_WCv1.5_t0.5
+done G_WCv1.5_t0.5 18 s
+=== 23:38:06 G_WCv1.5_t1.0
+done G_WCv1.5_t1.0 18 s
+=== 23:38:27 G_WCv1.5_t2.0
+done G_WCv1.5_t2.0 18 s
+=== 23:38:48 G_WCv1.5_t4.0
+done G_WCv1.5_t4.0 18 s
+=== 23:39:09 G_WCv1.5_t8.0
+done G_WCv1.5_t8.0 18 s
+=== 23:39:30 G_WCv2.5_t0.5
+done G_WCv2.5_t0.5 18 s
+=== 23:39:51 G_WCv2.5_t1.0
+done G_WCv2.5_t1.0 18 s
+=== 23:40:12 G_WCv2.5_t2.0
+done G_WCv2.5_t2.0 18 s
+=== 23:40:33 G_WCv2.5_t4.0
+done G_WCv2.5_t4.0 18 s
+=== 23:40:54 G_WCv2.5_t8.0
+done G_WCv2.5_t8.0 18 s
+=== 23:41:15 G_BDv1.0_t0.5
+done G_BDv1.0_t0.5 18 s
+=== 23:41:36 G_BDv1.0_t1.0
+done G_BDv1.0_t1.0 18 s
+=== 23:41:57 G_BDv1.0_t2.0
+done G_BDv1.0_t2.0 18 s
+=== 23:42:19 G_BDv1.0_t4.0
+done G_BDv1.0_t4.0 18 s
+=== 23:42:40 G_BDv1.0_t8.0
+done G_BDv1.0_t8.0 18 s
+=== 23:43:01 G_HWref_r0.8_v0.6_t1.0
+done G_HWref_r0.8_v0.6_t1.0 18 s
+=== 23:43:22 G_HW_r0.3_v0.1_t0.5
+done G_HW_r0.3_v0.1_t0.5 18 s
+=== 23:43:43 G_HW_r0.3_v0.1_t1.0
+done G_HW_r0.3_v0.1_t1.0 18 s
+=== 23:44:04 G_HW_r0.3_v0.1_t2.0
+done G_HW_r0.3_v0.1_t2.0 18 s
+=== 23:44:25 G_HW_r0.3_v0.1_t4.0
+done G_HW_r0.3_v0.1_t4.0 18 s
+=== 23:44:46 G_HW_r0.3_v0.1_t8.0
+done G_HW_r0.3_v0.1_t8.0 18 s
+=== 23:45:07 G_HW_r0.3_v0.2_t0.5
+done G_HW_r0.3_v0.2_t0.5 18 s
+=== 23:45:28 G_HW_r0.3_v0.2_t1.0
+done G_HW_r0.3_v0.2_t1.0 18 s
+=== 23:45:49 G_HW_r0.3_v0.2_t2.0
+done G_HW_r0.3_v0.2_t2.0 18 s
+=== 23:46:10 G_HW_r0.3_v0.2_t4.0
+done G_HW_r0.3_v0.2_t4.0 18 s
+=== 23:46:31 G_HW_r0.3_v0.2_t8.0
+done G_HW_r0.3_v0.2_t8.0 18 s
+=== 23:46:52 G_HW_r0.3_v0.3_t0.5
+done G_HW_r0.3_v0.3_t0.5 18 s
+=== 23:47:13 G_HW_r0.3_v0.3_t1.0
+done G_HW_r0.3_v0.3_t1.0 18 s
+=== 23:47:34 G_HW_r0.3_v0.3_t2.0
+done G_HW_r0.3_v0.3_t2.0 18 s
+=== 23:47:55 G_HW_r0.3_v0.3_t4.0
+done G_HW_r0.3_v0.3_t4.0 18 s
+=== 23:48:16 G_HW_r0.3_v0.3_t8.0
+done G_HW_r0.3_v0.3_t8.0 18 s
+=== 23:48:37 G_HW_r0.5_v0.1_t0.5
+done G_HW_r0.5_v0.1_t0.5 18 s
+=== 23:48:58 G_HW_r0.5_v0.1_t1.0
+done G_HW_r0.5_v0.1_t1.0 18 s
+=== 23:49:19 G_HW_r0.5_v0.1_t2.0
+done G_HW_r0.5_v0.1_t2.0 19 s
+=== 23:49:41 G_HW_r0.5_v0.1_t4.0
+done G_HW_r0.5_v0.1_t4.0 18 s
+=== 23:50:02 G_HW_r0.5_v0.1_t8.0
+done G_HW_r0.5_v0.1_t8.0 18 s
+=== 23:50:23 G_HW_r0.5_v0.2_t0.5
+done G_HW_r0.5_v0.2_t0.5 18 s
+=== 23:50:44 G_HW_r0.5_v0.2_t1.0
+done G_HW_r0.5_v0.2_t1.0 18 s
+=== 23:51:05 G_HW_r0.5_v0.2_t2.0
+done G_HW_r0.5_v0.2_t2.0 18 s
+=== 23:51:26 G_HW_r0.5_v0.2_t4.0
+done G_HW_r0.5_v0.2_t4.0 18 s
+=== 23:51:47 G_HW_r0.5_v0.2_t8.0
+done G_HW_r0.5_v0.2_t8.0 18 s
+=== 23:52:08 G_HW_r0.5_v0.3_t0.5
+done G_HW_r0.5_v0.3_t0.5 18 s
+=== 23:52:29 G_HW_r0.5_v0.3_t1.0
+done G_HW_r0.5_v0.3_t1.0 18 s
+=== 23:52:50 G_HW_r0.5_v0.3_t2.0
+done G_HW_r0.5_v0.3_t2.0 18 s
+=== 23:53:11 G_HW_r0.5_v0.3_t4.0
+done G_HW_r0.5_v0.3_t4.0 18 s
+=== 23:53:32 G_HW_r0.5_v0.3_t8.0
+done G_HW_r0.5_v0.3_t8.0 18 s
+=== 23:53:53 G_NMv1.0_qp4_qu0.1_c0.125
+done G_NMv1.0_qp4_qu0.1_c0.125 33 s
+=== 23:54:29 G_NMv1.0_qp4_qu0.1_c0.25
+done G_NMv1.0_qp4_qu0.1_c0.25 33 s
+=== 23:55:05 G_NMv1.0_qp4_qu0.1_c0.5
+done G_NMv1.0_qp4_qu0.1_c0.5 33 s
+=== 23:55:41 G_NMv1.0_qp4_qu0.1_c1
+done G_NMv1.0_qp4_qu0.1_c1 33 s
+=== 23:56:17 G_NMv1.0_qp4_qu0.1_c2
+done G_NMv1.0_qp4_qu0.1_c2 33 s
+=== 23:56:53 G_NMv1.0_qp4_qu1_c0.125
+done G_NMv1.0_qp4_qu1_c0.125 21 s
+=== 23:57:17 G_NMv1.0_qp4_qu1_c0.25
+done G_NMv1.0_qp4_qu1_c0.25 21 s
+=== 23:57:41 G_NMv1.0_qp4_qu1_c0.5
+done G_NMv1.0_qp4_qu1_c0.5 22 s
+=== 23:58:09 G_NMv1.0_qp4_qu1_c1
+done G_NMv1.0_qp4_qu1_c1 24 s
+=== 23:58:36 G_NMv1.0_qp4_qu1_c2
+done G_NMv1.0_qp4_qu1_c2 24 s
+=== 23:59:03 G_NMv1.0_qp8_qu0.1_c0.125
+done G_NMv1.0_qp8_qu0.1_c0.125 33 s
+=== 23:59:42 G_NMv1.0_qp8_qu0.1_c0.25
+done G_NMv1.0_qp8_qu0.1_c0.25 33 s
+=== 00:00:18 G_NMv1.0_qp8_qu0.1_c0.5
+done G_NMv1.0_qp8_qu0.1_c0.5 33 s
+=== 00:00:54 G_NMv1.0_qp8_qu0.1_c1
+done G_NMv1.0_qp8_qu0.1_c1 36 s
+=== 00:01:33 G_NMv1.0_qp8_qu0.1_c2
+done G_NMv1.0_qp8_qu0.1_c2 36 s
+=== 00:02:12 G_NMv1.0_qp8_qu1_c0.125
+done G_NMv1.0_qp8_qu1_c0.125 24 s
+=== 00:02:39 G_NMv1.0_qp8_qu1_c0.25
+done G_NMv1.0_qp8_qu1_c0.25 24 s
+=== 00:03:06 G_NMv1.0_qp8_qu1_c0.5
+done G_NMv1.0_qp8_qu1_c0.5 27 s
+=== 00:03:36 G_NMv1.0_qp8_qu1_c1
+done G_NMv1.0_qp8_qu1_c1 27 s
+=== 00:04:06 G_NMv1.0_qp8_qu1_c2
+done G_NMv1.0_qp8_qu1_c2 27 s
+=== 00:04:39 G_NMv2.5_qp4_qu0.1_c0.125
+done G_NMv2.5_qp4_qu0.1_c0.125 33 s
+=== 00:05:15 G_NMv2.5_qp4_qu0.1_c0.25
+done G_NMv2.5_qp4_qu0.1_c0.25 33 s
+=== 00:05:51 G_NMv2.5_qp4_qu0.1_c0.5
+done G_NMv2.5_qp4_qu0.1_c0.5 33 s
+=== 00:06:27 G_NMv2.5_qp4_qu0.1_c1
+done G_NMv2.5_qp4_qu0.1_c1 33 s
+=== 00:07:03 G_NMv2.5_qp4_qu0.1_c2
+done G_NMv2.5_qp4_qu0.1_c2 36 s
+=== 00:07:42 G_NMv2.5_qp4_qu1_c0.125
+done G_NMv2.5_qp4_qu1_c0.125 21 s
+=== 00:08:07 G_NMv2.5_qp4_qu1_c0.25
+done G_NMv2.5_qp4_qu1_c0.25 21 s
+=== 00:08:31 G_NMv2.5_qp4_qu1_c0.5
+done G_NMv2.5_qp4_qu1_c0.5 21 s
+=== 00:08:55 G_NMv2.5_qp4_qu1_c1
+done G_NMv2.5_qp4_qu1_c1 21 s
+=== 00:09:19 G_NMv2.5_qp4_qu1_c2
+done G_NMv2.5_qp4_qu1_c2 21 s
+=== 00:09:43 G_NMv2.5_qp8_qu0.1_c0.125
+done G_NMv2.5_qp8_qu0.1_c0.125 33 s
+=== 00:10:22 G_NMv2.5_qp8_qu0.1_c0.25
+done G_NMv2.5_qp8_qu0.1_c0.25 36 s
+=== 00:11:01 G_NMv2.5_qp8_qu0.1_c0.5
+done G_NMv2.5_qp8_qu0.1_c0.5 36 s
+=== 00:11:40 G_NMv2.5_qp8_qu0.1_c1
+done G_NMv2.5_qp8_qu0.1_c1 36 s
+=== 00:12:19 G_NMv2.5_qp8_qu0.1_c2
+done G_NMv2.5_qp8_qu0.1_c2 36 s
+=== 00:12:58 G_NMv2.5_qp8_qu1_c0.125
+done G_NMv2.5_qp8_qu1_c0.125 24 s
+=== 00:13:25 G_NMv2.5_qp8_qu1_c0.25
+done G_NMv2.5_qp8_qu1_c0.25 24 s
+=== 00:13:52 G_NMv2.5_qp8_qu1_c0.5
+done G_NMv2.5_qp8_qu1_c0.5 24 s
+=== 00:14:19 G_NMv2.5_qp8_qu1_c1
+done G_NMv2.5_qp8_qu1_c1 24 s
+=== 00:14:46 G_NMv2.5_qp8_qu1_c2
+done G_NMv2.5_qp8_qu1_c2 27 s
+grid DONE 00:15:16
+=== 00:15:24 G_NMv1.0_qp4_qu0.1_c0.0625
+done G_NMv1.0_qp4_qu0.1_c0.0625 33 s
+=== 00:16:00 G_NMv1.0_qp4_qu1_c0.0625
+done G_NMv1.0_qp4_qu1_c0.0625 21 s
+=== 00:16:24 G_NMv1.0_qp8_qu0.1_c0.0625
+done G_NMv1.0_qp8_qu0.1_c0.0625 33 s
+=== 00:17:03 G_NMv1.0_qp8_qu1_c0.0625
+done G_NMv1.0_qp8_qu1_c0.0625 24 s
+=== 00:17:30 G_NMv2.5_qp4_qu0.1_c0.0625
+done G_NMv2.5_qp4_qu0.1_c0.0625 33 s
+=== 00:18:06 G_NMv2.5_qp4_qu1_c0.0625
+done G_NMv2.5_qp4_qu1_c0.0625 21 s
+=== 00:18:30 G_NMv2.5_qp8_qu0.1_c0.0625
+done G_NMv2.5_qp8_qu0.1_c0.0625 33 s
+=== 00:19:09 G_NMv2.5_qp8_qu1_c0.0625
+done G_NMv2.5_qp8_qu1_c0.0625 24 s
+ext DONE 00:19:36
+=== 00:19:36 E21_CCv1.0_alt5.3_s6000
+done E21_CCv1.0_alt5.3_s6000 12 s
+=== 00:19:54 E21_CCv1.5_alt5.3_s6000
+done E21_CCv1.5_alt5.3_s6000 15 s
+=== 00:20:12 E21_CCv2.5_alt5.3_s6000
+done E21_CCv2.5_alt5.3_s6000 15 s
+=== 00:20:30 E21_WCv1.0_t2.0_alt5.3_s6000
+done E21_WCv1.0_t2.0_alt5.3_s6000 15 s
+=== 00:20:51 E21_WCv1.5_t2.0_alt5.3_s6000
+done E21_WCv1.5_t2.0_alt5.3_s6000 16 s
+=== 00:21:13 E21_WCv2.5_t4.0_alt5.3_s6000
+done E21_WCv2.5_t4.0_alt5.3_s6000 15 s
+=== 00:21:34 E21_BDv1.0_t2.0_alt5.3_s6000
+done E21_BDv1.0_t2.0_alt5.3_s6000 18 s
+=== 00:21:55 E21_HW_r0.3_v0.1_t1.0_alt5.3_s6000
+done E21_HW_r0.3_v0.1_t1.0_alt5.3_s6000 18 s
+=== 00:22:16 E21_NMv1.0_qp4_qu1_c0.0625_alt5.3_s6000
+done E21_NMv1.0_qp4_qu1_c0.0625_alt5.3_s6000 21 s
+=== 00:22:40 E21_NMv2.5_qp4_qu1_c0.0625_alt5.3_s6000
+done E21_NMv2.5_qp4_qu1_c0.0625_alt5.3_s6000 21 s
+=== 00:23:04 E21_CCv1.0_alt6.1_s6000
+done E21_CCv1.0_alt6.1_s6000 15 s
+=== 00:23:22 E21_CCv1.5_alt6.1_s6000
+done E21_CCv1.5_alt6.1_s6000 15 s
+=== 00:23:40 E21_CCv2.5_alt6.1_s6000
+done E21_CCv2.5_alt6.1_s6000 15 s
+=== 00:23:58 E21_WCv1.0_t2.0_alt6.1_s6000
+done E21_WCv1.0_t2.0_alt6.1_s6000 15 s
+=== 00:24:19 E21_WCv1.5_t2.0_alt6.1_s6000
+done E21_WCv1.5_t2.0_alt6.1_s6000 15 s
+=== 00:24:40 E21_WCv2.5_t4.0_alt6.1_s6000
+done E21_WCv2.5_t4.0_alt6.1_s6000 15 s
+=== 00:25:01 E21_BDv1.0_t2.0_alt6.1_s6000
+done E21_BDv1.0_t2.0_alt6.1_s6000 18 s
+=== 00:25:22 E21_HW_r0.3_v0.1_t1.0_alt6.1_s6000
+done E21_HW_r0.3_v0.1_t1.0_alt6.1_s6000 18 s
+=== 00:25:43 E21_NMv1.0_qp4_qu1_c0.0625_alt6.1_s6000
+done E21_NMv1.0_qp4_qu1_c0.0625_alt6.1_s6000 21 s
+=== 00:26:08 E21_NMv2.5_qp4_qu1_c0.0625_alt6.1_s6000
+done E21_NMv2.5_qp4_qu1_c0.0625_alt6.1_s6000 21 s
+=== 00:26:32 E21_CCv1.0_alt5.3_s7000
+done E21_CCv1.0_alt5.3_s7000 15 s
+=== 00:26:50 E21_CCv1.5_alt5.3_s7000
+done E21_CCv1.5_alt5.3_s7000 15 s
+=== 00:27:08 E21_CCv2.5_alt5.3_s7000
+done E21_CCv2.5_alt5.3_s7000 15 s
+=== 00:27:26 E21_WCv1.0_t2.0_alt5.3_s7000
+done E21_WCv1.0_t2.0_alt5.3_s7000 15 s
+=== 00:27:47 E21_WCv1.5_t2.0_alt5.3_s7000
+done E21_WCv1.5_t2.0_alt5.3_s7000 18 s
+=== 00:28:08 E21_WCv2.5_t4.0_alt5.3_s7000
+done E21_WCv2.5_t4.0_alt5.3_s7000 18 s
+=== 00:28:29 E21_BDv1.0_t2.0_alt5.3_s7000
+done E21_BDv1.0_t2.0_alt5.3_s7000 18 s
+=== 00:28:50 E21_HW_r0.3_v0.1_t1.0_alt5.3_s7000
+done E21_HW_r0.3_v0.1_t1.0_alt5.3_s7000 18 s
+=== 00:29:11 E21_NMv1.0_qp4_qu1_c0.0625_alt5.3_s7000
+done E21_NMv1.0_qp4_qu1_c0.0625_alt5.3_s7000 24 s
+=== 00:29:38 E21_NMv2.5_qp4_qu1_c0.0625_alt5.3_s7000
+done E21_NMv2.5_qp4_qu1_c0.0625_alt5.3_s7000 21 s
+=== 00:30:02 E21_CCv1.0_alt6.1_s7000
+done E21_CCv1.0_alt6.1_s7000 15 s
+=== 00:30:20 E21_CCv1.5_alt6.1_s7000
+done E21_CCv1.5_alt6.1_s7000 15 s
+=== 00:30:38 E21_CCv2.5_alt6.1_s7000
+done E21_CCv2.5_alt6.1_s7000 15 s
+=== 00:30:56 E21_WCv1.0_t2.0_alt6.1_s7000
+done E21_WCv1.0_t2.0_alt6.1_s7000 15 s
+=== 00:31:17 E21_WCv1.5_t2.0_alt6.1_s7000
+done E21_WCv1.5_t2.0_alt6.1_s7000 15 s
+=== 00:31:38 E21_WCv2.5_t4.0_alt6.1_s7000
+done E21_WCv2.5_t4.0_alt6.1_s7000 16 s
+=== 00:32:00 E21_BDv1.0_t2.0_alt6.1_s7000
+done E21_BDv1.0_t2.0_alt6.1_s7000 18 s
+=== 00:32:21 E21_HW_r0.3_v0.1_t1.0_alt6.1_s7000
+done E21_HW_r0.3_v0.1_t1.0_alt6.1_s7000 18 s
+=== 00:32:42 E21_NMv1.0_qp4_qu1_c0.0625_alt6.1_s7000
+done E21_NMv1.0_qp4_qu1_c0.0625_alt6.1_s7000 24 s
+=== 00:33:09 E21_NMv2.5_qp4_qu1_c0.0625_alt6.1_s7000
+done E21_NMv2.5_qp4_qu1_c0.0625_alt6.1_s7000 21 s
+=== 00:33:33 E21_CCv1.0_alt5.3_s8000
+done E21_CCv1.0_alt5.3_s8000 15 s
+=== 00:33:51 E21_CCv1.5_alt5.3_s8000
+done E21_CCv1.5_alt5.3_s8000 15 s
+=== 00:34:09 E21_CCv2.5_alt5.3_s8000
+done E21_CCv2.5_alt5.3_s8000 15 s
+=== 00:34:27 E21_WCv1.0_t2.0_alt5.3_s8000
+done E21_WCv1.0_t2.0_alt5.3_s8000 18 s
+=== 00:34:48 E21_WCv1.5_t2.0_alt5.3_s8000
+done E21_WCv1.5_t2.0_alt5.3_s8000 18 s
+=== 00:35:09 E21_WCv2.5_t4.0_alt5.3_s8000
+done E21_WCv2.5_t4.0_alt5.3_s8000 18 s
+=== 00:35:30 E21_BDv1.0_t2.0_alt5.3_s8000
+done E21_BDv1.0_t2.0_alt5.3_s8000 18 s
+=== 00:35:51 E21_HW_r0.3_v0.1_t1.0_alt5.3_s8000
+done E21_HW_r0.3_v0.1_t1.0_alt5.3_s8000 18 s
+=== 00:36:12 E21_NMv1.0_qp4_qu1_c0.0625_alt5.3_s8000
+done E21_NMv1.0_qp4_qu1_c0.0625_alt5.3_s8000 21 s
+=== 00:36:36 E21_NMv2.5_qp4_qu1_c0.0625_alt5.3_s8000
+done E21_NMv2.5_qp4_qu1_c0.0625_alt5.3_s8000 21 s
+=== 00:37:00 E21_CCv1.0_alt6.1_s8000
+done E21_CCv1.0_alt6.1_s8000 15 s
+=== 00:37:19 E21_CCv1.5_alt6.1_s8000
+done E21_CCv1.5_alt6.1_s8000 15 s
+=== 00:37:37 E21_CCv2.5_alt6.1_s8000
+done E21_CCv2.5_alt6.1_s8000 15 s
+=== 00:37:55 E21_WCv1.0_t2.0_alt6.1_s8000
+done E21_WCv1.0_t2.0_alt6.1_s8000 18 s
+=== 00:38:16 E21_WCv1.5_t2.0_alt6.1_s8000
+done E21_WCv1.5_t2.0_alt6.1_s8000 15 s
+=== 00:38:37 E21_WCv2.5_t4.0_alt6.1_s8000
+done E21_WCv2.5_t4.0_alt6.1_s8000 18 s
+=== 00:38:58 E21_BDv1.0_t2.0_alt6.1_s8000
+done E21_BDv1.0_t2.0_alt6.1_s8000 18 s
+=== 00:39:19 E21_HW_r0.3_v0.1_t1.0_alt6.1_s8000
+done E21_HW_r0.3_v0.1_t1.0_alt6.1_s8000 18 s
+=== 00:39:40 E21_NMv1.0_qp4_qu1_c0.0625_alt6.1_s8000
+done E21_NMv1.0_qp4_qu1_c0.0625_alt6.1_s8000 24 s
+=== 00:40:07 E21_NMv2.5_qp4_qu1_c0.0625_alt6.1_s8000
+done E21_NMv2.5_qp4_qu1_c0.0625_alt6.1_s8000 21 s
+main DONE 00:40:31
+=== 00:40:31 T_SY_NMPCv2.5_alt6.1_s6000
+done T_SY_NMPCv2.5_alt6.1_s6000 24 s
+=== 00:40:58 T_SY_NMPCv2.5_alt6.1_s7000
+done T_SY_NMPCv2.5_alt6.1_s7000 24 s
+=== 00:41:25 T_SY_NMPCv2.5_alt6.1_s8000
+done T_SY_NMPCv2.5_alt6.1_s8000 24 s
+true61 DONE 00:41:52

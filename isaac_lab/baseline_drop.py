@@ -89,7 +89,8 @@ parser.add_argument("--state_source", type=str, default="true", choices=["true",
                          "observation (odometry delay, per-step noise, per-episode bias), and the "
                          "horizontal position from the observed target offset once the marker is "
                          "detected (the true position before, when the arm flies blind anyway). "
-                         "Not for --arm nmpc (its own state path).")
+                         "--arm nmpc (E21): the MPC, its reference, the blind cruise and the release rule read the "
+                         "same decoded state; its disturbance observer follows --wind_est_state.")
 parser.add_argument("--scenario_sync", action="store_true",
                     help="Paired scenarios across SCRIPTS (E5): re-seed right before the scored reset and keep the "
                          "per-step noise in lock-step per env slot (cfg noise_sync_seed = --seed), so "
@@ -176,7 +177,8 @@ parser.add_argument("--wind_est_state", type=str, default="true", choices=["true
                          "observed = E6). observed = the policy observation's velocity [6:9] x 10 m/s and "
                          "attitude (roll/pi [9], pitch/pi [10], sin/cos yaw [11:13]) -- the same odometry delay, "
                          "per-step noise and per-episode bias the policy sees; acceleration = difference of the "
-                         "observed velocity. Requires --state_source observed and a wind-aware arm.")
+                         "observed velocity. Requires --state_source observed and a wind-aware arm, or --arm nmpc "
+                         "(E21: its disturbance observer then reads the observed velocity [6:9] x 10 m/s).")
 parser.add_argument("--wind_lpf_domain", type=str, default=None, choices=["wind", "accel"],
                     help="Where the estimator's low-pass sits (default: baseline_wind.WIND_LPF_DOMAIN).")
 parser.add_argument("--wind_drag_M", type=float, default=None,
@@ -570,15 +572,19 @@ def main():
             video_length=args_cli.video_length, disable_logger=True)
         print(f"[baseline] recording {args_cli.video_length} frames -> {args_cli.video}", flush=True)
     u = env.unwrapped
-    if args_cli.state_source != "true" and args_cli.arm == "nmpc":
-        raise SystemExit("[baseline] --state_source observed is not implemented for --arm nmpc")
     if args_cli.wind_est_state != "true" and (args_cli.state_source != "observed"
-                                              or args_cli.arm not in baseline_wind.ARMS):
-        raise SystemExit("[baseline] --wind_est_state observed needs --state_source observed and a wind-aware arm")
+                                              or args_cli.arm not in baseline_wind.ARMS + ("nmpc",)):
+        raise SystemExit("[baseline] --wind_est_state observed needs --state_source observed and a wind-aware arm "
+                         "or --arm nmpc")
     if args_cli.lat_steer_gain != 0.0 and args_cli.arm not in LAT_STEER_ARMS:
         _check_lat_steer(args_cli.arm, args_cli.lat_steer_gain, args_cli.pass_speed)  # raises (nmpc included)
     if args_cli.arm == "nmpc":
-        ctrl = baseline_nmpc.NmpcDropController(u, args_cli, _perceived)
+        nmpc_obs = {}   # E21: empty (= the pre-E21 call) unless the observed flags are set
+        if args_cli.state_source == "observed":
+            nmpc_obs["observed_fn"] = _observed_state
+        if args_cli.wind_est_state != "true":
+            nmpc_obs["dob_meas_fn"] = _observed_wind_meas
+        ctrl = baseline_nmpc.NmpcDropController(u, args_cli, _perceived, **nmpc_obs)
     else:
         ctrl = BaselineController(u, args_cli.arm)
     act_fn = ctrl
@@ -612,7 +618,9 @@ def main():
               "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed,
               **({"state_source": args_cli.state_source} if args_cli.state_source != "true" else {}),
               **({"lat_steer_gain": args_cli.lat_steer_gain} if args_cli.lat_steer_gain != 0.0 else {}),
-              **wind_meta, **getattr(ctrl, "extra_meta", {})},
+              **wind_meta, **getattr(ctrl, "extra_meta", {}),
+              **({"wind_est_state": args_cli.wind_est_state}
+                 if args_cli.arm == "nmpc" and args_cli.wind_est_state != "true" else {})},
         out_json=args_cli.out_json,
         scenario_seed=args_cli.seed if args_cli.scenario_sync else None,
     )

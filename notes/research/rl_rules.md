@@ -1254,3 +1254,12 @@ RL만 떠안는다. ③ 학습 잔차 권한 1.0 m vs SL 평가 2.0 m로 클램�
 | YOLO 탐지 무효 (silent) | ultralytics Boxes boolean 인덱싱 silent fail | `detections[:0]` 정수 슬라이스로 대체 |
 | **eval success 0% (학습/wandb는 정상)** | done-flag가 `_just_released` 등 reset이 in-place 변조하는 버퍼의 **alias**로 캐시됨 — `_reset_idx`가 step() 반환 전에 지움 | 종단 플래그 캐시는 `.clone()` (Rule 23d) → [[research/legacy/release_terminal_stageB]] |
 | 이중 YOLO 노드 실행 | 수동 기동 + env 기동 중복 | env가 YOLO를 `_infra_procs`로 관리; 추가 수동 기동 금지 |
+
+## Rule 60 — 규칙 기준선 표 전체를 관측 조건에서도 보고한다: 방법마다 재조정하고, "관측 − 참"이 관측 효과인지 설정 차이인지 나눠 적는다
+
+- 원고 표 rules의 규칙 기반 방법 10개를 정책과 같은 관측(추정기·외란 관측기 입력 포함)에서 seed 1000 사전 규칙으로 재조정하자 20개 (방법, 고도) 단위 모두 잔차보다 중앙값이 유의하게 컸다(E21-A, +17.3 ~ +313%). 참 상태판에서 잔차와 구별되지 않던 바람 보정 CCIP 1.0·1.5와 PX4 bottle_drop 1.0도 +54 ~ +101%였다.
+- 바람 추정을 쓰는 통과 방법의 악화가 가장 컸다(관측 − 참 +16 ~ +74%, 추정 RMSE 0.26 → 1.3–2.0 m/s). 정지 후 낙하는 거의 둔감했다.
+- NMPC 2.5 m/s는 관측판이 참 상태판보다 21–23% 작았는데, 재조정 설정이 달랐기 때문이다. 설정이 바뀌는 방법의 "관측 − 참"은 관측 효과로 서술하지 않는다. 참 상태 설정 자체가 다른 기준으로 고른 것이면 같은 기준으로 다시 고를지 따로 판단한다.
+- 사전 등록 문서의 셈(방법 수·실행 수·단위 수)은 표에서 다시 세어 확인한다(exp_078 2.0: 11 → 10).
+- 근거 노트: [[experiments/exp_078_E21_observed_rules]] · [[research/all_rule_baselines_observed]]
+
