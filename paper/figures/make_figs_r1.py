@@ -28,6 +28,10 @@ r3(15번 나-9, 다-5, 권고 R-4; 31번 경미 6): 그림 5(r1_fig_time.png)를
   학습 팔 배달 시간에 세로 점선. 그림 6(b)(c)에 바람 인지 등속 통과 1.0 m/s(paper/data/m1fresh/m1_stats.json sweep, E2.new; 고도 5.3 m, 참 상태,
   학습 팔과 비쌍)를 더한다. 모든 글자를 한국어로(NotoSansCJK-Regular.ttc, matplotlib 등록명 "Noto Sans CJK JP").
   30번 6절 8: (b)의 "zero-mean gusts only" 표지를 점선 오른쪽 안쪽으로 옮겨 겹침·잘림을 없애고, (c) 범례에 근접 저속 낙하의 문턱을 적는다.
+r5.2(44번, 사용자 결정): 출처 없는 조합 방법을 원고에서 뺐다. 그림 4(r1_fig_time.png)에서 근접 저속 낙하 두 문턱(SY_T0, SY_T0fix_r0.3_v0.3),
+  바람 보정 근접 저속 낙하(SY_HW), 바람 인지 + 횡 조향 세 점(E20_WC*@5.3)을 지우고, 그림 5(c)에서 근접 저속 낙하(T0) 곡선을 지운다.
+  범례는 새 이름: 등속 통과 -> CCIP, 바람 인지 등속 통과 -> 바람 보정 CCIP, PX4 낙하 기능의 재현 -> PX4 bottle_drop,
+  바람 보정 정지 후 낙하 -> 정지 후 낙하, 모델 예측 제어 통과 -> NMPC 낙하. 읽는 데이터 경로와 값은 그대로다.
 """
 import json, os
 import numpy as np
@@ -76,24 +80,20 @@ def bars(ax, groups, get, ticklabels):
 PA = PAIR["arm"]
 assert abs(PA["SY_HAND"]["cep50"][0] - PAIR["five"]["SY_HAND"]["cep50"]) < 1e-12   # 표 tab:rules와 같은 값
 # (키, 계열, 표지 글) — 계열: 표식 모양과 채움(바람 추정 = 채움)
-PTS = [("SY_T0", "slow", "0.8/0.6"), ("SY_T0fix_r0.3_v0.3", "slow", "0.3/0.3"),
-       ("SY_T2v1.0", "cv", "1.0"), ("SY_T2v1.5", "cv", "1.5"), ("SY_T2v2.5", "cv", "2.5"),
+PTS = [("SY_T2v1.0", "cv", "1.0"), ("SY_T2v1.5", "cv", "1.5"), ("SY_T2v2.5", "cv", "2.5"),
        ("SY_NMPCv1.0", "mpc", "1.0"), ("SY_NMPCv2.5", "mpc", "2.5"),
        ("SY_WCv1.0", "wc", "1.0"), ("SY_WCv1.5", "wc", "1.5"), ("SY_WCv2.5", "wc", "2.5"),
-       ("SY_BDv1.0", "bd", "1.0"), ("SY_HW", "hw", "0.8/0.6"), ("SY_HWfix_r0.5_v0.1", "hw", "0.5/0.1")]
-FAM = {"slow": ("s", False, "#e87ba4", "근접 저속 낙하(문턱 m, m/s)"), "cv": ("^", False, "#eb6834", "등속 통과(m/s)"),
-       "mpc": ("p", False, "#7a5cc7", "모델 예측 제어 통과(m/s)"), "wc": ("^", True, "#c2410c", "바람 인지 등속 통과(m/s)"),
-       "bd": ("D", True, "#8a5a00", "PX4 낙하 기능의 재현(m/s)"), "hw": ("s", True, "#b0306b", "바람 보정 근접 저속·정지 후 낙하"),
-       "wcl": ("*", True, "#111111", "바람 인지 + 횡 조향(m/s)")}   # r3.4(32번 경미 4): 암적색 → 검정(자홍 hw와 구별)
+       ("SY_BDv1.0", "bd", "1.0"), ("SY_HWfix_r0.5_v0.1", "hw", "")]
+FAM = {"cv": ("^", False, "#eb6834", "CCIP(m/s)"),
+       "mpc": ("p", False, "#7a5cc7", "NMPC 낙하(m/s)"), "wc": ("^", True, "#c2410c", "바람 보정 CCIP(m/s)"),
+       "bd": ("D", True, "#8a5a00", "PX4 bottle_drop(m/s)"), "hw": ("s", True, "#b0306b", "정지 후 낙하")}
 OFF = {"SY_T0": (5, 3), "SY_T0fix_r0.3_v0.3": (5, -1), "SY_T2v1.0": (-9, 9), "SY_T2v1.5": (5, 3), "SY_T2v2.5": (5, 2),
        "SY_NMPCv1.0": (9, -9), "SY_NMPCv2.5": (5, -4), "SY_WCv1.0": (-9, 9), "SY_WCv1.5": (5, 3), "SY_WCv2.5": (5, 2),
        "SY_BDv1.0": (9, -9), "SY_HW": (-6, 0), "SY_HWfix_r0.5_v0.1": (5, 7),
        "E20_WCv1.0@5.3": (5, -4), "E20_WCv1.5@5.3": (5, -4), "E20_WCv2.5@5.3": (5, -5)}
 # r3.1(16번 5절 E20-7): 횡 조향 바람 인지 팔 3점(고도 5.3 m, 동기 표본; e20_stats.json arm, 같은 학습 팔 값임을 확인)
 assert abs(E20["arm"]["RMR"]["cep50"][0] - PA["SY_HAND"]["cep50"][0]) < 1e-12
-for k in ("E20_WCv1.0@5.3", "E20_WCv1.5@5.3", "E20_WCv2.5@5.3"):
-    PA[k] = E20["arm"][k]
-PTS += [("E20_WCv1.0@5.3", "wcl", "1.0"), ("E20_WCv1.5@5.3", "wcl", "1.5"), ("E20_WCv2.5@5.3", "wcl", "2.5")]
+# r5.2(44번): 횡 조향 세 점은 더 그리지 않는다(위 단언은 학습 팔 값이 같은지 확인하는 용도로 남김).
 # r3.4(16번 11.6, 32번 경미 4): 겹쳐 가려지던 두 쌍(등속 1.0 대 모델 예측 제어 1.0, 바람 인지 1.0 대 PX4 재현 1.0)은
 #   그리는 위치만 배달 시간 축으로 ±0.03 s 벌리고(값과 구간은 그대로, 캡션에 밝힘), 빈 표식은 속을 비워 겹쳐도 테두리가 보이게, 네 표지는 지시선으로.
 JIT = {"SY_T2v1.0": +0.03, "SY_NMPCv1.0": -0.03, "SY_WCv1.0": +0.03, "SY_BDv1.0": -0.03}
@@ -138,7 +138,7 @@ bars(ax, ["dr1.0"] + WIND, lambda c: F6[c], ["기본", "평균풍\n만", "약한
 WCB = [M1["E2"]["new"]["arm"]["WCv1.0"]["cep50"]] + [M1["sweep"][c]["arm"]["WCv1.0"]["cep50"] for c in WIND]
 WCB = np.array(WCB)
 ax.errorbar(np.arange(len(WCB)) + 0.19, WCB[:, 0], yerr=[WCB[:, 0] - WCB[:, 1], WCB[:, 2] - WCB[:, 0]], fmt="^", ms=3.2,
-            color="#c2410c", mec="#c2410c", ls="none", elinewidth=0.6, capsize=1.0, label="바람 인지 등속\n통과 1.0 m/s")  # r3.2: 높이를 줄인 뒤 점선과 겹쳐 두 줄로
+            color="#c2410c", mec="#c2410c", ls="none", elinewidth=0.6, capsize=1.0, label="바람 보정 CCIP\n1.0 m/s")  # r3.2: 높이를 줄인 뒤 점선과 겹쳐 두 줄로
 ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), handlelength=1.0, fontsize=5.4, labelspacing=0.25)
 ax.axvline(3.5, color=TXT2, lw=0.6, ls="--")
 ax.text(5.55, 0.835, "평균이 0인 돌풍만,\n상관 시간 τ =", ha="center", va="top", fontsize=5.4, linespacing=1.1, color=TXT2)
@@ -148,15 +148,15 @@ ax.set_title("(b) 바람의 시간 구조, s = 1", fontsize=7, loc="left")
 
 ax = axs[2]
 x = np.array([float(d[2:]) for d in DR])
-for k, arm in enumerate(("T0", "T2v1.0", "L0", "RMR")):
-    src = F6BL if arm in ("T0", "T2v1.0") else F6
+for k, arm in enumerate(("T2v1.0", "L0", "RMR")):
+    src = F6BL if arm == "T2v1.0" else F6
     v = np.array([src[d][arm]["cep50"] for d in DR])
-    lab = {"T0": "근접 저속 낙하(0.8 m, 0.6 m/s)", "T2v1.0": "등속 통과 1.0 m/s", "L0": "기반 정책", "RMR": "+ 잔차(제안)"}[arm]
-    ax.errorbar(x + (k - 1.5) * 0.015, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=MK[arm], ls="-",
+    lab = {"T2v1.0": "CCIP 1.0 m/s", "L0": "기반 정책", "RMR": "+ 잔차(제안)"}[arm]
+    ax.errorbar(x + (k - 1) * 0.015, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=MK[arm], ls="-",
                 color=COL[arm], lw=1.0, ms=3.0, mec="white", mew=0.4, elinewidth=0.6, capsize=1.0, label=lab)
 WCD = np.array([(M1["E2"]["new"]["arm"]["WCv1.0"] if d == "dr1.0" else M1["sweep"][d]["arm"]["WCv1.0"])["cep50"] for d in DR])
 ax.errorbar(x + 0.03, WCD[:, 0], yerr=[WCD[:, 0] - WCD[:, 1], WCD[:, 2] - WCD[:, 0]], fmt="^", ls="--", color="#c2410c", lw=0.9, ms=3.0,
-            elinewidth=0.6, capsize=1.0, label="바람 인지 등속 통과 1.0 m/s")
+            elinewidth=0.6, capsize=1.0, label="바람 보정 CCIP 1.0 m/s")
 ax.axvspan(1.25, 2.65, color="#f3f2ee", zorder=0)
 ax.text(2.6, 0.03, "학습 범위 밖", ha="right", fontsize=5.8, color=TXT2)
 ax.set_xlabel("외란 세기 $s$ (학습: 1)"); ax.set_xticks(x); ax.set_xlim(-0.1, 2.65); ax.set_ylim(0, 1.75)  # r3.2: 높이를 줄인 뒤 범례가 곡선과 겹쳐 위로 여유
