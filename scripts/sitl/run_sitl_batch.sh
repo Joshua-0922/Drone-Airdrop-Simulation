@@ -24,6 +24,11 @@
 #   gz_eval_exp063b   fixed six scenarios x 5 reps x {T0, T2, L0, RMR} = 120 (match plant; result A)
 #   pitch_{match,drag}  S1_straight L0 once per plant, PX4 ULog kept for the cruise pitch (appendix A)
 # The plant is switched only through DROP_GZ_MODELS (models/match vs models/drag); no file is edited.
+#
+# PX4 version and protocol (env.sh): SITL_PX4=1162 (default) runs the full protocol above into out/sitl/runs.
+# SITL_PX4=1154 (PX4 v1.15.4, exp_077 / 35_advisor_decision_r4 13.3) defaults to SITL_PROTOCOL=cause: only
+# gz_ft_data (match plant, seed 7, L0 alone, 100 flights) into out/sitl_v1154/runs; agg_cause_split.py judges it.
+#   SITL_PX4=1154 bash scripts/sitl/run_sitl_batch.sh start | status | stop
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh" >/dev/null
@@ -40,6 +45,9 @@ declare -A EXPECT=([gz_ft_data]=100 [gz_rand_L0]=50 [gz_rand_RMR]=50 [gz_rand_ft
   [gzd_data]=100 [gzd_rand_L0]=50 [gzd_rand_RMR]=50 [gzd_rand_ft20]=50 [gzd_rand_ft50]=50 [gzd_rand_ft100]=50
   [gz_eval_exp063b]=120 [pitch_match]=1 [pitch_drag]=1)
 ORDER="gz_ft_data gz_rand_L0 gz_rand_RMR gz_rand_ft20 gz_rand_ft100 gzd_data gzd_rand_L0 gzd_rand_RMR gzd_rand_ft20 gzd_rand_ft50 gzd_rand_ft100 gz_eval_exp063b pitch_match pitch_drag"
+TOTAL=772
+SITL_PROTOCOL=${SITL_PROTOCOL:-$([ "$SITL_PX4" = 1154 ] && echo cause || echo full)}
+[ "$SITL_PROTOCOL" = cause ] && { ORDER="gz_ft_data"; TOTAL=100; }
 
 ndone() { ls "$O/$1"/*.json 2>/dev/null | wc -l; }
 note() { echo "$(date -Is) $*" | tee -a "$PROG"; }
@@ -95,13 +103,14 @@ for f in glob.glob(f"{O}/*/*.json"):
                 os.rename(x, os.path.join(d, f"{os.path.basename(x)}.{stamp}"))
         print(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} re-fly {os.path.relpath(f, O)}: {'half-written JSON' if half else 'no WIND_SET subscribers=2'}")
 EOF
-  note "batch start (PX4 $(cd "$PX4_DIR" && git describe --tags), gz $(gz sim --version | head -1 | awk '{print $NF}'), ROS $ROS_DISTRO)"
+  note "batch start ($SITL_PROTOCOL, PX4 $(cd "$PX4_DIR" && git describe --tags), gz $(gz sim --version | head -1 | awk '{print $NF}'), ROS $ROS_DISTRO)"
   if [ ! -f "$BASE" ]; then
     mkdir -p "$O/models"
     (cd "$REPO/isaac_lab" && CUDA_VISIBLE_DEVICES= "$TPY" -I _export_deploy.py --ckpt "$L0" --rmr "$RMR" --out "$BASE") > "$O/models/export_base.log" 2>&1 || exit 1
   fi
   plant match
   ev gz_ft_data --random 100 --seed 7 --arms L0 --reps 1 --models "$BASE"
+  if [ "$SITL_PROTOCOL" = cause ]; then note "batch done (cause): $(ndone gz_ft_data) / 100 flights with a result"; rm -f "$PIDF"; return; fi
   ft gz_ft_data gz_ft 20 100
   ev gz_rand_L0    --random 50 --seed 8 --arms L0  --reps 1 --models "$BASE"
   ev gz_rand_RMR   --random 50 --seed 8 --arms RMR --reps 1 --models "$BASE"
@@ -126,7 +135,7 @@ EOF
   done
   plant match
   local tot=0; for d in $ORDER; do tot=$((tot + $(ndone "$d"))); done
-  note "batch done: $tot / 772 flights with a result"
+  note "batch done: $tot / $TOTAL flights with a result"
   rm -f "$PIDF"
 }
 
@@ -138,7 +147,7 @@ case ${1:-} in
   run) run_all ;;
   status)
     tot=0; for d in $ORDER; do n=$(ndone "$d"); tot=$((tot + n)); printf "%-18s %4d / %d\n" "$d" "$n" "${EXPECT[$d]}"; done
-    echo "total $tot / 772"; [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && echo "batch running (pid $(cat "$PIDF"))" || echo "batch not running"
+    echo "total $tot / $TOTAL (PX4 $SITL_PX4, $SITL_PROTOCOL)"; [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && echo "batch running (pid $(cat "$PIDF"))" || echo "batch not running"
     tail -3 "$LOG" 2>/dev/null ;;
   stop)
     [ -f "$PIDF" ] && pkill -TERM -s "$(ps -o sid= -p "$(cat "$PIDF")" | tr -d ' ')" 2>/dev/null
