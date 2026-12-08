@@ -1217,7 +1217,8 @@ RL만 떠안는다. ③ 학습 잔차 권한 1.0 m vs SL 평가 2.0 m로 클램�
 - `--state_source observed`(E6·`SYOB_*`)는 접근·낙하 판단만 관측을 읽었고 바람 추정기는 참 속도·참 자세를 읽었다. 관측 조건이라고 쓰기 전에 상태를 읽는 **모든** 경로(추정기, 예측기, 필터)를 코드에서 확인한다.
 - 추정기까지 관측(`--wind_est_state observed`)으로 바꾸고 $k$·저역 통과 시정수를 seed 1000에서 다시 고르자 횡 조향 바람 인지 팔은 잔차보다 유의하게 컸다(2.5 m/s +57.9% / +90.6%, 고도 5.3 / 6.1 m; 참 상태에서는 −10.7% / +3.8%). 바람 추정 RMSE 약 5배.
 - 우위 서술은 "같은 관측 조건, 재조정한 규칙 기준선(이 추정기 구조·사전 격자) 대비"로 한정한다.
-- 근거 노트: [[experiments/exp_073_e20o_lateral_steer_observed_retuned]] · [[research/rule_arm_observed_state_gap]]
+- 격차의 원인은 입력별로 나눠 보인다: 같은 팔·같은 $k$·$\tau$에서 접근·낙하 요청만 관측으로 바꾸어도 +34.0%였고(바람 추정 RMSE 불변), 바람 추정까지 바꾸면 +32.0% 더 커졌다(exp_076). 조정 변수 선택이 격자 끝이면 확장 규칙을 결과 전에 정하고 한 번만 넓힌다(1.0 m/s: $\tau$ 2 → 4 s, 결론 불변).
+- 근거 노트: [[experiments/exp_073_e20o_lateral_steer_observed_retuned]] · [[research/rule_arm_observed_state_gap]] · [[experiments/exp_076_m1m2_rule_grid_extension_decomposition]]
 
 
 ## Rule 58 — SITL의 외란 입력은 한 번 발행하지 말고, 구독을 확인해 반복 발행한 뒤 비행마다 설정을 기록·집계한다

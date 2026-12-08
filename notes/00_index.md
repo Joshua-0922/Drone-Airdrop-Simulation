@@ -35,6 +35,7 @@ type: index
 - **(12-08) E20o 관측 조건 재조정 횡 조향 규칙 팔:** [[experiments/exp_073_e20o_lateral_steer_observed_retuned]] — 바람 추정기까지 정책 관측으로 바꾸고 $k$·$\tau$를 seed 1000에서 재선택하면 2.5 m/s 팔이 잔차보다 +57.9%(5.3 m)·+90.6%(6.1 m) 크다 → 사전 갈래 **O-1**. 원고는 "같은 관측 조건, 재조정한 규칙 기준선 대비"로 한정해 서술(16번 11.5절)
 - **(12-08) SITL 로컬 재구축(진행 중):** [[experiments/exp_074_sitl_local_rebuild_px4_1162]] — 두 번째 시뮬레이터를 이 컴퓨터에서 PX4 v1.16.2로 다시 구축, 표 tab:sitl 원 프로토콜 772회 재실행. 발견: 바람 1회 발행 손실(서버 원 실행에도 1건) → [[research/sitl_wind_publish_and_lockstep]] (Rule 58)
 - **(12-08) 서버 평가 수치의 로컬 재실행:** [[experiments/exp_075_localrepro_server_results_on_local]] — 같은 체크포인트·가중치·평가 seed로 \Esel 전부를 RTX 5070 Ti에서 다시 계산(평가 877회). 선택 재확인 S1–S4 모두 성립, 사전 규칙상 뒤집힌 판정 2개(돌풍만 τ 1 s가 \Esel에서 유의, 표 cross 제외 행 seed 2가 비유의), 확인용 seed에서는 제외 행 세 정책 모두 유의. 원고 수치 변경 표는 노트 6절(원고 미수정). 계획: [[research/paper_revision/34_local_reproduction_plan]]
+- **(12-08) E20o-x 리뷰어 r4 M1·M2:** [[experiments/exp_076_m1m2_rule_grid_extension_decomposition]] — 1.0 m/s 시정수 격자를 4·8 s로 넓혀 다시 고르면 $\tau=4$ s(격자 안쪽), 관측판 − 잔차 +30.1% / +56.6%로 여전히 큼(M1-가). 2.5 m/s에서 접근·낙하만 관측으로 바꾸어도 +34.0%(바람 추정 RMSE 불변) → D1: 격차는 바람 추정 오차만의 몫이 아니다. [[research/rule_arm_observed_state_gap]] 5절
 
 최근 일지: [[daily/daily_2026-11-28]] · [[daily/daily_2026-10-03]] · [[daily/daily_2026-09-25]] · [[daily/daily_2026-09-24]] · 세션: [[sessions/session_2026-09-24]]
 
@@ -149,6 +150,7 @@ notes/
 - [[experiments/exp_073_e20o_lateral_steer_observed_retuned]] — ✅ **(12-08) E20o 관측 조건 재조정 횡 조향 규칙 팔(동기 표본)**: `--wind_est_state observed` 신설, $k$·$\tau$ seed 1000 재선택, 관측판 − 잔차 2.5 m/s +57.9 / +90.6%(5.3 / 6.1 m), 1.0 m/s +25.4 / +52.0% → O-1. 평가 35회. 자료 `paper/data/e20o/`. 발견: [[research/rule_arm_observed_state_gap]]
 - [[experiments/exp_074_sitl_local_rebuild_px4_1162]] — ⏳ **(12-08) SITL 로컬 재구축·재실행(PX4 v1.16.2, Jazzy)**: 원 프로토콜 772회, 결과 `paper/data/sitl/`(완료 후). 발견: [[research/sitl_wind_publish_and_lockstep]]
 - [[experiments/exp_075_localrepro_server_results_on_local]] — ✅ **(12-08) 서버 \Esel 수치의 로컬 재실행**: 평가 877회(08:19–11:36), 집계 `paper/data/localrepro/agg/compare.md`, seed 3 'FAILED' 8건은 착지 0개 요약 오류(재실행 불필요), S1–S4 성립, 원고 수치 변경 표 6절
+- [[experiments/exp_076_m1m2_rule_grid_extension_decomposition]] — ✅ **(12-08) E20o-x(M1 격자 확장·M2 입력 분해)**: 선택 $k$ 1·$\tau$ 4 s, 1.0 m/s +30.1 / +56.6%(M1-가), 분해 0.200 → 0.267 → 0.353 m(D1·D1), `paper/data/m1r4/`
 - [[experiments/exp_064_sitl_rmr_finetune_drag_mismatch]] — ✅ **(11-30) 항력 불일치 SITL에서 미세조정**: Isaac RMR −20.8%(유의하지 않음, x +0.28 m 치우침) → L0 비행 100회 미세조정 −50.0% [−62.1, −20.4], 50회 평균 기준 유의, 20회 유의하지 않음
 - [[daily/daily_2026-11-30]] — **(11-30) exp_063 재실행**: 항력을 맞춘 SITL 무작위 50개에서 Isaac RMR −38.6% [−52.2, −13.1](재적합 없음), 미세조정 100회 동급·20회 악화
 - [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] — ✅ **(11-30) L0 변형 8개**: 지연 없이 학습 0.897 m, 모터 모델 없이 학습 배달 80%(P 제어기 68%); 학습 DR 0 / 0.5 / 1.5는 L0 단독을 개선하지 않음; RMR은 전 변형에서 −31 ~ −51%

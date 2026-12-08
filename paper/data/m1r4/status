@@ -1,0 +1,54 @@
+=== 12:47:13 REGR_K_WCv1.0_k1_t2.0_s1000
+done REGR_K_WCv1.0_k1_t2.0_s1000 18 s
+regr DONE 12:47:34
+=== 12:47:34 K_WCv1.0_k0.5_t4.0_s1000
+done K_WCv1.0_k0.5_t4.0_s1000 18 s
+=== 12:47:55 K_WCv1.0_k0.5_t8.0_s1000
+done K_WCv1.0_k0.5_t8.0_s1000 18 s
+=== 12:48:16 K_WCv1.0_k1_t4.0_s1000
+done K_WCv1.0_k1_t4.0_s1000 18 s
+=== 12:48:37 K_WCv1.0_k1_t8.0_s1000
+done K_WCv1.0_k1_t8.0_s1000 18 s
+=== 12:48:58 K_WCv1.0_k2_t4.0_s1000
+done K_WCv1.0_k2_t4.0_s1000 18 s
+=== 12:49:19 K_WCv1.0_k2_t8.0_s1000
+done K_WCv1.0_k2_t8.0_s1000 18 s
+ksel DONE 12:49:40
+=== 12:49:40 E20oA_WCv2.5_k0.5_t1.0_alt5.3_s6000
+done E20oA_WCv2.5_k0.5_t1.0_alt5.3_s6000 18 s
+=== 12:50:01 E20oA_WCv2.5_k0.5_t1.0_alt6.1_s6000
+done E20oA_WCv2.5_k0.5_t1.0_alt6.1_s6000 18 s
+=== 12:50:22 E20oA_WCv2.5_k0.5_t1.0_alt5.3_s7000
+done E20oA_WCv2.5_k0.5_t1.0_alt5.3_s7000 18 s
+=== 12:50:43 E20oA_WCv2.5_k0.5_t1.0_alt6.1_s7000
+done E20oA_WCv2.5_k0.5_t1.0_alt6.1_s7000 18 s
+=== 12:51:05 E20oA_WCv2.5_k0.5_t1.0_alt5.3_s8000
+done E20oA_WCv2.5_k0.5_t1.0_alt5.3_s8000 18 s
+=== 12:51:26 E20oA_WCv2.5_k0.5_t1.0_alt6.1_s8000
+done E20oA_WCv2.5_k0.5_t1.0_alt6.1_s8000 18 s
+dec DONE 12:51:47
+=== 12:51:47 E20o_WCv1.0_k1_t4.0_alt5.3_s6000
+done E20o_WCv1.0_k1_t4.0_alt5.3_s6000 15 s
+=== 12:52:08 E20o_WCv1.0_k1_t16303_alt6.1_s6000
+done E20o_WCv1.0_k1_t16303_alt6.1_s6000 18 s
+=== 12:52:29 E20o_WCv1.0_k1_t16303_alt5.3_s7000
+done E20o_WCv1.0_k1_t16303_alt5.3_s7000 18 s
+=== 12:52:50 E20o_WCv1.0_k1_t16303_alt6.1_s7000
+done E20o_WCv1.0_k1_t16303_alt6.1_s7000 18 s
+=== 12:53:11 E20o_WCv1.0_k1_t16303_alt5.3_s8000
+done E20o_WCv1.0_k1_t16303_alt5.3_s8000 18 s
+=== 12:53:32 E20o_WCv1.0_k1_t16303_alt6.1_s8000
+done E20o_WCv1.0_k1_t16303_alt6.1_s8000 18 s
+main DONE 12:53:53
+--- 12:54 main: 5 runs had tau=16303 (global t clobbered by wait_gpu read) -> moved to invalid_tau_clobber/, script fixed, rerun
+=== 12:54:14 E20o_WCv1.0_k1_t4.0_alt6.1_s6000
+done E20o_WCv1.0_k1_t4.0_alt6.1_s6000 18 s
+=== 12:54:35 E20o_WCv1.0_k1_t4.0_alt5.3_s7000
+done E20o_WCv1.0_k1_t4.0_alt5.3_s7000 18 s
+=== 12:54:56 E20o_WCv1.0_k1_t4.0_alt6.1_s7000
+done E20o_WCv1.0_k1_t4.0_alt6.1_s7000 18 s
+=== 12:55:17 E20o_WCv1.0_k1_t4.0_alt5.3_s8000
+done E20o_WCv1.0_k1_t4.0_alt5.3_s8000 18 s
+=== 12:55:38 E20o_WCv1.0_k1_t4.0_alt6.1_s8000
+done E20o_WCv1.0_k1_t4.0_alt6.1_s8000 18 s
+main DONE 12:55:59

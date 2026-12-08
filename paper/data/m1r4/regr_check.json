@@ -1,0 +1,12 @@
+{
+ "new": "REGR_K_WCv1.0_k1_t2.0_s1000",
+ "ref": "paper/data/e20o/eval/K_WCv1.0_k1_t2.0_s1000.json",
+ "fields_compared": 46,
+ "fields_differing": [],
+ "fields_only_in_one": [
+  "scn_obs0"
+ ],
+ "summary_identical": true,
+ "meta_identical": true,
+ "identical": true
+}

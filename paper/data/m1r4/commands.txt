@@ -1,0 +1,18 @@
+# exp_076 (E20o-x1 / E20o-x2) — commands as run on 2026-12-08 (local GPU RTX 5070 Ti, Isaac Lab 2.3.2)
+# Pre-registered rules: notes/research/paper_revision/35_advisor_decision_r4.md sec. 11.2-11.3, commit 3cc090b.
+R=~/yoonho_ws/isaac_verify_restore
+mkdir -p $R/tmp/rebuild_m1
+git archive 3cc090b isaac_lab | tar -x -C $R/tmp/rebuild_m1/          # run copy (not a working-tree rsync)
+cmp $R/tmp/rebuild_m1/isaac_lab/baseline_drop.py $R/tmp/rebuild_pair/baseline_drop.py   # identical (E20o copy)
+cmp $R/tmp/rebuild_m1/isaac_lab/baseline_wind.py $R/tmp/rebuild_pair/baseline_wind.py   # identical
+(cd $R/tmp/rebuild_m1/isaac_lab && ~/yoonho_ws/env_isaaclab/bin/python -m pytest -q tests)   # 182 passed
+cd $R/out/m1r4
+./m1r4_run.sh regr && ~/yoonho_ws/env_isaaclab/bin/python m1r4_check.py regr   # -> regr_check.json (identical)
+./m1r4_run.sh ksel && ~/yoonho_ws/env_isaaclab/bin/python m1r4_check.py ksel   # -> kt_selected_x1.json
+./m1r4_run.sh dec                                                               # E20o-x2, 6 runs
+./m1r4_run.sh main                                                              # only because the selection changed
+~/yoonho_ws/env_isaaclab/bin/python m1r4_agg.py > agg_m1r4.md                   # -> m1r4_stats.json
+./m1r4_copy.sh                                                                  # -> paper/data/m1r4
+# each eval (run() in m1r4_run.sh):
+#   flock $R/out/gpu.lock $R/il.sh -p baseline_drop.py <arm flags> --release_alt A --dr_scale 1.0 --marker_dist 18 22 \
+#     --seed S --headless --episodes 200 --num_envs 200 --out-json <eval/NAME.json>
