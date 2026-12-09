@@ -99,6 +99,20 @@ def test_defaults_keep_existing_behaviour():
     a = _arg_defaults()
     assert a["--const_residual"]["default"] is None and a["--const_residual"]["nargs"] == 2
     assert a["--const_residual_frame"]["default"] == "track"
-    assert set(a["--const_residual_frame"]["choices"]) == {"track", "world"}
+    assert set(a["--const_residual_frame"]["choices"]) == {"track", "world", "approach"}
     # the injection and the channel-enable are both gated on "is not None"
     assert _SRC.count("args_cli.const_residual is not None") >= 4
+
+
+def test_approach_frame_ignores_velocity():
+    """exp_085: frame 'approach' = zero velocity into _track_to_world -> rotation by the held heading only,
+    whatever the drone's current velocity is."""
+    d = torch.tensor([[0.3, -0.1]])
+    yaw = torch.tensor([0.7, -2.0])
+    w = T2W(d.expand(2, 2), torch.zeros(2, 2), yaw)
+    for i in range(2):
+        c, s = math.cos(yaw[i]), math.sin(yaw[i])
+        assert torch.allclose(w[i], torch.tensor([c * 0.3 + s * 0.1, s * 0.3 - c * 0.1]), atol=1e-6)
+    assert 'elif args_cli.const_residual_frame == "approach":' in _SRC
+    seg = _SRC.split('elif args_cli.const_residual_frame == "approach":')[1].split("\n")[1:3]
+    assert any("_track_to_world(d, torch.zeros_like(vel[:, :2]), u._yaw_ref)" in x for x in seg)

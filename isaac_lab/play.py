@@ -180,10 +180,12 @@ parser.add_argument("--const_residual", type=float, nargs=2, default=None, metav
                          "same channel, scale and saturation as --sl_residual (so --residual_path applies). "
                          "Frame per --const_residual_frame. Meant to be set to L0's own mean landing miss on "
                          "a validation seed: it answers whether the learned residual is just a bias offset.")
-parser.add_argument("--const_residual_frame", default="track", choices=["track", "world"],
+parser.add_argument("--const_residual_frame", default="track", choices=["track", "world", "approach"],
                     help="track (default): (along, left) of the CURRENT horizontal velocity, rotated to world "
                          "every policy step (below 0.5 m/s the held approach heading _yaw_ref is used). "
-                         "world: the two numbers are world x, y.")
+                         "world: the two numbers are world x, y. approach (exp_085 G-1): (along, left) of the "
+                         "episode's held approach heading _yaw_ref (= the eval record's scn_cruise_yaw), fixed "
+                         "for the whole episode -- the frame the E-0 / E-E approach-axis means are stated in.")
 parser.add_argument("--residual_path", default="both", choices=["both", "gate", "obs"],
                     help="Ablation A8: apply the injected correction to the release gate and the "
                          "L0 aim-error observation (both, default), the gate only, or the observation only.")
@@ -703,6 +705,9 @@ def run_policy_paired(env, policy_path, episodes):
             d = torch.tensor(args_cli.const_residual, device=vel.device, dtype=vel.dtype).expand(u.num_envs, 2)
             if args_cli.const_residual_frame == "track":
                 d = _track_to_world(d, vel[:, :2], u._yaw_ref)
+            elif args_cli.const_residual_frame == "approach":
+                # zero velocity -> _track_to_world's held-heading branch, i.e. rotation by _yaw_ref only
+                d = _track_to_world(d, torch.zeros_like(vel[:, :2]), u._yaw_ref)
             a = a.clone()
             a[:, 5:7] = torch.clamp(d / float(u.cfg.residual.scale), -1.0, 1.0)
         if args_cli.oracle_residual or args_cli.oracle_residual_wind_only:
