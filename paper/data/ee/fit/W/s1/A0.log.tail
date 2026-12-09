@@ -1,0 +1,12 @@
+[export] /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ee/fit/W/s1/A0.pt  in=38  out=2 (metres)
+
+predictor                                 R2    R2_x    R2_y   RMSE m
+----------------------------------------------------------------------
+constant (bias only)                   0.000   0.000   0.000    0.527
+linear(obs)                            0.157   0.108   0.187    0.484
+MLP(obs)                <- today       0.277   0.202   0.322    0.448
+MLP(obs + tilt + gi accum)   <- gain-invariant   0.486   0.385   0.545    0.378
+MLP(obs + TRUE wind)    [ceiling]      0.614   0.529   0.664    0.327
+
+test |drift| RMS = 0.539 m
+release frame only (966 eps), MLP(obs + tilt + gi accum): R2 = 0.730  RMSE = 0.273 m

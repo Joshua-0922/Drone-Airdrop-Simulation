@@ -62,6 +62,7 @@ from .mdp.domain_rand import (
     sample_dryden_gust,
     sample_release_delay_composite,
     release_delay_composite_mean,
+    apply_error_factor_scales,
 )
 from .math_utils import (
     rate_limit_action,
@@ -330,6 +331,17 @@ class DroneAirdropModelErrorCfg:
     magnitude below. Sized 2026-08-27 against the measured drift: at 1.5 the
     per-axis p90 drift is 0.72 m and the +-2 m residual authority saturates on
     0.1% of releases; at 2.0 saturation reaches 1.4%."""
+
+    wind_err_scale: float = 1.0
+    payload_bc_err_scale: float = 1.0
+    release_delay_scale: float = 1.0
+    """exp_082 (E-E) error-source switches, applied AFTER the usual draws (so the RNG stream and
+    every other draw of the reset are unchanged): the episode's mean wind vector is multiplied by
+    ``wind_err_scale`` (the Dryden gust sigma is proportional to it, so 0 also removes the gust),
+    the payload factor becomes ``1 + (c - 1) * payload_bc_err_scale`` and the release latency
+    ``mean + (d - mean) * release_delay_scale`` (mean = the analytic composite mean the predictor
+    uses). 1.0 (default) = untouched, bit for bit; 0 = that factor at its nominal value.
+    See ``mdp.domain_rand.apply_error_factor_scales``."""
 
     wind_std: float = 1.5
     """m/s per horizontal axis. Sampled once per episode as N(0, wind_std*scale)
@@ -2434,6 +2446,10 @@ class DroneAirdropEnv(DirectRLEnv):
         else:
             self._wind_xy[env_ids] = sample_wind_capped(
                 n, device, me.wind_std * me.scale, me.wind_max * me.scale, me_on)
+        if me.wind_err_scale != 1.0:  # exp_082: before the gust, whose sigma follows the mean wind
+            self._wind_xy[env_ids] = apply_error_factor_scales(
+                self._wind_xy[env_ids], self._payload_bc_scale[env_ids], self._release_delay[env_ids], 0.0,
+                wind_mult=me.wind_err_scale)[0]
         self._wind_mean[env_ids] = self._wind_xy[env_ids]
         self._wind_gust[env_ids] = 0.0
         rho, sig = sample_dryden_gust(
@@ -2455,6 +2471,14 @@ class DroneAirdropEnv(DirectRLEnv):
                 me.release_delay_mean
                 + sample_bias(n, 1, device, me.release_delay_std * me.scale, me_on).squeeze(-1),
                 min=0.0)
+        if me.payload_bc_err_scale != 1.0 or me.release_delay_scale != 1.0:  # exp_082 (E-E)
+            d_mean = (release_delay_composite_mean(me.release_mech_samples_s, me.release_link_max_s,
+                                                   me.release_px4_max_s, me.release_pwm_max_s,
+                                                   me.release_servo_max_s)
+                      if me.release_delay_model == "measured" else me.release_delay_mean)
+            _, self._payload_bc_scale[env_ids], self._release_delay[env_ids] = apply_error_factor_scales(
+                self._wind_xy[env_ids], self._payload_bc_scale[env_ids], self._release_delay[env_ids], d_mean,
+                bc_mult=me.payload_bc_err_scale, delay_mult=me.release_delay_scale)
         # _drag_coef is NOT randomized any more. It is the predictor's calibrated
         # first-order drag constant (cfg.drop.payload_drag_coef_nominal), applied
         # in _nominal_impact; the plant's drag comes from payload_bc_over_m.

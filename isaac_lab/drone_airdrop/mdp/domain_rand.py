@@ -206,6 +206,23 @@ def sample_resampled(values: tuple[float, ...], num_envs: int, device: torch.dev
     return mean + widen * (v[idx] - mean) + eps
 
 
+def apply_error_factor_scales(wind_xy: torch.Tensor, bc_scale: torch.Tensor, delay: torch.Tensor,
+                              delay_mean: float, wind_mult: float = 1.0, bc_mult: float = 1.0,
+                              delay_mult: float = 1.0) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """exp_082 (E-E): turn single model-error factors off (or shrink them) AFTER sampling.
+
+    No random numbers are drawn here, so the reset's RNG stream -- and hence every other draw of
+    the same env slot -- is the same whatever the multipliers are. A multiplier of exactly 1.0
+    returns the input tensor untouched (bit-identical default)."""
+    if wind_mult != 1.0:
+        wind_xy = wind_xy * wind_mult
+    if bc_mult != 1.0:
+        bc_scale = 1.0 + (bc_scale - 1.0) * bc_mult
+    if delay_mult != 1.0:
+        delay = (delay_mean + (delay - delay_mean) * delay_mult).clamp(min=0.0)
+    return wind_xy, bc_scale, delay
+
+
 def release_delay_composite_mean(mech_values: tuple[float, ...], link_max: float,
                                  px4_max: float, pwm_max: float, servo_max: float) -> float:
     """Analytic mean of the composite release delay -- the CCIP nominal must equal it."""
