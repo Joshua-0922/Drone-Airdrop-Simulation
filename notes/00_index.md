@@ -37,6 +37,7 @@ type: index
 - **(12-08) 서버 평가 수치의 로컬 재실행:** [[experiments/exp_075_localrepro_server_results_on_local]] — 같은 체크포인트·가중치·평가 seed로 \Esel 전부를 RTX 5070 Ti에서 다시 계산(평가 877회). 선택 재확인 S1–S4 모두 성립, 사전 규칙상 뒤집힌 판정 2개(돌풍만 τ 1 s가 \Esel에서 유의, 표 cross 제외 행 seed 2가 비유의), 확인용 seed에서는 제외 행 세 정책 모두 유의. 원고 수치 변경 표는 노트 6절(원고 미수정). 계획: [[research/paper_revision/34_local_reproduction_plan]]
 - **(12-08) E20o-x 리뷰어 r4 M1·M2:** [[experiments/exp_076_m1m2_rule_grid_extension_decomposition]] — 1.0 m/s 시정수 격자를 4·8 s로 넓혀 다시 고르면 $\tau=4$ s(격자 안쪽), 관측판 − 잔차 +30.1% / +56.6%로 여전히 큼(M1-가). 2.5 m/s에서 접근·낙하만 관측으로 바꾸어도 +34.0%(바람 추정 RMSE 불변) → D1: 격차는 바람 추정 오차만의 몫이 아니다. [[research/rule_arm_observed_state_gap]] 5절
 - **(12-09) E21 모든 규칙 기반 비교 방법의 관측 조건 재평가:** [[experiments/exp_078_E21_observed_rules]] — 표 rules의 10개 방법을 정책과 같은 관측(NMPC 관측 입력 신설)에서 seed 1000 사전 규칙으로 재조정하면 20단위 모두 잔차보다 유의하게 큼(E21-A, +17.3 ~ +313%); 참 상태에서 구별 안 되던 바람 보정 CCIP 1.0·1.5, PX4 1.0도 +54 ~ +101%. `paper/data/e21/`
+- **(12-10) E-A 예측기 오차 정답(구성 C 첫 실험):** [[experiments/exp_079_EA_predictor_error_label]] — 정답만 "실제 착지점 − 낙하 순간 공칭 예측 착지점"으로 바꾼 잔차가 제안 정답 재적합보다 +59.4% [+51.2, +68.7] 나쁨(사전 등록 갈래 "A1이 나쁘다" → 구성 C가 선다). 다음: E-0 재분석, E-E 오차원 분해(같은 덤프·코드).
 
 최근 일지: [[daily/daily_2026-11-28]] · [[daily/daily_2026-10-03]] · [[daily/daily_2026-09-25]] · [[daily/daily_2026-09-24]] · 세션: [[sessions/session_2026-09-24]]
 
@@ -86,6 +87,7 @@ notes/
 - [[research/lateral_steer_rule_arm]] — **(12-08) 횡 조향을 갖춘 규칙 기준선**: 바람 인지 팔의 남은 오차(거의 횡)를 비례 횡 조향으로 줄이면 CEP50 −46 ~ −67%($k=0$ 대비), 잔차보다 작지만 느림(U-3). 규칙 기준선은 남은 오차를 진행·횡으로 나눠 보고 비교 (Rule 56, [[experiments/exp_071_e20_lateral_steer_rule_arm]])
 - [[research/rule_arm_observed_state_gap]] — **(12-08) 규칙 기준선의 정확도 우위는 참 상태에서 왔다**: 추정기까지 정책 관측으로 바꾸고 재조정하면 횡 조향 바람 인지 팔이 잔차보다 25–91% 큼(바람 추정 RMSE 약 5배). 관측 조건 비교는 모든 상태 경로를 확인 (Rule 57, [[experiments/exp_073_e20o_lateral_steer_observed_retuned]])
 - [[research/all_rule_baselines_observed]] — **(12-09) 모든 규칙 기반 비교 방법이 관측 조건에서 재조정해도 잔차보다 크다**: 바람 추정 방법 +16 ~ +74% 악화(추정 RMSE 약 5배), 정지 후 낙하는 둔감, NMPC 2.5는 재조정 설정 차이로 참 상태보다 작아짐(exp_078)
+- [[research/label_policy_miss_vs_predictor_error]] — **(12-10) 잔차 정답은 정책의 실제 착지 오차여야 한다**: 예측기 오차 정답은 보류 $R^2$가 더 높지만(0.78–0.81 대 0.44–0.57) 닫힌 루프 이득이 거의 없음(A1 − A0 +59.4%), 정책 자체 보정과의 이중 보정 가설(E-0에서 검증), Rule 61 (exp_079)
 - [[research/sitl_wind_publish_and_lockstep]] — **(12-08) SITL 일정풍 1회 발행은 가끔 사라진다**(부하 시 맞바람 2/3, 서버 원 실행 1건); 구독 확인 + 반복 발행 + 비행별 기록. PX4만 Gazebo 시계에 lockstep (Rule 58, [[experiments/exp_074_sitl_local_rebuild_px4_1162]])
 - [[research/sitl_flight_stack_release_shift]] — **(12-08) SITL의 정합 플랜트는 비행 스택 판까지 포함한다**: PX4 v1.16.2·Jazzy에서 같은 시나리오의 낙하 순간 상태가 일정하게 옮겨져(착지점 +0.24 / +0.13 m) 재학습하지 않은 잔차의 이득이 −38.6 → −17.8%(n.s.). 분리 뒤 낙하 물리는 같음 ([[experiments/exp_074_sitl_local_rebuild_px4_1162]])
 - [[research/cross_gpu_reproduction_verdict]] — **(12-08) 다른 GPU에서 다시 계산한 \Esel**: 방법 선택 네 개는 같고, 구간 끝이 0 근처였던 유의 판정 두 개가 뒤집힘; 규칙 기준선도 $s \ge 1.5$에서 에피소드 3.8%가 GPU 간 다름
@@ -156,7 +158,7 @@ notes/
 - [[experiments/exp_075_localrepro_server_results_on_local]] — ✅ **(12-08) 서버 \Esel 수치의 로컬 재실행**: 평가 877회(08:19–11:36), 집계 `paper/data/localrepro/agg/compare.md`, seed 3 'FAILED' 8건은 착지 0개 요약 오류(재실행 불필요), S1–S4 성립, 원고 수치 변경 표 6절
 - [[experiments/exp_076_m1m2_rule_grid_extension_decomposition]] — ✅ **(12-08) E20o-x(M1 격자 확장·M2 입력 분해)**: 선택 $k$ 1·$\tau$ 4 s, 1.0 m/s +30.1 / +56.6%(M1-가), 분해 0.200 → 0.267 → 0.353 m(D1·D1), `paper/data/m1r4/`
 - [[experiments/exp_078_E21_observed_rules]] — ✅ **(12-09) E21 규칙 기반 방법 10개 관측 조건 재조정·재평가(동기 표본)**: 사전 등록 cd2cb0a, 평가 173회, 판정 E21-A(20단위 모두 관측판 > 잔차), NMPC 선택 $q_p$ 4·$c$ 0.0625(격자 끝), `paper/data/e21/`
-- [[experiments/exp_079_EA_predictor_error_label]] — ⏳ **(12-10) E-A 예측기 오차 정답 잔차(사전 등록)**: 구성 C의 성패를 정하는 첫 실험. A1(예측기 오차 정답) − A0(제안 정답 재적합) 중앙값 변화의 95% 구간으로 판정
+- [[experiments/exp_079_EA_predictor_error_label]] — ✅ **(12-10) E-A 예측기 오차 정답 잔차**: 사전 등록 e4cb5c1, 덤프 6·적합 6·평가 45회. A1(예측기 오차) − A0(제안 정답 재적합) **+59.4% [+51.2, +68.7]** → 갈래 "A1이 나쁘다", 구성 C가 선다. A1은 기반 정책과 중앙값 구별 안 됨(−3.2%). `paper/data/ea/`
 - [[experiments/exp_064_sitl_rmr_finetune_drag_mismatch]] — ✅ **(11-30) 항력 불일치 SITL에서 미세조정**: Isaac RMR −20.8%(유의하지 않음, x +0.28 m 치우침) → L0 비행 100회 미세조정 −50.0% [−62.1, −20.4], 50회 평균 기준 유의, 20회 유의하지 않음
 - [[daily/daily_2026-11-30]] — **(11-30) exp_063 재실행**: 항력을 맞춘 SITL 무작위 50개에서 Isaac RMR −38.6% [−52.2, −13.1](재적합 없음), 미세조정 100회 동급·20회 악화
 - [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] — ✅ **(11-30) L0 변형 8개**: 지연 없이 학습 0.897 m, 모터 모델 없이 학습 배달 80%(P 제어기 68%); 학습 DR 0 / 0.5 / 1.5는 L0 단독을 개선하지 않음; RMR은 전 변형에서 −31 ~ −51%

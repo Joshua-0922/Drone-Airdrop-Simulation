@@ -586,13 +586,33 @@ def _sl_row(obs, u):
         pos[:, :2], vel[:, :2], pos[:, 2:3], vel[:, 2:3],
         # real landing miss of the env's most recent landing + landing counter (label "miss")
         u._last_miss_xy, u._miss_count.unsqueeze(-1),
+        # E-A / G-3 (exp_079), appended AFTER every older column so their slices are unchanged:
+        # the nominal predicted landing point latched at the release instant minus the TRUE
+        # target (label "prederr" = miss - this), the correction the gate used there
+        # (gate prediction - nominal), and the released flag. Zero before release.
+        *_release_cols(u),
     ], dim=-1).float().cpu()
+
+
+def _release_cols(u):
+    """(pred_nom_rel 2, resid_rel 2, released 1) for one dump row.
+
+    ``_release_nom_xy`` / ``_release_gate_xy`` are latched by task_env._resolve_release on
+    the sub-step the drop fires and zeroed at reset; the row is taken before env.step, so
+    the last row of a landed episode still holds that episode's latched values. Pure torch
+    (tests/test_prederr_label.py pulls this function out of play.py by source extraction).
+    """
+    rel = u._released.unsqueeze(-1)
+    zero = torch.zeros_like(u._release_nom_xy)
+    return (torch.where(rel, u._release_nom_xy - u._target_xy, zero),
+            torch.where(rel, u._release_gate_xy - u._release_nom_xy, zero),
+            u._released.float().unsqueeze(-1))
 
 
 def _sl_save(dump, path, u):
     import numpy as np
-    a = torch.stack(dump).numpy()                     # (T, num_envs, n_obs + 16)
-    n_obs = a.shape[-1] - 16
+    a = torch.stack(dump).numpy()                     # (T, num_envs, n_obs + 21)
+    n_obs = a.shape[-1] - 21
     c = u.cfg
     np.savez_compressed(
         path,
@@ -601,6 +621,9 @@ def _sl_save(dump, path, u):
         attached=a[..., n_obs + 5], detected=a[..., n_obs + 6],
         state=a[..., n_obs + 7:n_obs + 13],           # pos_xy, vel_xy, alt, vz
         miss=a[..., n_obs + 13:n_obs + 15], miss_n=a[..., n_obs + 15],
+        # exp_079 (see _release_cols): world-frame x, y in metres
+        pred_nom_rel=a[..., n_obs + 16:n_obs + 18], resid_rel=a[..., n_obs + 18:n_obs + 20],
+        released=a[..., n_obs + 20],
         # what oracle_impact_residual(wind_only=True) used: nominal latency,
         # payload mount/ground planes, nominal k/m, gravity, physics dt
         consts=np.array([c.model_err.release_delay_mean, c.payload_mount_z,

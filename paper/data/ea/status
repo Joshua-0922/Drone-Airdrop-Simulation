@@ -1,0 +1,71 @@
+2026-12-10_00:42:32 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/regr/old_s1.npz 12 s
+2026-12-10_00:42:44 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/regr/new_s1.npz 12 s
+2026-12-10_00:42:44 regr DONE
+2026-12-10_00:43:45 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/dry/v3_s1a.npz 15 s
+2026-12-10_00:44:00 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/dry/v3_s1b.npz 15 s
+2026-12-10_00:44:12 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dry/A0_s1.pt
+2026-12-10_00:44:14 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dry/A1_s1.pt
+2026-12-10_00:44:23 eval ../dry/DRY_A0_s1_s1000 9 s
+2026-12-10_00:44:32 eval ../dry/DRY_A1_s1_s1000 9 s
+2026-12-10_00:44:41 eval ../dry/DRY_A2_s1_s1000 9 s
+2026-12-10_00:44:41 dry DONE
+2026-12-10_00:45:39 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/s1/v3_s1a.npz 32 s
+2026-12-10_00:46:12 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/s1/v3_s1b.npz 33 s
+2026-12-10_00:46:42 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/s2/v3_s1a.npz 30 s
+2026-12-10_00:47:13 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/s2/v3_s1b.npz 31 s
+2026-12-10_00:47:44 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/s4/v3_s1a.npz 31 s
+2026-12-10_00:48:14 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/dump/s4/v3_s1b.npz 30 s
+2026-12-10_00:48:14 dump DONE
+2026-12-10_00:48:26 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/fit/s1/A0.pt
+2026-12-10_00:48:42 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/fit/s1/A1.pt
+2026-12-10_00:48:54 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/fit/s2/A0.pt
+2026-12-10_00:49:09 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/fit/s2/A1.pt
+2026-12-10_00:49:21 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/fit/s4/A0.pt
+2026-12-10_00:49:36 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ea/fit/s4/A1.pt
+2026-12-10_00:49:36 fit DONE
+2026-12-10_00:49:47 eval L0_s1_s6000 11 s
+2026-12-10_00:49:58 eval A0_s1_s6000 11 s
+2026-12-10_00:50:08 eval A1_s1_s6000 10 s
+2026-12-10_00:50:18 eval A2_s1_s6000 10 s
+2026-12-10_00:50:29 eval R_s1_s6000 11 s
+2026-12-10_00:50:40 eval L0_s2_s6000 11 s
+2026-12-10_00:50:51 eval A0_s2_s6000 11 s
+2026-12-10_00:51:02 eval A1_s2_s6000 11 s
+2026-12-10_00:51:14 eval A2_s2_s6000 12 s
+2026-12-10_00:51:25 eval R_s2_s6000 11 s
+2026-12-10_00:51:35 eval L0_s4_s6000 10 s
+2026-12-10_00:51:45 eval A0_s4_s6000 10 s
+2026-12-10_00:51:54 eval A1_s4_s6000 9 s
+2026-12-10_00:52:04 eval A2_s4_s6000 10 s
+2026-12-10_00:52:14 eval R_s4_s6000 10 s
+2026-12-10_00:52:26 eval L0_s1_s7000 12 s
+2026-12-10_00:52:37 eval A0_s1_s7000 11 s
+2026-12-10_00:52:48 eval A1_s1_s7000 11 s
+2026-12-10_00:52:58 eval A2_s1_s7000 10 s
+2026-12-10_00:53:10 eval R_s1_s7000 12 s
+2026-12-10_00:53:21 eval L0_s2_s7000 11 s
+2026-12-10_00:53:31 eval A0_s2_s7000 10 s
+2026-12-10_00:53:41 eval A1_s2_s7000 10 s
+2026-12-10_00:53:52 eval A2_s2_s7000 11 s
+2026-12-10_00:54:03 eval R_s2_s7000 11 s
+2026-12-10_00:54:13 eval L0_s4_s7000 10 s
+2026-12-10_00:54:23 eval A0_s4_s7000 10 s
+2026-12-10_00:54:33 eval A1_s4_s7000 10 s
+2026-12-10_00:54:43 eval A2_s4_s7000 10 s
+2026-12-10_00:54:53 eval R_s4_s7000 10 s
+2026-12-10_00:55:04 eval L0_s1_s8000 11 s
+2026-12-10_00:55:15 eval A0_s1_s8000 11 s
+2026-12-10_00:55:25 eval A1_s1_s8000 10 s
+2026-12-10_00:55:36 eval A2_s1_s8000 11 s
+2026-12-10_00:55:46 eval R_s1_s8000 10 s
+2026-12-10_00:55:56 eval L0_s2_s8000 10 s
+2026-12-10_00:56:06 eval A0_s2_s8000 10 s
+2026-12-10_00:56:16 eval A1_s2_s8000 10 s
+2026-12-10_00:56:26 eval A2_s2_s8000 10 s
+2026-12-10_00:56:35 eval R_s2_s8000 9 s
+2026-12-10_00:56:45 eval L0_s4_s8000 10 s
+2026-12-10_00:56:55 eval A0_s4_s8000 10 s
+2026-12-10_00:57:04 eval A1_s4_s8000 9 s
+2026-12-10_00:57:14 eval A2_s4_s8000 10 s
+2026-12-10_00:57:24 eval R_s4_s8000 10 s
+2026-12-10_00:57:24 eval DONE

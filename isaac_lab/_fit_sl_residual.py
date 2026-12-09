@@ -60,13 +60,15 @@ p.add_argument("--train_ep", type=int, default=0, metavar="N",
                help="Cap the TRAINING set at N episodes (0 = all). The held-out test "
                     "episodes are untouched, so R2 across different N is measured on the "
                     "same test set -- that is what makes the label-count curve readable.")
-p.add_argument("--label", default="drift", choices=["drift", "miss", "wind"],
+p.add_argument("--label", default="drift", choices=["drift", "miss", "wind", "prederr"],
                help="drift = the dump's wind-only oracle drift (default). miss = the episode's real "
                     "landing miss of the frozen L0, as _fit_sl_seq.py --label miss. wind = the TRUE "
                     "wind vector (m/s) at the episode's release frame: the wind-regression arm "
                     "(play.py --wind_residual), which turns the estimate into an impact-point "
-                    "correction analytically. Same frames, split and network as miss -- only the "
-                    "label space differs.")
+                    "correction analytically. prederr = the PREDICTOR error, real landing point - "
+                    "nominal predicted landing point at the release instant = miss - pred_nom_rel "
+                    "(exp_079, E-A; needs a dump with pred_nom_rel/released). Same frames, split and "
+                    "network as miss -- only the label space differs.")
 a = p.parse_args()
 UNIT = "m/s" if a.label == "wind" else "m"
 LBL = "wind" if a.label == "wind" else "drift"
@@ -119,6 +121,47 @@ def tilt_features(obs, new, want_gi=False):
     return np.concatenate([out, gi], axis=-1) if want_gi else out
 
 
+def episode_labels(d, new, carried_, drift, wind, label):
+    """One label per LANDED slot-episode, broadcast to all its frames -> (labels, ok mask).
+
+    miss: same label as _fit_sl_seq.py --label miss: the episode's real landing miss,
+    recorded on the frame after its last one; unlanded episodes dropped.
+    wind: the true wind at the release frame (see --label).
+    prederr (exp_079): miss - pred_nom_rel, the latter read on the episode's LAST frame.
+    That frame is taken before the env.step in which the payload lands and the slot
+    resets, so it is after the release and still holds this episode's latched nominal
+    prediction. The episode set is the miss set exactly: a landed episode whose last
+    frame is not released is an error, not a silent drop, so the miss and prederr fits
+    share every frame and the same train/test split.
+    Pure numpy (tests/test_prederr_label.py pulls it out by source extraction).
+    """
+    T, N = new.shape
+    if label == "prederr" and not {"pred_nom_rel", "released"} <= set(d.keys()):
+        raise SystemExit("--label prederr needs a dump with pred_nom_rel/released (play.py after exp_079)")
+    drift = np.zeros_like(drift); ok = np.zeros((T, N), bool)
+    for n in range(N):
+        starts = np.flatnonzero(new[:, n]).tolist() + [T]
+        for s, e in zip(starts[:-1], starts[1:]):
+            if e < T and d["miss_n"][e, n] > d["miss_n"][s, n]:
+                drift[s:e, n] = d["miss"][e, n]; ok[s:e, n] = True
+                if label == "wind":
+                    # ONE label per episode, like miss: the wind at the release
+                    # frame. The wind gusts within an episode (Dryden), and the
+                    # release frame is the latest causal sample of what the
+                    # payload is about to fall through -- the value the
+                    # correction needs. Episode set kept identical to miss
+                    # (landed episodes only) so the two fits share every frame.
+                    r = np.flatnonzero(carried_[s:e, n])
+                    drift[s:e, n] = wind[s + r[-1], n] if len(r) else np.nan
+                elif label == "prederr":
+                    if not d["released"][e - 1, n] > 0.5:
+                        raise SystemExit(f"prederr: landed episode without release on its last frame "
+                                         f"(slot {n}, frames {s}-{e})")
+                    drift[s:e, n] = d["miss"][e, n] - d["pred_nom_rel"][e - 1, n]
+    ok &= np.isfinite(drift).all(-1)
+    return drift, ok
+
+
 OBS, TILT, DRIFT, WIND, EPI, SRC, LAST = [], [], [], [], [], [], []
 ep_base = 0
 for f, held_out in [(f, False) for f in a.npz] + [(f, True) for f in a.test_npz]:
@@ -154,25 +197,8 @@ for f, held_out in [(f, False) for f in a.npz] + [(f, True) for f in a.test_npz]
     carried_ = att > 0.5
     last = carried_.copy()
     last[:-1] &= new[1:] | ~carried_[1:]
-    if a.label in ("miss", "wind"):
-        # same label as _fit_sl_seq.py --label miss: the episode's real landing
-        # miss, recorded on the frame after its last one; unlanded episodes dropped
-        drift = np.zeros_like(drift); ok = np.zeros((T, N), bool)
-        for n in range(N):
-            starts = np.flatnonzero(new[:, n]).tolist() + [T]
-            for s, e in zip(starts[:-1], starts[1:]):
-                if e < T and d["miss_n"][e, n] > d["miss_n"][s, n]:
-                    drift[s:e, n] = d["miss"][e, n]; ok[s:e, n] = True
-                    if a.label == "wind":
-                        # ONE label per episode, like miss: the wind at the release
-                        # frame. The wind gusts within an episode (Dryden), and the
-                        # release frame is the latest causal sample of what the
-                        # payload is about to fall through -- the value the
-                        # correction needs. Episode set kept identical to miss
-                        # (landed episodes only) so the two fits share every frame.
-                        r = np.flatnonzero(carried_[s:e, n])
-                        drift[s:e, n] = wind[s + r[-1], n] if len(r) else np.nan
-        ok &= np.isfinite(drift).all(-1)
+    if a.label in ("miss", "wind", "prederr"):
+        drift, ok = episode_labels(d, new, carried_, drift, wind, a.label)
         m = m & ok
     OBS.append(obs[m]); TILT.append(tilt[m]); DRIFT.append(drift[m])
     WIND.append(wind[m]); EPI.append(epi[m]); LAST.append(last[m])
