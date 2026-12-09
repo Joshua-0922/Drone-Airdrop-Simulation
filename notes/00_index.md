@@ -156,6 +156,7 @@ notes/
 - [[experiments/exp_075_localrepro_server_results_on_local]] — ✅ **(12-08) 서버 \Esel 수치의 로컬 재실행**: 평가 877회(08:19–11:36), 집계 `paper/data/localrepro/agg/compare.md`, seed 3 'FAILED' 8건은 착지 0개 요약 오류(재실행 불필요), S1–S4 성립, 원고 수치 변경 표 6절
 - [[experiments/exp_076_m1m2_rule_grid_extension_decomposition]] — ✅ **(12-08) E20o-x(M1 격자 확장·M2 입력 분해)**: 선택 $k$ 1·$\tau$ 4 s, 1.0 m/s +30.1 / +56.6%(M1-가), 분해 0.200 → 0.267 → 0.353 m(D1·D1), `paper/data/m1r4/`
 - [[experiments/exp_078_E21_observed_rules]] — ✅ **(12-09) E21 규칙 기반 방법 10개 관측 조건 재조정·재평가(동기 표본)**: 사전 등록 cd2cb0a, 평가 173회, 판정 E21-A(20단위 모두 관측판 > 잔차), NMPC 선택 $q_p$ 4·$c$ 0.0625(격자 끝), `paper/data/e21/`
+- [[experiments/exp_079_EA_predictor_error_label]] — ⏳ **(12-10) E-A 예측기 오차 정답 잔차(사전 등록)**: 구성 C의 성패를 정하는 첫 실험. A1(예측기 오차 정답) − A0(제안 정답 재적합) 중앙값 변화의 95% 구간으로 판정
 - [[experiments/exp_064_sitl_rmr_finetune_drag_mismatch]] — ✅ **(11-30) 항력 불일치 SITL에서 미세조정**: Isaac RMR −20.8%(유의하지 않음, x +0.28 m 치우침) → L0 비행 100회 미세조정 −50.0% [−62.1, −20.4], 50회 평균 기준 유의, 20회 유의하지 않음
 - [[daily/daily_2026-11-30]] — **(11-30) exp_063 재실행**: 항력을 맞춘 SITL 무작위 50개에서 Isaac RMR −38.6% [−52.2, −13.1](재적합 없음), 미세조정 100회 동급·20회 악화
 - [[experiments/exp_060_s2r_l0_variants_fidelity_and_training_dr]] — ✅ **(11-30) L0 변형 8개**: 지연 없이 학습 0.897 m, 모터 모델 없이 학습 배달 80%(P 제어기 68%); 학습 DR 0 / 0.5 / 1.5는 L0 단독을 개선하지 않음; RMR은 전 변형에서 −31 ~ −51%
