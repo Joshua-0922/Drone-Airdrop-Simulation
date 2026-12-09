@@ -44,8 +44,8 @@ from isaaclab.utils import configclass
 from isaaclab.utils.math import euler_xyz_from_quat, quat_from_euler_xyz
 
 from .drone_airdrop_env import DroneAirdropDynDRCfg, DroneAirdropEnv, DroneAirdropEnvCfg
-from .math_utils import (TILT_ACCUM_N, apply_ccip_residual, rate_limit_action, release_gate,
-                         tilt_channels, time_to_fall, zhai_reward_terms)
+from .math_utils import (TILT_ACCUM_N, apply_ccip_residual, rate_limit_action, release_correction,
+                         release_gate, tilt_channels, time_to_fall, zhai_reward_terms)
 from .mdp.domain_rand import sample_uniform
 
 
@@ -901,6 +901,12 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
         f2 = fire.unsqueeze(-1)
         self._release_nom_xy = torch.where(f2, nom, self._release_nom_xy)
         self._release_gate_xy = torch.where(f2, imp, self._release_gate_xy)
+        # exp_080 (E-0): the correction itself, whichever path it was applied to -- an
+        # obs-only arm leaves the gate prediction nominal, so gate - nominal reads 0 there.
+        rescfg = self.cfg.residual
+        corr = release_correction(nom, self._residual_action, rescfg.scale,
+                                  rescfg.enabled and rescfg.mode != "direct")
+        self._release_resid_xy = torch.where(f2, corr, self._release_resid_xy)
         self.request_release(fire)
         self._fired_in_window = self._fired_in_window | fire
         self._released = self._released | fire

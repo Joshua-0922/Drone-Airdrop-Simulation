@@ -353,6 +353,20 @@ def apply_ccip_residual(pred_impact: torch.Tensor, residual_action: torch.Tensor
     return pred_impact + residual_action * scale
 
 
+def release_correction(nominal: torch.Tensor, residual_action: torch.Tensor, scale: float,
+                       enabled: bool) -> torch.Tensor:
+    """The impact-point correction the residual applies at this instant, in metres (world x, y).
+
+    Same arithmetic as the gate's corrected prediction minus the nominal one, so in a
+    both-path arm it equals ``release_gate_xy - release_nom_xy`` bit for bit; in an
+    obs-only arm the gate stays nominal and this is the only record of the correction
+    (exp_080, E-0). Zero when the residual is disabled.
+    """
+    if not enabled:
+        return torch.zeros_like(nominal)
+    return apply_ccip_residual(nominal, residual_action, scale) - nominal
+
+
 TILT_ACCUM_N = 10
 """Width of :func:`tilt_channels` -- the observation channels whose per-episode
 running mean carries the wind (see notes/research/residual_observability.md)."""

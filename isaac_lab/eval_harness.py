@@ -148,9 +148,18 @@ def signed_fields(snap: dict, cruise_unit: torch.Tensor, min_speed: float = 0.5)
         torch.full_like(miss[:, 0], nan), torch.full_like(miss[:, 0], nan))
     out["pred_nom_along"], out["pred_nom_left"] = _frame(g("release_nom_xy") - tgt, tu)
     out["pred_gate_along"], out["pred_gate_left"] = _frame(g("release_gate_xy") - tgt, tu)
+    rel_keys = ["release_vx", "release_vy", "pred_nom_along", "pred_nom_left", "pred_gate_along", "pred_gate_left"]
+    if "release_resid_xy" in snap:
+        # exp_080 (E-0): the residual's correction at the release command (whatever path it
+        # fed), its world components, and the nominal prediction in world x, y (rel. target).
+        rr, pn = g("release_resid_xy"), g("release_nom_xy") - tgt
+        out["resid_rel_along"], out["resid_rel_left"] = _frame(rr, tu)
+        out["resid_rel_x"], out["resid_rel_y"] = rr[:, 0], rr[:, 1]
+        out["pred_nom_x"], out["pred_nom_y"] = pn[:, 0], pn[:, 1]
+        rel_keys += ["resid_rel_along", "resid_rel_left", "resid_rel_x", "resid_rel_y", "pred_nom_x", "pred_nom_y"]
     for k in ("miss_x", "miss_y", "miss_along", "miss_left", "miss_along_app", "miss_left_app"):
         out[k] = torch.where(landed, out[k], torch.full_like(out[k], nan))
-    for k in ("release_vx", "release_vy", "pred_nom_along", "pred_nom_left", "pred_gate_along", "pred_gate_left"):
+    for k in rel_keys:
         out[k] = torch.where(rel, out[k], torch.full_like(out[k], nan))
     return out
 

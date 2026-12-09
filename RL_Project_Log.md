@@ -6,6 +6,8 @@
 
 # 1. Current State
 
+**2026-12-10 (E-0)** — exp_080: 기반 정책의 자체 보정을 외생 변수(평균풍·화물 배율·지연) 2단계 회귀로 쟀다: $k_\parallel$ +0.424 [+0.385, +0.464], $k_\perp$ +0.248 [+0.212, +0.286](1단계 $R^2$ 0.85, 거의 전부 바람). 관측 경로만 잔차는 정책이 보정량의 0.77 [0.72, 0.82]만큼 다시 비행해 반영(갈래 "−1에 가깝다", 기준과 0.02 차), 낙하 판정 경로만은 −0.10. E-A의 이중 보정 가설은 탐색적으로 지지(A1의 외생 오차 기울기 −0.26 / −0.22). 낙하 순간 보정량 필드 `release_resid_xy` 추가, 테스트 208개. 자료 `paper/data/e0/`. Rule 62.
+
 **2026-12-10 (E-A, 구성 C 첫 실험)** — exp_079: 잔차 정답을 예측기 오차(실제 착지점 − 낙하 순간 공칭 예측 착지점)로 바꾸면 제안 정답(정책 단독 비행의 실제 착지점 − 목표 지점) 재적합보다 착지 오차 중앙값이 +59.4% [+51.2, +68.7] 크다(평가 seed 6000–8000 × 200 × 정책 1·2·4, 탐색적). 사전 등록 갈래 "A1이 나쁘다" → 구성 C가 선다. 예측기 오차 정답 잔차는 기반 정책과 중앙값이 구별되지 않는다(−3.2%). 덤프에 `pred_nom_rel`·`resid_rel`·`released` 추가, `_fit_sl_residual.py --label prederr`, 테스트 201개. 자료 `paper/data/ea/`.
 
 **2026-12-08 (논문 리뷰어 통과)** — 외부 비교 새 seed(exp_069: 잔차가 같은 정책 위 바람 추정 보정보다 −22.6%), 규칙·학습 팔 쌍 시나리오(exp_070, `--scenario_sync`), 횡 조향 규칙 팔(exp_071: 바람 인지 + 횡 조향이 잔차보다 정확 → 규칙 대비 정확도 주장 철회, 장점은 요구 조건 차이로 한정), 외부 팔 구현 기록(exp_072). 원고 r3.5(2단 15쪽), 리뷰어 3차 Weak accept(4.0) 통과. 남은 것: 공개 범위·부제·저자·E20o(선택) 사용자 결정. → [[notes/sessions/session_2026-12-08]] · [[notes/research/paper_revision/00_process]]
@@ -347,6 +349,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 # 2. Recent Progress
 
+- **2026-12-10 (exp_080 E-0):** E-A 사후 정정(`cc5704c`) → 사전 등록(`19c4b4f`, 지도교수 추가 분석 포함) → `math_utils.release_correction`·`_release_resid_xy` 래치·스냅숏·`eval_harness` 필드 6개 + 테스트 7개(전체 208) → 회귀(고치기 전 코드와 기존 필드 동일) → dry-run → 평가 54회(기존 `SY_*` 36개와 에피소드 단위 동일) → 집계. 연구 노트 `notes/research/self_compensation_exogenous_and_obs_refly.md`.
 - **2026-12-10 (exp_079 E-A):** 사전 등록(`e4cb5c1`) → `play.py` 덤프 5열(낙하 순간 공칭 예측 착지점 − 목표 지점, 낙하 순간 보정량, 낙하 여부) + `_fit_sl_residual.py --label prederr` + 테스트 12개(전체 201) → 회귀(기존 덤프 키·적합 가중치·평가 JSON 비트 동일) → dry-run(항등식 $\mathbf m + \mathbf a = \mathbf e$, 하니스 래치값과 1e-7 일치) → 덤프 6·적합 6·평가 45회. A0 0.210 / A1 0.335 / A2 0.334 / L0 0.347 m. 새 규칙 Rule 61, 연구 노트 `notes/research/label_policy_miss_vs_predictor_error.md`.
 - **2026-12-07 (rename 후속):** 구 명칭 → `airdrop` 변경을 main에 푸시(`f750ac1..6cf9871`, 미푸시였던 기존 9커밋 포함). 구 명칭을 쓰는 브랜치(`junsang`, `Issac_JS`)의 병합 충돌 검증: 브랜치만 변환하면 충돌이 오히려 늘고(25/24개), **병합 기준점까지 변환**해야 이름 변경 유발 충돌이 0이 된다(남는 충돌은 기존 divergence 11/3개). `scripts/migrate_to_airdrop.py`(변환), `scripts/merge_main_airdrop.sh <branch>`(기준점·브랜치 변환 후 main 병합, 새 브랜치 `<branch>-airdrop`, 푸시 안 함) 추가.
 - **2026-12-07 (rename):** 저장소 전체에서 구 명칭 → `airdrop` 일괄 치환(대소문자 3종, 7글자 동일 길이): 내용 751개 파일, 경로 4,540개(패키지 `isaac_lab/drone_airdrop`, Gym ID `Isaac-DroneAirdrop-*`, 클래스 `DroneAirdrop*`, PX4 airframe `gz_x500_airdrop*`, Gazebo 모델, YOLO 데이터셋/런 폴더). 동기: Opus 5.5 안전장치가 구 명칭 단어에 반응. JSON 471·Python 58 파싱, 셸 구문, `.pt` 바이트 동일 확인. **미반영(저장소 밖):** 서버 `/opt/drone-<구명칭>`, wandb 프로젝트 `drone-<구명칭>-harmonic`, GitHub 저장소명, 작업 디렉터리명, 기존 체크포인트 폴더.
@@ -464,7 +467,7 @@ wandb: `sl_gen_unseenR` / `sl_gen_policy_transfer` / `sl_gen_label_count` (job_t
 
 ## 2026-12-10 기준 (논문 구성 C 실험)
 
-- E-0 재분석 + 관측 경로 팔 재평가(exp_079 덤프·코드 재사용), E-E 오차원 분해(`release_delay_scale` 키 추가), E-C 미세조정 — 46d 일정표 순서.
+- ~~E-0~~(exp_080 완료). 다음: A3(예측기 오차 정답 × 배율 $g$ ∈ {0.25, 0.5, 0.75}, seed 1000에서 정책별 선택, `--sl_gain`, 평가만), E-E 오차원 분해(`release_delay_scale` 키 추가), E-C 미세조정 — 지도교수 지시 순서.
 
 ## 2026-09-07 기준 우선순위
 
@@ -652,3 +655,4 @@ SL은 정책 변경 시 몇 분짜리 재적합, RL은 애초에 전체 재학�
 | 2026-07-30 | **exp021 det 200-ep eval 3종 (1nvvuogg/prdqujah/gdow3vfg, eval)** | 0 (deterministic eval only) | **cv success 44.5%/release 81.5%/drop med 0.775 m · ct 33.8%/82.6%/0.783 m · ca 16.5%/63.5%/1.063 m.** 릴리스 이월·명중은 리드 부재로 경계 몰림(released-miss>success). 개선 1순위=리드 개입(KF obs 포팅/target-vel obs/w_lead). play.py --wandb NameError(impacted) 수정, eval seed 미고정 표본 변동(32↔44.5%) 확인. → [[experiments/legacy/exp_021_v19_moving_target]] §3b |
 | 2026-09-02 | **exp029 L1-SL 일반화 감사 — 미지 사거리 · 정책 전이 · 라벨 수 (주입 39 run + 오프라인 적합 6종, 학습 없음)** | 0 (추론 롤아웃 + 오프라인 회귀; arm당 600 짝지은 ep, 평가 시드 3000/4000/5000) | **✅ 미지 사거리 26–30 m: CEP50 0.299→0.218(−27.3%), 오라클 회수율 85.3% = 훈련 범위(85.0%)와 동일 — 기하 암기 아님. ⛔ 정책 전이(seed1→seed2): CEP50 −7.0%인데 succ@1.0 96.0→89.3%, CEP90 0.542→0.830 = 순손실; seed2 재적합 시 −22.0%·CEP90 0.562로 복구 → obs→drift는 정책의 성질($\bar\theta \approx F_{wind}/K_{policy}$), 정책마다 재적합 필요 (Rule 39). ✅ 라벨 수: 100/200/500/1000/2334 ep → CEP50 −5.5/−14.8/−23.8/−30.1/−31.4%, 1,000회면 이득의 96% = 실기 예산. 참바람 입력은 100 ep에서 이미 $R^2$ 0.982 → 오라클 간극은 데이터가 아니라 정보. ⚠️ 오보정 잔차는 중앙값보다 꼬리를 먼저 망침(n=100: CEP90 +43%, succ@1.0 −6.5 pp) — CEP50 단독 판정 금지 (Rule 40).** wandb `sl_gen_unseenR`/`sl_gen_policy_transfer`/`sl_gen_label_count`. → [[experiments/exp_029_l1_sl_generalization]] / [[research/residual_policy_coupling]] / [[research/residual_label_efficiency]] |
 | 2026-12-10 | **exp_079 E-A 예측기 오차 정답 잔차 (덤프 6 + 적합 6 + 평가 45회, 학습 없음)** | 0 (로컬 평가, 팔당 1800 에피소드) | **A1 − A0 +59.4% [+51.2, +68.7]**; L0 0.347 / A0 0.210 / A1 0.335 / A2 0.334 / R 0.213 m | 사전 등록 갈래 "A1이 나쁘다" → 구성 C가 선다. Rule 61 |
+| 2026-12-10 | **exp_080 E-0 자체 보정 기울기·관측 경로 재비행 (평가 54회, 학습 없음)** | 0 (로컬 평가, `--scenario_sync`) | **$k_\parallel$ +0.424 [+0.385, +0.464], $k_\perp$ +0.248 [+0.212, +0.286]; OBS $\gamma_\perp$ −0.768 [−0.816, −0.720]; GATE −0.101; A1 외생 기울기 −0.26/−0.22 (H 탐색적 지지)** | 보정량 필드 추가, 기존 `SY_*`와 동일 | [[notes/experiments/exp_080_E0_reanalysis_obs_path]] |

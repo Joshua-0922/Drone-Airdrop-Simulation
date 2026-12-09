@@ -938,6 +938,7 @@ class DroneAirdropEnv(DirectRLEnv):
         self._release_vel_xy = torch.zeros(N, 2, device=device)
         self._release_nom_xy = torch.zeros(N, 2, device=device)
         self._release_gate_xy = torch.zeros(N, 2, device=device)
+        self._release_resid_xy = torch.zeros(N, 2, device=device)   # exp_080: correction at release
 
         # v16 physical-payload state (buffers always exist; only used when the
         # cfg hook is on). _payload_free: released and falling (physics active);
@@ -2406,6 +2407,7 @@ class DroneAirdropEnv(DirectRLEnv):
         self._release_vel_xy[env_ids] = 0.0
         self._release_nom_xy[env_ids] = 0.0
         self._release_gate_xy[env_ids] = 0.0
+        self._release_resid_xy[env_ids] = 0.0
 
         # v16 physical-payload flags. Position needs no reset: _step_payload_physics
         # re-seats a carried payload under the drone on the next physics tick.
@@ -2578,6 +2580,7 @@ class DroneAirdropEnv(DirectRLEnv):
             "release_vel_xy": self._release_vel_xy[env_ids].clone(),
             "release_nom_xy": self._release_nom_xy[env_ids].clone(),
             "release_gate_xy": self._release_gate_xy[env_ids].clone(),
+            "release_resid_xy": self._release_resid_xy[env_ids].clone(),
             "release_target_xy": self._release_target_xy[env_ids].clone(),
             "aim_err_min": self._aim_err_min[env_ids].clone(),
             "target_vel_xy": self._target_vel_xy[env_ids].clone(),
