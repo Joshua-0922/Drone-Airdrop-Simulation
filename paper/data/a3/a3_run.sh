@@ -56,6 +56,12 @@ case $MODE in
       ev $O/evaln/A3_${P}_s$S.json $P $S 200 --sl_residual $F/$P/A1.pt --sl_gain $G --arm_name A3_g${G}_$P
       ev $O/evaln/A3C_${P}_s$S.json $P $S 200 --sl_residual $F/$P/A1.pt --sl_gain_app $GA --arm_name A3C_$P
     done; done ;;
-  *) echo "usage: $0 dry|val|dryc|main"; exit 2 ;;
+  upper)  # POST-HOC (advisor 49, A3 section, instruction 3): the other gains of the A3 grid on the E-A sample (non-synced),
+          # so the per-policy minimum over {0.25, 0.5, 0.75} can be picked ON THE EVALUATION SAMPLE (upper bound row)
+    for S in 6000 7000 8000; do for P in s1 s2 s4; do G=$(gsel A3 $P)
+      for GG in 0.25 0.5 0.75; do [ "$GG" = "$G" ] && continue
+        ev $O/evaln/A1g${GG}_${P}_s$S.json $P $S 200 --sl_residual $F/$P/A1.pt --sl_gain $GG --arm_name A1g${GG}_$P
+      done; done; done ;;
+  *) echo "usage: $0 dry|val|dryc|main|upper"; exit 2 ;;
 esac
 st "$MODE DONE"
