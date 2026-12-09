@@ -33,7 +33,8 @@ DUMP_DIR = sys.argv[3] if len(sys.argv) > 3 else f"{OUT}/dump"
 EVS, POL = (6000, 7000, 8000), ("s1", "s2", "s4")
 ARMS = ("L0", "A0", "A1", "A2", "R")
 B, RNG = 10_000, SB.RNG_SEED
-PAIRS = (("A1", "A0"), ("A2", "A0"), ("A1", "A2"), ("A0", "L0"), ("A1", "L0"), ("A2", "L0"), ("R", "L0"), ("A0", "R"))
+PAIRS = (("A1", "A0"), ("A2", "A0"), ("A1", "A2"), ("A0", "L0"), ("A1", "L0"), ("A2", "L0"), ("R", "L0"), ("A0", "R"),
+         ("A1", "R"), ("A2", "R"))  # last two: added after the advisor review (49, E-A 5) for table X'; not the decision
 LABEL = {"L0": "기반 정책", "A0": "A0 제안 정답(재적합)", "A1": "A1 예측기 오차·두 경로", "A2": "A2 예측기 오차·판정 경로만", "R": "R 기존 RMR(참조)"}
 
 
