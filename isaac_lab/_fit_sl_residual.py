@@ -40,6 +40,10 @@ p.add_argument("--mask", default="attached",
                     "payload is carried, which OVER-WEIGHTS early high-altitude frames whose "
                     "drift is large and whose release decision never happens. 'lastK' = the K "
                     "frames before release, i.e. the ones the gate actually acts on.")
+p.add_argument("--obs_cols", type=int, default=None, metavar="N",
+               help="exp_083: use only the first N observation columns of the dump (e.g. 26 when the dump was "
+                    "flown by an --accum_obs policy whose observation is 38 wide), so the regressor input stays "
+                    "obs 26 + the 12 offline accumulator features. Default: all columns (unchanged).")
 p.add_argument("--epochs", type=int, default=300)
 p.add_argument("--hidden", type=int, default=128)
 p.add_argument("--seed", type=int, default=0)
@@ -167,6 +171,8 @@ ep_base = 0
 for f, held_out in [(f, False) for f in a.npz] + [(f, True) for f in a.test_npz]:
     d = np.load(f)
     obs, drift, wind = d["obs"], d["drift"], d["wind"]
+    if a.obs_cols is not None:
+        obs = obs[..., :a.obs_cols]
     ep_len, att, det = d["ep_len"], d["attached"], d["detected"]
     T, N = ep_len.shape
     new = np.ones((T, N), bool)

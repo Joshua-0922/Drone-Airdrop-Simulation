@@ -250,3 +250,33 @@ def pin_l0_noise(policy, optimizer, std_cap: float = 1.0) -> None:
         return out
 
     optimizer.step = step
+
+
+def pad_obs_columns(ckpt_sd: dict, target_sd: dict, keys=("actor.0.weight", "critic.0.weight")) -> dict:
+    """exp_083 (E-C): load a narrower-input checkpoint into a wider-input policy.
+
+    For each first-layer weight in ``keys`` the checkpoint's columns are copied into the
+    leading columns and the extra trailing columns (the appended observation channels,
+    e.g. the 12 accumulator channels of ``--accum_obs``) are set to exactly 0, so the
+    first iteration's action mean and value equal the checkpoint's for any value of the
+    new channels. Every other tensor must match in shape and is taken from the checkpoint.
+    Pure torch; returns a new state dict (inputs untouched)."""
+    out = {}
+    for k, t in target_sd.items():
+        if k not in ckpt_sd:
+            raise KeyError(f"pad_obs_columns: {k} missing from the checkpoint")
+        c = ckpt_sd[k]
+        if k in keys and c.shape != t.shape:
+            if c.dim() != 2 or c.shape[0] != t.shape[0] or c.shape[1] > t.shape[1]:
+                raise ValueError(f"pad_obs_columns: cannot pad {k} {tuple(c.shape)} -> {tuple(t.shape)}")
+            w = torch.zeros(t.shape, dtype=c.dtype, device=c.device)
+            w[:, :c.shape[1]] = c
+            out[k] = w
+        else:
+            if c.shape != t.shape:
+                raise ValueError(f"pad_obs_columns: shape mismatch on {k}: {tuple(c.shape)} vs {tuple(t.shape)}")
+            out[k] = c.clone()
+    extra = set(ckpt_sd) - set(target_sd)
+    if extra:
+        raise KeyError(f"pad_obs_columns: checkpoint has keys the policy lacks: {sorted(extra)}")
+    return out

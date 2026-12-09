@@ -128,6 +128,15 @@ parser.add_argument("--entropy_coef", type=float, default=None,
                          "on a result-space residual that noise is not free -- the first-crossing "
                          "release gate turns it into a systematic early release (Rule 38; dry-run "
                          "2026-09-13: residual std 0.2 -> rollout success 60%%, 0.001 -> 95%%).")
+parser.add_argument("--resume_pad_obs", action="store_true",
+                    help="exp_083 (E-C): --resume from a checkpoint with a NARROWER observation (e.g. a "
+                         "26-obs L0 into an --accum_obs 38-obs policy). Actor and critic first layers get "
+                         "the new trailing columns set to 0 (first-iteration action and value unchanged); "
+                         "the optimizer starts fresh (its shapes changed) and the iteration counter is set to "
+                         "ckpt-iteration-floor-to-1000 + 1 so model_{1000+k}.pt holds exactly k updates.")
+parser.add_argument("--w_ccip", type=float, default=None,
+                    help="exp_083 (E-C): override task_reward.w_ccip, the aim shaping term "
+                         "(potential on the nominal predicted landing error; 0 = term off).")
 parser.add_argument("--accum_obs", action="store_true",
                     help="Append the residual's accumulator channels (tilt means x10, prefix-mean "
                          "acceleration x2) to the observation: 26 -> 38, same inputs as the "
@@ -573,6 +582,11 @@ def main():
 
     if args_cli.w_residual is not None and hasattr(env_cfg, "task_reward"):
         env_cfg.task_reward.w_residual = args_cli.w_residual
+    if args_cli.w_ccip is not None:
+        if not hasattr(env_cfg, "task_reward"):
+            raise SystemExit("[train] --w_ccip is task-env only")
+        env_cfg.task_reward.w_ccip = args_cli.w_ccip
+        print(f"[train] task_reward.w_ccip = {args_cli.w_ccip}", flush=True)
 
     # --- agent cfg ---
     agent_cfg: DroneAirdropPPORunnerCfg = DroneAirdropPPORunnerCfg()
@@ -618,6 +632,14 @@ def main():
                               scale=float(env_cfg.residual.scale),
                               nominal_std=args_cli.nominal_std,
                               fixed_std=args_cli.residual_fixed_std)
+    elif args_cli.resume and args_cli.resume_pad_obs:
+        from drone_airdrop.residual_actor import pad_obs_columns
+        ck = torch.load(args_cli.resume, map_location=agent_cfg.device, weights_only=False)
+        sd = pad_obs_columns(ck["model_state_dict"], runner.alg.policy.state_dict())
+        runner.alg.policy.load_state_dict(sd)
+        runner.current_learning_iteration = (int(ck["iter"]) + 1) // 1000 * 1000 + 1
+        print(f"[INFO] Warm-start with padded obs columns from {args_cli.resume} "
+              f"(ckpt iter {ck['iter']}, counter -> {runner.current_learning_iteration}; optimizer fresh)", flush=True)
     elif args_cli.resume:
         # Warm-start: the action space is identical across phases, so an older
         # checkpoint loads losslessly. For the L1 head recipes the optimizer
