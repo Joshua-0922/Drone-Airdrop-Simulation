@@ -353,6 +353,16 @@ def apply_ccip_residual(pred_impact: torch.Tensor, residual_action: torch.Tensor
     return pred_impact + residual_action * scale
 
 
+def scale_in_frame(d: torch.Tensor, unit: torch.Tensor, g_par: float, g_perp: float) -> torch.Tensor:
+    """Scale world-frame 2-vectors ``d`` [N,2] component-wise in the frame of unit vectors ``unit`` [N,2]:
+    ``g_par`` along ``unit``, ``g_perp`` along its left normal (-u_y, u_x); returns world-frame vectors.
+    Used by play.py --sl_gain_app (exp_081 A3C: gains 1 - k per approach-axis component)."""
+    par = (d * unit).sum(-1, keepdim=True)
+    perp = unit[:, :1] * d[:, 1:2] - unit[:, 1:2] * d[:, :1]
+    left = torch.stack([-unit[:, 1], unit[:, 0]], dim=-1)
+    return g_par * par * unit + g_perp * perp * left
+
+
 def release_correction(nominal: torch.Tensor, residual_action: torch.Tensor, scale: float,
                        enabled: bool) -> torch.Tensor:
     """The impact-point correction the residual applies at this instant, in metres (world x, y).

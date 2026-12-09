@@ -155,6 +155,10 @@ parser.add_argument("--dump_traj", type=str, default=None, metavar="NPZ",
 parser.add_argument("--sl_gain", type=float, default=1.0, metavar="G",
                     help="Scale the learned (--sl_residual) correction before injection. <1 when the "
                          "L0 already compensates part of the wind drift (exp_050).")
+parser.add_argument("--sl_gain_app", type=float, nargs=2, default=None, metavar=("GPAR", "GPERP"),
+                    help="exp_081 (A3C): scale the learned (--sl_residual) correction separately along the "
+                         "scenario's approach axis and its left normal (u._cruise_unit), before --sl_gain and "
+                         "saturation. Absent (default) = the old expression, bit for bit.")
 parser.add_argument("--wind_residual", type=str, default=None, metavar="PT",
                     help="Wind-regression arm: a regressor exported by _fit_sl_residual.py --label wind "
                          "(same features, accumulators and network as --sl_residual) estimates the "
@@ -480,6 +484,7 @@ def _load_policy(env, policy_path):
 # manoeuvre part averages out over an episode and the wind part does not.
 from drone_airdrop.math_utils import TILT_ACCUM_N as _TILT_N  # noqa: E402
 from drone_airdrop.math_utils import tilt_channels as _tilt_channels  # noqa: E402
+from drone_airdrop.math_utils import scale_in_frame as _scale_in_frame  # noqa: E402
 
 
 class _SLResidual:
@@ -678,7 +683,10 @@ def run_policy_paired(env, policy_path, episodes):
         a = policy(obs)
         if sl is not None:
             a = a.clone()
-            a[:, 5:7] = torch.clamp(args_cli.sl_gain * sl(obs, u) / float(u.cfg.residual.scale), -1.0, 1.0)
+            d_sl = sl(obs, u)
+            if args_cli.sl_gain_app is not None:
+                d_sl = _scale_in_frame(d_sl, u._cruise_unit, *args_cli.sl_gain_app)
+            a[:, 5:7] = torch.clamp(args_cli.sl_gain * d_sl / float(u.cfg.residual.scale), -1.0, 1.0)
         if wr is not None or args_cli.wind_residual_true:
             pos = u._robot.data.root_pos_w - u.scene.env_origins
             vel = u._robot.data.root_lin_vel_w
