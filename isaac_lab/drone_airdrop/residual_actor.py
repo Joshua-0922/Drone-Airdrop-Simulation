@@ -143,7 +143,8 @@ def _first_linear(m: nn.Module) -> nn.Linear:
 
 def attach_frozen_nominal(runner, ckpt_path: str, init_std: float,
                           init_from: str | None, scale: float,
-                          nominal_std: float | None = None, fixed_std: bool = False) -> None:
+                          nominal_std: float | None = None, fixed_std: bool = False,
+                          fresh_critic: bool = False) -> None:
     """train.py --residual_net: replace the runner's actor with L0-frozen +
     residual trunk, warm-start the critic (input widened), rebuild the optimizer.
 
@@ -163,7 +164,11 @@ def attach_frozen_nominal(runner, ckpt_path: str, init_std: float,
     policy.actor = actor.to(device)
     # The critic keeps training (the return changes once the residual acts);
     # start it from L0's value function, blind to the new channels.
-    policy.critic.load_state_dict(_pad_first_linear(sd, "critic.", n_obs))
+    # exp_084 (E-D1, --fresh_critic): with a different reward (landing error only)
+    # L0's value function has the wrong scale, and its loss shares the gradient-norm
+    # clip with the residual -- keep the runner's freshly initialised critic instead.
+    if not fresh_critic:
+        policy.critic.load_state_dict(_pad_first_linear(sd, "critic.", n_obs))
     with torch.no_grad():
         policy.std.copy_(sd["std"])
         if nominal_std is not None:
@@ -193,7 +198,8 @@ def attach_frozen_nominal(runner, ckpt_path: str, init_std: float,
     n_res = sum(p.numel() for p in actor.residual.parameters())
     print(f"[L1-RL] nominal frozen ({n_nom} params, {actor.n_nominal_obs} obs, rollout std "
           f"{policy.std[0].item():.3g}) + residual trunk ({n_res} params, {n_obs} obs, "
-          f"{'init from ' + init_from if init_from else 'zero-init'}) | critic warm-started, "
+          f"{'init from ' + init_from if init_from else 'zero-init'}) | critic "
+          f"{'fresh' if fresh_critic else 'warm-started'}, "
           f"residual std {init_std}{' FIXED' if fixed_std else ' (learnable)'}, scale {scale} m, fresh Adam")
 
 

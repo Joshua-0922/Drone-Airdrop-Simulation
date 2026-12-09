@@ -45,7 +45,8 @@ from isaaclab.utils.math import euler_xyz_from_quat, quat_from_euler_xyz
 
 from .drone_airdrop_env import DroneAirdropDynDRCfg, DroneAirdropEnv, DroneAirdropEnvCfg
 from .math_utils import (TILT_ACCUM_N, apply_ccip_residual, rate_limit_action, release_correction,
-                         release_gate, tilt_channels, time_to_fall, zhai_reward_terms)
+                         release_gate, tilt_channels, time_to_fall, zhai_reward_terms,
+                         landing_only_reward)
 from .mdp.domain_rand import sample_uniform
 
 
@@ -296,7 +297,15 @@ class TaskRewardCfg:
     * ``"zhai"`` -- the external end-to-end comparison arm: the reward of Zhai
       et al. 2026 ("Learning to Throw", arXiv:2606.27603) adapted to this task
       (:func:`math_utils.zhai_reward_terms`). Uses ONLY the ``zhai_*`` fields.
+    * ``"landing"`` -- exp_084 (E-D1), the RL landing-point residual on a frozen
+      base policy: the landing error only (:func:`math_utils.landing_only_reward`,
+      ``-min(err, landing_cap)`` on landing, ``-landing_cap`` for an episode that
+      ends without one, 0 on every other step). Uses ONLY ``landing_cap``.
     """
+
+    landing_cap: float = 3.0
+    """``mode == "landing"`` only: metres; cap on the landing error and the cost of
+    an undelivered episode."""
 
     zhai_gamma_t: float = 2.0
     """Time cost per SECOND of carrying the payload (charged as
@@ -721,7 +730,7 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
         # task_reward.mode == "zhai" only: physics ticks the payload has been
         # falling (detached, not yet landed) -> t_hit of the landing reward.
         self._fall_ticks = torch.zeros(N, device=device)
-        if cfg.task_reward.mode not in ("l0", "zhai"):
+        if cfg.task_reward.mode not in ("l0", "zhai", "landing"):
             raise ValueError(f"unknown task_reward.mode {cfg.task_reward.mode!r}")
 
     # ------------------------------------------------------------------
@@ -1234,11 +1243,36 @@ class DroneAirdropTaskEnv(DroneAirdropEnv):
         self._d_xy_prev = d_xy
         return torch.nan_to_num(r, nan=0.0) * rw.zhai_reward_scale
 
+    def _get_rewards_landing(self) -> torch.Tensor:
+        """``task_reward.mode == "landing"`` (exp_084, E-D1): landing error only.
+
+        A failure termination or a time-out without a landing (also after the
+        release, payload still falling) costs ``landing_cap``; a landing costs
+        ``min(err, landing_cap)``; nothing else is paid. Natural units (metres),
+        no ``reward_scale``. Diagnostics: rew_landing (landings), rew_failure
+        (undelivered endings).
+        """
+        rw = self.cfg.task_reward
+        f = self._done_flags
+        landed = f["landed"].float()
+        any_failure = (f["crash"] | f["overspeed"] | f["bad_attitude"]
+                       | f["out_of_range"] | f["max_altitude"])
+        undelivered = ((any_failure | f["timeout"]) & ~f["landed"]).float()
+        r = landing_only_reward(landed, self._release_impact_err, undelivered, rw.landing_cap)
+        acc = self._episode_sums
+        acc["rew_landing"] += landed * r
+        acc["rew_failure"] += undelivered * r
+        self._d_xy_prev = self._current_d_xy()
+        self._d_impact_prev = self._d_impact_nominal
+        return r
+
     def _get_rewards(self) -> torch.Tensor:
         cfg = self.cfg
         rw = cfg.task_reward
         if rw.mode == "zhai":
             return self._get_rewards_zhai()
+        if rw.mode == "landing":
+            return self._get_rewards_landing()
         pos, _, ang, roll, pitch, _ = self._kinematics()
         f = self._done_flags
         # NOMINAL-only aim distance (see _ccip): the residual must not be able

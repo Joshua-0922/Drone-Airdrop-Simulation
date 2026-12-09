@@ -110,6 +110,16 @@ parser.add_argument("--residual_init_std", type=float, default=0.05,
                          "units; x residual.scale = metres). 0.8 x 2 m would be 1.6 m RMS of aim noise "
                          "-- twice T2's whole error; even 0.2 (0.4 m) halves rollout success through "
                          "the first-crossing gate (Rule 38). 0.05 = 0.1 m, EMA-smoothed ~0.04 m.")
+parser.add_argument("--fresh_critic", action="store_true",
+                    help="--residual_net: do NOT warm-start the critic from the L0 checkpoint; keep the "
+                         "runner's fresh one. exp_084 (E-D1): with --reward_mode landing the L0 value "
+                         "function has the wrong scale and its loss shares the gradient-norm clip.")
+parser.add_argument("--start_iter", type=int, default=None,
+                    help="Set the runner's iteration counter before learn(). rsl_rl saves model_{it} after the "
+                         "update of iteration it, so starting at 1 makes model_k = k updates (exp_084 E-D1; "
+                         "the default 0 makes model_k = k + 1 updates).")
+parser.add_argument("--landing_cap", type=float, default=None,
+                    help="--reward_mode landing: override task_reward.landing_cap (metres, default 3.0).")
 parser.add_argument("--residual_fixed_std", action="store_true",
                     help="--residual_net: do NOT learn the exploration std -- keep --residual_init_std "
                          "for the whole run. exp_032 (2026-09-13): a learnable std fell 0.05 -> 0.01 in "
@@ -211,7 +221,7 @@ parser.add_argument("--e2e", action="store_true",
                          "architecture of the competing state of the art (Scaramuzza 2606.27603), "
                          "evaluated here under the wind and parameter uncertainty they did not "
                          "test. Mutually exclusive with --no_residual.")
-parser.add_argument("--reward_mode", type=str, default="l0", choices=["l0", "zhai"],
+parser.add_argument("--reward_mode", type=str, default="l0", choices=["l0", "zhai", "landing"],
                     help="Task env only. l0 (default) = the reward every published arm was trained "
                          "with. zhai = the external end-to-end comparison arm: the reward of Zhai et "
                          "al. 2026 (arXiv:2606.27603) adapted to this task (task_reward.zhai_*). "
@@ -520,6 +530,8 @@ def main():
         if args_cli.release_10hz:
             env_cfg.release.decide_at_physics_rate = False
         env_cfg.task_reward.mode = args_cli.reward_mode
+        if args_cli.landing_cap is not None:
+            env_cfg.task_reward.landing_cap = args_cli.landing_cap
         if args_cli.reward_mode == "zhai":
             gamma_t, lam = {"1a": (2.0, 2.5), "1b": (38.0, 1.0)}[args_cli.zhai_variant]
             env_cfg.task_reward.zhai_gamma_t = gamma_t
@@ -604,6 +616,7 @@ def main():
             if args_cli.e2e else ("_nores" if args_cli.no_residual else (
                 "_isr_rl" + ("_slinit" if args_cli.residual_init_from else "_zero")
                 + ("_fixstd" if args_cli.residual_fixed_std else "")
+                + ("_land" if args_cli.reward_mode == "landing" else "")
                 if args_cli.residual_net else "_isr")),
             "_wind" if args_cli.observe_wind else "",
             "_px" if args_cli.pixel_vision else "",
@@ -631,7 +644,8 @@ def main():
                               init_from=args_cli.residual_init_from,
                               scale=float(env_cfg.residual.scale),
                               nominal_std=args_cli.nominal_std,
-                              fixed_std=args_cli.residual_fixed_std)
+                              fixed_std=args_cli.residual_fixed_std,
+                              fresh_critic=args_cli.fresh_critic)
     elif args_cli.resume and args_cli.resume_pad_obs:
         from drone_airdrop.residual_actor import pad_obs_columns
         ck = torch.load(args_cli.resume, map_location=agent_cfg.device, weights_only=False)
@@ -659,6 +673,10 @@ def main():
         from drone_airdrop.residual_actor import pin_l0_noise
         pin_l0_noise(runner.alg.policy, runner.alg.optimizer, std_cap=args_cli.l0_std_cap)
         print(f"[INFO] L0 std fix: rows 5:7 pinned, rows 3:5 capped at {args_cli.l0_std_cap}")
+
+    if args_cli.start_iter is not None:
+        runner.current_learning_iteration = int(args_cli.start_iter)
+        print(f"[INFO] iteration counter -> {runner.current_learning_iteration}", flush=True)
 
     # --- Spot-VM preemption: save on SIGTERM before the box dies ---
     import signal

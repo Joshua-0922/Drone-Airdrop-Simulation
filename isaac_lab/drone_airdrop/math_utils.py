@@ -1051,3 +1051,21 @@ def zhai_reward_terms(
         "landing": landed * (k_landing * torch.exp(-lam * landing_err) - k_hit * t_hit),
         "failure": -k_fail * failed,
     }
+
+
+def landing_only_reward(landed: torch.Tensor, landing_err: torch.Tensor,
+                        ended_undelivered: torch.Tensor, cap: float) -> torch.Tensor:
+    """exp_084 (E-D1): the landing-error-only reward of the RL landing-point residual.
+
+    Paid once, at the end of the episode::
+
+        r = landed * (-min(err, cap)) + ended_undelivered * (-cap)
+
+    ``landed`` / ``ended_undelivered`` are 0/1 float masks (the payload touched
+    down this step / the episode ended this step without a landing: a failure
+    termination or a time-out). Every other step pays 0. An undelivered episode
+    costs the cap, so not dropping is never better than a landing. NaN errors on
+    non-landing rows are masked out.
+    """
+    err = torch.nan_to_num(landing_err, nan=cap).clamp(max=cap)
+    return -(landed * err) - ended_undelivered * cap
