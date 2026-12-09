@@ -1,0 +1,71 @@
+2026-12-10_07:42:01 eval L0n_s1_s6000.json 10 s
+2026-12-10_07:42:12 eval L0y_s1_s6000.json 11 s
+2026-12-10_07:42:22 eval FT_s1_s6000.json 10 s
+2026-12-10_07:42:33 eval FT_s1_s6000.json 11 s
+2026-12-10_07:42:43 eval FT_s2_s6000.json 10 s
+2026-12-10_07:42:53 eval FT_s2_s6000.json 10 s
+2026-12-10_07:43:04 eval FT_s4_s6000.json 11 s
+2026-12-10_07:43:14 eval FT_s4_s6000.json 10 s
+2026-12-10_07:43:24 eval FT_s1_s7000.json 10 s
+2026-12-10_07:43:36 eval FT_s1_s7000.json 12 s
+2026-12-10_07:43:46 eval FT_s2_s7000.json 10 s
+2026-12-10_07:43:56 eval FT_s2_s7000.json 10 s
+2026-12-10_07:44:06 eval FT_s4_s7000.json 10 s
+2026-12-10_07:44:16 eval FT_s4_s7000.json 10 s
+2026-12-10_07:44:27 eval FT_s1_s8000.json 11 s
+2026-12-10_07:44:37 eval FT_s1_s8000.json 10 s
+2026-12-10_07:44:46 eval FT_s2_s8000.json 9 s
+2026-12-10_07:44:56 eval FT_s2_s8000.json 10 s
+2026-12-10_07:45:06 eval FT_s4_s8000.json 10 s
+2026-12-10_07:45:16 eval FT_s4_s8000.json 10 s
+2026-12-10_07:45:16 FT EVAL DONE
+2026-12-10_07:45:47 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/dump/s1/v3_s1a.npz
+2026-12-10_07:46:19 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/dump/s1/v3_s1b.npz
+2026-12-10_07:46:49 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/dump/s2/v3_s1a.npz
+2026-12-10_07:47:20 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/dump/s2/v3_s1b.npz
+2026-12-10_07:47:51 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/dump/s4/v3_s1a.npz
+2026-12-10_07:48:21 dump /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/dump/s4/v3_s1b.npz
+2026-12-10_07:48:22 DUMP DONE
+2026-12-10_07:48:33 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s1/A0FT.pt
+2026-12-10_07:48:49 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s1/A1FT.pt
+2026-12-10_07:49:00 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s2/A0FT.pt
+2026-12-10_07:49:16 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s2/A1FT.pt
+2026-12-10_07:49:27 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s4/A0FT.pt
+2026-12-10_07:49:43 fit /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s4/A1FT.pt
+2026-12-10_07:49:53 eval A0FT_s1_s6000.json 10 s
+2026-12-10_07:50:04 eval A0FT_s1_s6000.json 11 s
+2026-12-10_07:50:15 eval A1FT_s1_s6000.json 11 s
+2026-12-10_07:50:26 eval A1FT_s1_s6000.json 11 s
+2026-12-10_07:50:36 eval A0FT_s2_s6000.json 10 s
+2026-12-10_07:50:47 eval A0FT_s2_s6000.json 11 s
+2026-12-10_07:50:56 eval A1FT_s2_s6000.json 9 s
+2026-12-10_07:51:07 eval A1FT_s2_s6000.json 11 s
+2026-12-10_07:51:17 eval A0FT_s4_s6000.json 10 s
+2026-12-10_07:51:28 eval A0FT_s4_s6000.json 11 s
+2026-12-10_07:51:38 eval A1FT_s4_s6000.json 10 s
+2026-12-10_07:51:49 eval A1FT_s4_s6000.json 11 s
+2026-12-10_07:52:01 eval A0FT_s1_s7000.json 12 s
+2026-12-10_07:52:13 eval A0FT_s1_s7000.json 12 s
+2026-12-10_07:52:23 eval A1FT_s1_s7000.json 10 s
+2026-12-10_07:52:36 eval A1FT_s1_s7000.json 13 s
+2026-12-10_07:52:46 eval A0FT_s2_s7000.json 10 s
+2026-12-10_07:52:56 eval A0FT_s2_s7000.json 10 s
+2026-12-10_07:53:07 eval A1FT_s2_s7000.json 11 s
+2026-12-10_07:53:17 eval A1FT_s2_s7000.json 10 s
+2026-12-10_07:53:27 eval A0FT_s4_s7000.json 10 s
+2026-12-10_07:53:37 eval A0FT_s4_s7000.json 10 s
+2026-12-10_07:53:47 eval A1FT_s4_s7000.json 10 s
+2026-12-10_07:53:58 eval A1FT_s4_s7000.json 11 s
+2026-12-10_07:54:08 eval A0FT_s1_s8000.json 10 s
+2026-12-10_07:54:19 eval A0FT_s1_s8000.json 11 s
+2026-12-10_07:54:29 eval A1FT_s1_s8000.json 10 s
+2026-12-10_07:54:40 eval A1FT_s1_s8000.json 11 s
+2026-12-10_07:54:50 eval A0FT_s2_s8000.json 10 s
+2026-12-10_07:55:00 eval A0FT_s2_s8000.json 10 s
+2026-12-10_07:55:11 eval A1FT_s2_s8000.json 11 s
+2026-12-10_07:55:21 eval A1FT_s2_s8000.json 10 s
+2026-12-10_07:55:32 eval A0FT_s4_s8000.json 11 s
+2026-12-10_07:55:41 eval A0FT_s4_s8000.json 9 s
+2026-12-10_07:55:52 eval A1FT_s4_s8000.json 11 s
+2026-12-10_07:56:01 eval A1FT_s4_s8000.json 9 s
+2026-12-10_07:56:01 ALL DONE

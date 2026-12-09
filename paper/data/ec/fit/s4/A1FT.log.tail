@@ -1,0 +1,17 @@
+[3gH    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H    H   [INFO] Using python from: /home/hoyaaa04/yoonho_ws/env_isaaclab/bin/python
+frames 142680  episodes 2963  obs_dim 26  mask=attached
+|drift| mean 0.618 m  p50 0.482  p90 1.312  max 2.612
+|wind|  mean 3.06 m/s
+train 95562 frames / 1976 eps    test 47118 frames / 987 eps
+[export] /home/hoyaaa04/yoonho_ws/isaac_verify_restore/out/ec/fit/s4/A1FT.pt  in=38  out=2 (metres)
+
+predictor                                 R2    R2_x    R2_y   RMSE m
+----------------------------------------------------------------------
+constant (bias only)                   0.000   0.000   0.000    0.728
+linear(obs)                            0.357   0.409   0.300    0.584
+MLP(obs)                <- today       0.566   0.626   0.501    0.479
+MLP(obs + tilt + gi accum)   <- gain-invariant   0.801   0.826   0.774    0.324
+MLP(obs + TRUE wind)    [ceiling]      0.897   0.912   0.880    0.234
+
+test |drift| RMS = 0.756 m
+release frame only (987 eps), MLP(obs + tilt + gi accum): R2 = 0.915  RMSE = 0.210 m

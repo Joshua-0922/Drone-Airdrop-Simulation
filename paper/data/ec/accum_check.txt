@@ -1,0 +1,6 @@
+v3_s1a.npz obs width 38 max|diff| 0.0 per-col max [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.] median |env|/|off| per col [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+v3_s1b.npz obs width 38 max|diff| 0.0 per-col max [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.] median |env|/|off| per col [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+v3_s1a.npz obs width 38 max|diff| 0.0 per-col max [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.] median |env|/|off| per col [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+v3_s1b.npz obs width 38 max|diff| 0.0 per-col max [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.] median |env|/|off| per col [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+v3_s1a.npz obs width 38 max|diff| 0.0 per-col max [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.] median |env|/|off| per col [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+v3_s1b.npz obs width 38 max|diff| 0.0 per-col max [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.] median |env|/|off| per col [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]

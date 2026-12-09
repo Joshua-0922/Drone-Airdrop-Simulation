@@ -1,0 +1,2 @@
+L0n_s1_s6000.json key max|diff| {'landed': 0.0, 'release_impact_err': 0.0, 'deliver_time_s': 0.0, 'release_speed_xy': 0.0, 'release_alt': 0.0} nan pattern same: True median new/old 0.3638/0.3638
+L0y_s1_s6000.json slot max|diff| {'landed': 0.0, 'release_impact_err': 0.0, 'deliver_time_s': 0.0, 'release_speed_xy': 0.0, 'release_alt': 0.0} nan pattern same: True median new/old 0.3301/0.3301
