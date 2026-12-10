@@ -170,7 +170,7 @@ $s=0$이면 세 외란 요인이 공칭값으로 고정된다. 표~\ref{tab:sim}
 % 출처: domain_rand.py:169–192, drone_airdrop_env.py:433–434, 1357–1363, 2424–2429; L_u(8 m) = 55.66 m; 55.66/6 = 9.28 s(이번 계산),
 %   6.17 s = m4_fresh/agg_table1_m4.md L0 행(표 main의 기반 정책 배달 시간)
 바람 $\mathbf{w}$는 수평이고 공간적으로 균일하며, 에피소드마다 뽑는 평균풍 $\bar{\mathbf{w}}$에 수평 두 축의 돌풍 $\mathbf{g}$를 더한 $\mathbf{w}_n = \bar{\mathbf{w}} + \mathbf{g}_n$이다.
-평균풍의 크기 $U$는 $U[0, 6s]$\,m/s, 방향은 균등이다. 돌풍은 축마다 독립인 1차 유색 잡음으로, 물리 스텝 $\Delta t = 0.01$\,s마다
+평균풍의 크기 $U$는 $U[0, 6s]$\,m/s, 방향은 균등이다. 돌풍은 축마다 독립이고 시간 상관이 있는 1차 유색 잡음으로, 물리 스텝 $\Delta t = 0.01$\,s마다
 \begin{equation}
 g_{n+1} = \rho\, g_n + \sigma\sqrt{1-\rho^2}\,\eta_n, \ \ \rho = e^{-\Delta t/\tau}, \ \ \eta_n \sim \mathcal{N}(0,1)
 \label{eq:gust}
