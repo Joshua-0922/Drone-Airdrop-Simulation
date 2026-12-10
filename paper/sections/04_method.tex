@@ -25,7 +25,7 @@
 \node[box] (mean) at (1.75,0) {누적 평균\\$\bar{\mathbf{z}}_t$ (12)};
 \node[learn] (mlp) at (3.45,0) {MLP\\128$\times$2};
 \node[draw, circle, inner sep=0.5pt] (sum) at (4.85,0) {$+$};
-\node[box] (pred) at (4.85,-1.05) {예측기 \eqref{eq:predictor}: $\hat{\mathbf{p}}_{\mathrm{nom},t}$};
+\node[box] (pred) at (4.85,-1.05) {예측기(식~\ref{eq:predictor}): $\hat{\mathbf{p}}_{\mathrm{nom},t}$};
 \node[box] (phat) at (6.2,0) {$\hat{\mathbf{p}}_t$};
 \node[frozen] (pi) at (0,-2.1) {$\pi_0$ (고정)};
 \node[frozen] (gate) at (6.0,-2.1) {낙하 판정\\(100\,Hz)};
@@ -40,7 +40,7 @@
 \draw[->, thick, orange!80!black] (phat.east) -- ++(0.35,0) |- node[pos=0.25, right, align=left]{낙하\\판정\\경로} (gate.east);
 \draw[->] (pi.east) -- node[above]{낙하 요청, 속도 명령} (gate.west);
 \end{tikzpicture}
-\caption{제안 방법의 구조. 파랗게 칠한 MLP가 관측과 에피소드 누적 평균에서 착지점 잔차 $\hat{\boldsymbol{\delta}}_t$를 내고, 이를 예측기의 예측 착지점에 더한다. 보정된 예측 착지점은 관측 경로와 낙하 판정 경로로 들어간다. 회색 상자는 다시 학습하지 않는다.}
+\caption{제안 방법의 구조. 파랗게 칠한 잔차망(MLP)이 관측과 에피소드 누적 평균에서 잔차 $\hat{\boldsymbol{\delta}}_t$를 내고, 이를 예측기의 예측 착지점에 더한다. 보정된 예측 착지점은 관측 경로와 낙하 판정 경로로 들어간다. 회색 상자는 다시 학습하지 않는다.}
 \label{fig:method}
 \end{figure}
 
@@ -55,8 +55,7 @@
 \label{eq:residual}
 \end{equation}
 로 보정한다(그림~\ref{fig:method}). $\mathbf{o}_t$는 정책 관측, $\bar{\mathbf{z}}_t$는 에피소드 누적 평균이다(\ref{sec:estimator}절).
-착지점 잔차 $\hat{\boldsymbol{\delta}}_t$는 축마다 $\pm 2$\,m로 제한한다.
-정책을 다시 학습하지 않는 것은 시뮬레이션 비행의 양 때문이다. 정책 미세조정은 시뮬레이션 스텝 약 2.6억을 더 썼고, 잔차의 학습 기록은 약 60만 스텝이었다(\ref{sec:exp_main}절).
+$f_\theta$를 \emph{잔차망}이라 하고, 그 출력인 잔차 $\hat{\boldsymbol{\delta}}_t$는 축마다 $\pm 2$\,m로 제한한다.
 
 \subsection{보정 경로}
 \label{sec:injection}
@@ -77,10 +76,10 @@
  + \underbrace{\big(\mathbf{p}^{\mathrm{land}} - \hat{\mathbf{p}}_{\mathrm{nom}}(t_r)\big)}_{\mathbf{m}}
 \label{eq:decomp}
 \end{equation}
-$\mathbf{a}$는 낙하 순간의 예측 착지 오차, 곧 정책이 낙하 순간에 예측 착지점을 목표 지점에서 얼마나 떨어뜨려 두었는지이다.
-$\mathbf{m}$은 실제 착지점이 예측 착지점에서 벗어난 양이며, 이를 \emph{예측기의 오차}라 한다. 예측기는 외란 요인을 모르므로 $\mathbf{m}$이 생긴다.
+$\mathbf{a}$는 낙하 순간에 예측 착지점이 목표 지점에서 어긋난 양이며, 이를 \emph{낙하 순간의 어긋남}이라 한다.
+$\mathbf{m}$은 실제 착지점이 낙하 순간의 예측 착지점에서 벗어난 양이며, 이를 \emph{예측기의 오차}라 한다. 예측기는 외란 요인을 모르므로 $\mathbf{m}$이 생긴다.
 
-보정량 $\boldsymbol\delta$를 더하면 착지 오차 벡터가 $\mathbf{e}_0-\boldsymbol\delta$가 된다고 가정하자. 정책이 보정된 예측 착지점을 목표 지점에 맞추면 착지점이 보정의 반대쪽으로 옮겨지기 때문이다.
+보정량 $\boldsymbol\delta$를 더하면 착지 오차 벡터가 $\mathbf{e}_0-\boldsymbol\delta$가 된다고 가정하자. 예측 착지점에 $\boldsymbol\delta$를 더하면, 정책이 보정된 점을 목표 지점에 맞출 때 원래의 예측 착지점은 $-\boldsymbol\delta$만큼 옮겨지기 때문이다.
 그러면 관측 이력 $\mathcal{H}_t$에서 착지 오차의 제곱 평균을 가장 줄이는 보정량은 다음과 같다.
 \begin{equation}
 \boldsymbol{\delta}^{\ast} = E[\mathbf{e}_0 \mid \mathcal{H}_t] = E[\mathbf{a} \mid \mathcal{H}_t] + E[\mathbf{m} \mid \mathcal{H}_t]
@@ -89,11 +88,19 @@ $\mathbf{m}$은 실제 착지점이 예측 착지점에서 벗어난 양이며, 
 이 가정이 성립하는 정도는 \ref{sec:exp_path}절에서 잰다.
 $\mathbf{m}$만 정답으로 쓰면 $E[\mathbf{a} \mid \mathcal{H}_t]$가 빠진다. $\mathbf{a}$에는 두 부분이 있을 수 있다.
 
-첫째 부분은 시나리오로 예측되는 $\mathbf{m}$과 반대 방향으로 움직인다. 정책은 예측 착지점을 보며 비행하므로, 예측기 오차의 일부가 낙하 전에 이미 줄어 있을 수 있다.
-기반 정책의 비행 기록을 회귀해 보면, 예측기의 오차가 진행 방향으로 0.5\,m일 것으로 예측되는 비행에서 낙하 순간의 예측 착지점은 목표 지점에서 그 반대쪽으로 평균 약 0.2\,m에 있었다(\ref{sec:exp_label}절).
-이때 착지 오차는 약 0.3\,m이다. 예측기의 오차 0.5\,m를 정답으로 쓰면 보정이 목표 지점을 약 0.2\,m 지나친다(그림~\ref{fig:concept}(b)). 이를 \emph{과보정}이라 한다.
-여기서 \emph{배율}은 정답이나 보정량에 곱하는 상수이다. $\mathbf{m}$에 배율을 곱하면 이 몫을 평균으로만 맞출 수 있다.
-둘째 부분은 예측기의 오차와 관계없이 정책이 낙하 순간에 남기는 예측 착지 오차이며, $\mathbf{m}$을 정답으로 쓰면 정답에 들어가지 않는다.
+첫째 부분은 평균풍 같은 시나리오 값으로 예측되는 $\mathbf{m}$이 클수록 그 반대쪽으로 커진다.
+낙하 판정은 정책이 낙하를 요청하는 동안, 예측 착지점이 목표 지점에 가장 가까워질 때 낙하한다.
+예측 착지점이 목표 지점 옆을 지나가거나 요청이 늦으면, 낙하 순간의 예측 착지점은 목표 지점에서 비켜 있다.
+기반 정책은 바람 속에서 실제 착지 오차로 보상을 받으며 학습했다(표~\ref{tab:policy}).
+이 보상에서는 바람에 밀릴 쪽의 반대편에서 알맞게 낙하할수록 착지 보상이 커진다.
+다만 학습하지 않은 등속 통과 낙하에서도 진행 방향으로 같은 쪽으로 비켜 있었으므로, 두 원인의 몫은 가르지 않았다(\ref{sec:exp_setup}, \ref{sec:exp_label}절).
+% r6.2(49 r6.2용 문장 확정 1·3절, 51 r6.1 재심 가독성): 예시 문장을 둘로 나눔. "비켜 있었다"로 씀. 0.2/0.5 연결은 54번 48.
+기반 정책의 비행 기록을 회귀했다. 예측기의 오차가 진행 방향으로 0.5\,m로 예상되는 비행에서, 낙하 순간의 예측 착지점은 목표 지점의 반대쪽으로 평균 약 0.2\,m 비켜 있었다(\ref{sec:exp_label}절).
+이때 착지 오차는 평균 약 0.3\,m이다. 예측기의 오차 0.5\,m를 정답으로 쓰면 보정이 목표 지점을 약 0.2\,m 지나친다(그림~\ref{fig:concept}(c)). 이를 \emph{과보정}이라 한다.
+이 예는 진행 방향에서 시나리오로 예측되는 몫만 본 것이며, 실제 결과는 \ref{sec:exp_label}절에서 본다.
+이 예에서 상쇄된 비율은 0.2/0.5, 곧 약 0.4이며, \ref{sec:exp_label}절에서 이를 상쇄 비율로 잰다.
+$\mathbf{m}$에 상수 하나를 곱하면 이 몫을 평균으로만 맞출 수 있다.
+둘째 부분은 예측기의 오차와 관계없이 정책의 비행 방식에서 생기는 낙하 순간의 어긋남이며, $\mathbf{m}$을 정답으로 쓰면 정답에 들어가지 않는다. 이 부분은 관측 이력으로 일부 예측되었다(\ref{sec:exp_label}절).
 $\mathbf{e}_0$를 정답으로 쓰면 두 부분이 모두 정답에 들어 있다. 그래서 잔차의 정답은 $\mathbf{e}_0$, 곧 \emph{정책이 남긴 착지 오차}로 한다. 이 정답은 착지점 측정만으로 만들 수 있다.
 
 에피소드 $j$의 정답 $\mathbf{e}_{0,j}$는 화물을 들고 있는 스텝의 집합 $\mathcal{T}_j$의 모든 스텝에 주며, 손실은
@@ -112,7 +119,7 @@ $\mathbf{o}_t$는 정책 관측 26채널이고, $\bar{\mathbf{z}}_t$는 에피�
 $\mathbf{z}_t = [\phi,\ \theta,\ \phi\cos\psi,\ \phi\sin\psi,\ \theta\cos\psi,\ \theta\sin\psi,\ \mathbf{v},\ \mathbf{u}]_t$의 10채널을 평균한다. 여기에 평균 수평 가속도 $(\mathbf{v}_t - \mathbf{v}_1)/(t\,\Delta t)$ 2채널을 붙인다. $t$는 정책 스텝 번호이고 $\Delta t = 0.1$\,s이다.
 $\phi\cos\psi$ 등 네 채널은 기체의 기울기를 세계 좌표로 돌린 것이다.
 기체는 가속할 때와 바람에 맞설 때 모두 기울지만, 에피소드 동안 평균하면 기동 성분은 줄고 바람 성분은 남는다. 이 값은 정책이 받는 것과 같은 잡음 관측에서 계산한다.
-$f_\theta$는 입력 38, 은닉 128\,$\times$\,2(ELU), 출력 2의 MLP이다.
+잔차망 $f_\theta$는 입력 38, 은닉 128\,$\times$\,2, 출력 2의 완전연결 신경망(MLP)이며, 활성화 함수는 ELU이다.
 정책마다 따로 학습하며, 절차는 알고리즘~\ref{alg:rmr}, 설정은 부록 표~\ref{tab:hyper}에 있다.
 기록은 정책마다 잔차 없는 시뮬레이션 비행 3000회이며, 이는 약 20만 정책 스텝이다.
 착지한 약 2930개 가운데 3분의 2인 약 1950개로 학습하고, 나머지는 학습에 쓰지 않고 남겨 두었다.
@@ -126,14 +133,14 @@ $f_\theta$는 입력 38, 은닉 128\,$\times$\,2(ELU), 출력 2의 MLP이다.
 %  잔차를 이어서 학습: exp_059 §4(다른 정책의 잔차; 대상 정책의 잔차 없는 비행 기록 앞 100개, Adam 1e-4, 전체 배치 100 스텝),
 %    exp_063(두 번째 시뮬레이터; 무작위 시나리오 100개의 잔차 없는 비행, 같은 설정)
 %  착지 약 2930개: exp_053(단독 비행 3000회, 착지 약 2935회, 학습 1934/1975/1963)
-\subsection{학습과 배치 절차}
+\subsection{학습과 실행 절차}
 \label{sec:algorithm}
-알고리즘~\ref{alg:rmr}은 기록, 학습, 배치, 그리고 정책이나 기체 모형이 바뀔 때의 절차이다.
+알고리즘~\ref{alg:rmr}은 기록, 학습, 실행, 그리고 정책이나 기체 모형이 바뀔 때의 절차이다.
 잔차는 정책 스텝 10\,Hz마다 한 번 계산하고, 그 사이 물리 스텝 10개 동안 같은 값을 쓴다. 낙하 판정은 물리 스텝마다 예측 착지점을 다시 계산한 뒤 이 값을 더한다.
-정답이 정책의 결과이므로 정책이 바뀌면 잔차도 다시 학습한다. 11--12줄의 이어서 학습은 \ref{sec:exp_transfer}절에서 쓴다.
+정답이 정책의 결과이므로 정책이 바뀌면 잔차도 다시 학습한다. 11--12줄의 \emph{잔차 이어서 학습}은 정책 미세조정과 달리 정책은 그대로 두고 잔차만 새 기록으로 더 학습하며, \ref{sec:exp_transfer}절에서 쓴다.
 
 \begin{algbox}[t]
-\caption{착지점 잔차의 학습과 배치}
+\caption{잔차의 학습과 실행}
 \label{alg:rmr}
 \centering
 \footnotesize
@@ -147,13 +154,13 @@ $f_\theta$는 입력 38, 은닉 128\,$\times$\,2(ELU), 출력 2의 MLP이다.
 3: & \quad 착지했으면 $\mathbf{e}_{0,j} \leftarrow \mathbf{p}^{\mathrm{land}}_j - \mathbf{p}^{\ast}_j$ \hfill $\triangleright$ 정답 \\
 4: & 착지한 에피소드를 에피소드 단위로 2:1로 나눔 \\
 5: & 식~\eqref{eq:loss}로 $f_\theta$ 학습(Adam, 300 에포크); 남긴 1/3은 결정계수 보고에만 \\
-6: & \textbf{배치:} 정책 스텝 $t$마다 \\
+6: & \textbf{실행:} 정책 스텝 $t$마다 \\
 7: & \quad $\bar{\mathbf{z}}_t$ 갱신, $\hat{\boldsymbol{\delta}}_t \leftarrow \mathrm{clip}(f_\theta(\mathbf{o}_t, \bar{\mathbf{z}}_t), \pm 2\,\mathrm{m})$ \\
-8: & \quad 물리 스텝 $k$(100\,Hz)마다 $\hat{\mathbf{p}}_k \leftarrow \hat{\mathbf{p}}_{\mathrm{nom},k} + \hat{\boldsymbol{\delta}}_t$로 낙하 판정 \hfill $\triangleright$ 낙하 판정 경로 \\
+8: & \quad 물리 스텝 $n$(100\,Hz)마다 $\hat{\mathbf{p}}_n \leftarrow \hat{\mathbf{p}}_{\mathrm{nom},n} + \hat{\boldsymbol{\delta}}_t$로 낙하 판정 \hfill $\triangleright$ 낙하 판정 경로 \\
 9: & \quad 스텝 끝 관측의 예측 착지 오차 $\leftarrow \hat{\mathbf{p}}_{\mathrm{nom}} + \hat{\boldsymbol{\delta}}_t - \mathbf{p}^{\ast}$ \hfill $\triangleright$ 관측 경로 \\
 10: & \quad $\pi_0$과 $f_\theta$는 스텝 $t+1$에서 이 관측을 받음 \\
 11: & \textbf{정책이나 기체 모형이 바뀌면:} 새 $\pi_0$로 1--5를 다시 하거나, \\
-12: & \quad 기존 $f_\theta$에서 시작해 대상의 잔차 없는 비행 $M$회로 이어서 학습(시험한 값 $M=100$) \\
+12: & \quad 기존 $f_\theta$에서 시작해 대상의 잔차 없는 비행 $M$회로 잔차 이어서 학습(시험한 값 $M=100$) \\
 \bottomrule
 \end{tabular}
 \end{algbox}
