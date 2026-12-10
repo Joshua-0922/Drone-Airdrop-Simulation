@@ -60,3 +60,10 @@ PAPER_DATA=paper/data python isaac_lab/_fig_final_v7.py --out paper/figures
 | `xfer/` | `eval/`(gru10 평가 30개: 공동·대상 제외·미세조정 100회) + `xfer_ci.py`(`_stat10_boot`와 같은 쌍 군집 부트스트랩) → `xfer_ci.json` | 표 VII 아래 묶음 |
 
 복사한 JSON의 `meta`에 남아 있던 이전 과제 이름은 바꿔 두었다. 그림은 `paper/figures/make_figs_r2.py`가 이 폴더에서 만든다.
+
+## 집계 파일 메타 표기 오류 (r6.1, 2026-12-10; 51번 R14로 원고 부록 D 각주에서 옮김)
+
+- `localrepro/agg/conf_xfer_ci.json`의 `meta.eval` 문자열 "seeds 3000-5000"은 `xfer_ci_local.py`의 `XFER_SEEDS_NOTE` 표기 오류이다.
+- 이 집계가 실제로 읽은 평가 파일 `localrepro/conf/xfer/eval/CAL_*_ft100_s{6000,7000,8000}.json`의 `meta.seed`는 6000–8000(최종 평가)이다.
+- 부록 D "다른 정책 잔차의 이어서 학습"(15.0–34.1%, 16.3–30.8%)은 최종 평가의 값이다.
+- `ed/r_l0_983.py` → `ed/r_l0_983.txt`: 표 main "Δ 기반 정책" 행의 98.3% 구간 [−43.7, −34.8](기본 표본, rng 20261128, 10,000회). torch 없이 돌도록 torch를 빈 모듈로 대신한다.
