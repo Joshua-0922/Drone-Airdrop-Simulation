@@ -91,6 +91,7 @@ def block(src, pairs, rng_seed, mode):
         dd = SB.diff(pt[a], bs[a], pt[b], bs[b])
         if (a, b) == CONF:
             dd["r50_983"] = ci(r50(pt[a], pt[b])[0], r50(bs[a], bs[b]), 0.85, 99.15)
+            dd["r50_9875"] = ci(r50(pt[a], pt[b])[0], r50(bs[a], bs[b]), 0.625, 99.375)  # prereg 0.4 "also"
         res["diff"][f"{a}-{b}"] = dd
     for k, p in enumerate(POL):
         one = {a: {f: v[k:k + 1] for f, v in d[a].items()} for a in d}
@@ -207,6 +208,7 @@ def output_regression(sel):
             out = {k: f(X).numpy() for k, f in nets.items()}
         tr = {k: {"par": (v * u).sum(1), "perp": u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]} for k, v in out.items()}
         r = {"n": int(len(X))}
+        r["posthoc"] = joint_regression(tr)
         for k in ("RL", "A0", "R", "A1"):
             for c in ("par", "perp"):
                 r[f"mean_{k}_{c}"] = float(tr[k][c].mean())
@@ -220,6 +222,36 @@ def output_regression(sel):
                 r[f"rmsd_RL_{k}_{c}"] = float(np.sqrt(((y - x) ** 2).mean()))
         res[p] = r
     return res
+
+
+def joint_regression(tr, nb=2000, seed=20261218):
+    """POST HOC (advisor E-D1 P2): per component, RL ~ 1 + A0 + A1 jointly; coefficients, incremental R2, mean
+    differences RL - A0 / RL - A1, and the zero-output baseline RMS(RL). Frames = one release frame per dump episode,
+    resampled with replacement (B = 2,000)."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for c in ("par", "perp"):
+        y, a0, a1 = tr["RL"][c], tr["A0"][c], tr["A1"][c]
+        n = len(y)
+
+        def fit(idx):
+            yy, x0, x1 = y[idx], a0[idx], a1[idx]
+            def r2(X):
+                b, *_ = np.linalg.lstsq(X, yy, rcond=None)
+                res = yy - X @ b
+                return 1 - res.var() / yy.var(), b
+            one = np.ones_like(yy)
+            r2j, bj = r2(np.stack([one, x0, x1], 1))
+            r20, _ = r2(np.stack([one, x0], 1))
+            r21, _ = r2(np.stack([one, x1], 1))
+            return dict(b_A0=bj[1], b_A1=bj[2], r2_joint=r2j, r2_A0=r20, r2_A1=r21, dr2_A0_given_A1=r2j - r21,
+                        dr2_A1_given_A0=r2j - r20, mean_RL_minus_A0=(yy - x0).mean(), mean_RL_minus_A1=(yy - x1).mean(),
+                        rms_RL=np.sqrt((yy ** 2).mean()), rmsd_A0=np.sqrt(((yy - x0) ** 2).mean()),
+                        rmsd_A1=np.sqrt(((yy - x1) ** 2).mean()))
+        pt = fit(np.arange(n))
+        bs = [fit(rng.integers(0, n, n)) for _ in range(nb)]
+        out[c] = {k: ci(v, np.array([b[k] for b in bs])) for k, v in pt.items()}
+    return out
 
 
 # ---------------- learning curve and cost ----------------
@@ -287,11 +319,12 @@ def main():
         L += [f"## {nm}", "", "| 팔 | 중앙값 (m) | 90 백분위 (m) | 배달률 (%) | 배달 시간 (s) |", "|---|---|---|---|---|"]
         for a, v in r["arm"].items():
             L.append(f"| {a} | {f3(v['cep50'])} | {f3(v['cep90'])} | {v['dl'][0]:.1f} | {v['t'][0]:.2f} |")
-        L += ["", "| 비교 | 중앙값 변화 % (95%) | 98.3% | 90 백분위 변화 % | 배달률 차 (%p) | 배달 시간 차 (s) | s1 | s2 | s4 |",
-              "|---|---|---|---|---|---|---|---|---|"]
+        L += ["", "| 비교 | 중앙값 변화 % (95%) | 98.3% | 98.75% | 90 백분위 변화 % | 배달률 차 (%p) | 배달 시간 차 (s) | s1 | s2 | s4 |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
         for k, v in r["diff"].items():
             pp = " | ".join(fs(r["per_policy"][p][k]) for p in POL)
-            L.append(f"| {k} | {fs(v['r50'])} | {fs(v['r50_983']) if 'r50_983' in v else '—'} | {fs(v['r90'])} | "
+            L.append(f"| {k} | {fs(v['r50'])} | {fs(v['r50_983']) if 'r50_983' in v else '—'} | "
+                     f"{fs(v['r50_9875']) if 'r50_9875' in v else '—'} | {fs(v['r90'])} | "
                      f"{fs(v['ddl'])} | {v['dt'][0]:+.2f} | {pp} |")
         L.append("")
     if "mech" in res:
@@ -304,6 +337,16 @@ def main():
             for c in ("par", "perp"):
                 L.append(f"| {p} | {r['n']} | {k} | {c} | {r[f'mean_RL_{c}']:+.3f} | {r[f'mean_{k}_{c}']:+.3f} | "
                          f"{r[f'slope_RL_on_{k}_{c}']:+.2f} | {r[f'corr_RL_{k}_{c}']:+.2f} | {r[f'rmsd_RL_{k}_{c}']:.3f} |")
+    L += ["", "## 사후 분석: RL 출력의 A0·A1 공동 회귀, 평균 차, 0 출력 기준선 (지도교수 E-D1 P2; 프레임 재표집 B = 2,000)", "",
+          "| 정책 | 성분 | b_A0 | b_A1 | R² A0 / A1 / 공동 | ΔR² A0∣A1 | ΔR² A1∣A0 | 평균 RL − A0 (m) | 평균 RL − A1 (m) | RMS RL (0 출력) | RMSD A0 / A1 |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for p in POL:
+        for c in ("par", "perp"):
+            q = res["outreg"][p]["posthoc"][c]
+            g = lambda k, d=2: f"{q[k][0]:+.{d}f} [{q[k][1]:+.{d}f}, {q[k][2]:+.{d}f}]"  # noqa: E731
+            L.append(f"| {p} | {c} | {g('b_A0')} | {g('b_A1')} | {q['r2_A0'][0]:.2f} / {q['r2_A1'][0]:.2f} / {q['r2_joint'][0]:.2f} | "
+                     f"{g('dr2_A0_given_A1', 3)} | {g('dr2_A1_given_A0', 3)} | {g('mean_RL_minus_A0', 3)} | {g('mean_RL_minus_A1', 3)} | "
+                     f"{q['rms_RL'][0]:.3f} | {q['rmsd_A0'][0]:.3f} / {q['rmsd_A1'][0]:.3f} |")
     L += ["", "## 학습 곡선 (seed 1000 × 200 검증 중앙값 m / 배달률 %)", "",
           "| 정책 | " + " | ".join(f"RL {k}회" for k in range(100, 501, 100)) + " | R (덤프 스텝) | L0 (a3 / ec) | 선택 |",
           "|---|---|---|---|---|---|---|---|---|"]
