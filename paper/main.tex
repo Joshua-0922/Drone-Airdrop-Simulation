@@ -28,6 +28,7 @@
 %        r4 (2026-12-08): 지도교수 r4 결정(35번) — E20o(exp_073) 갈래 O-1 문안, 평가 수치를 RTX 5070 Ti 재계산 값으로(exp_075), 교차 주입·학습 환경 변형을 \Econf로(T8),
 %        평가 GPU 단락(부록 A), 판 정리(Isaac Lab 2.3.2). 기록 24번 r4 절
 %        r4.3 (2026-12-08): 두 번째 시뮬레이터 결과(exp_074, PX4 v1.16.2) 반영 — 35번 13절 S-불일치 갈래. 기록 24번 r4.3 절
+%        r6.0 (2026-12-10): 구성 C(정답 중심) 재작성 — 46c "r6.1 확정안", 49번 마무리 절. 기록 notes/research/paper_revision/50_r6_rewrite_log.md
 %% ============================================================================
 \documentclass[letterpaper, 10 pt, conference]{ieeeconf}
 \IEEEoverridecommandlockouts
@@ -59,12 +60,11 @@
 \newcommand{\Econf}{\ensuremath{\mathcal{E}_{\mathrm{conf}}}} % 확인용 평가 집합: 평가 seed 6000–8000
 \newcommand{\sig}{$^{*}$}   % 차이의 95% 구간이 0을 포함하지 않음
 
-% U4(2026-12-08 사용자 결정): 부제 없음, 현재 제목 유지.
-% 제목: 22_student_revision_plan_r1.md 1.1절 확정안 (11번 3.1절 승인)
-% 영어(번역용): Learning Landing-Point Residuals from a Frozen Flight Policy's Own Landing Errors
-%               for Fly-By Quadrotor Payload Delivery in Wind
+% r6.0(2026-12-10): 46c r6.1-8 추천안(49번 마무리 절 Q4). "동결" 삭제, 기법 둘(강화학습 정책, 착지점 잔차)과 정답 원리를 담음.
+% 영어(번역용): Fly-By Quadrotor Payload Delivery in Wind: Landing-Point Residuals Learned from
+%               the Landing Errors Left by a Reinforcement-Learning Policy
 \title{\LARGE \bf
-바람 속 쿼드로터의 이동 중 페이로드 낙하:\\ 동결한 비행 정책이 남긴 착지 오차로 학습하는 착지점 잔차
+바람 속 쿼드로터의 이동 중 페이로드 낙하:\\ 강화학습 정책이 남긴 착지 오차로 학습하는 착지점 잔차
 }
 
 % U5(2026-12-08 사용자 지정): 저자 순서 이준상·나윤호·우제균, 소속 서울대학교, 학부생 독립연구, 팀장 이준상. 전자우편은 받지 않아 넣지 않음.

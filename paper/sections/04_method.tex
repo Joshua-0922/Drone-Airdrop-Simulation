@@ -1,22 +1,14 @@
-% IV. 방법 (개정 r1: 이전 03_method.tex의 RMR 소절과 06_discussion.tex의 "왜 착지점 공간인가"를 옮겨 다시 씀)
+% IV. 방법 — r6.0(2026-12-10, 구성 C): IV-A 개요 → IV-B 보정 경로 → IV-C 정답(정답 원리, 46c r6.1-3) → IV-D 추정기 → IV-E 절차.
+%   옛 IV-A "동기: 기반 정책의 자체 보정"과 그림 selfcomp(자체 보정 비율 0.45/0.33/0.33)는 뺐다. 상쇄의 측정은 V-D가 한 가지 정의(상쇄 비율)로 맡는다(49 E-0 4절).
+%   r6.1-11: 04:106 "거동을 바꾸지 않기 위해서" 사실 오류 수정(관측이 바뀌므로 비행은 바뀐다; 다시 학습하지 않는 이유는 비용),
+%   04:116 "약 1950회" → 비행 3000회·정책 스텝 약 20만과 함께, "동결" 두 곳(그림, 알고리즘) 삭제.
 % 수치 출처
-%  - 자체 보정 비율 0.45/0.33/0.33(주 값, 결과 쪽 방법), 표류 기울기 0.191/0.188/0.203, 착지 오차 기울기 0.104/0.125/0.137:
-%      notes/research/paper_revision/21_student_answers_r1.md 표 0-C, Q1, Q16. 이번에 paper/figures/make_fig_selfcomp.py로
-%      다시 계산해 같은 값을 얻었다(0.454/0.333/0.328). 정의는 11_advisor_review_plan_r1.md 2.2절 C1.
-%  - 다른 방법의 값(관측 쪽 0.44/0.31/0.31, 원점을 지나는 스칼라 회귀 0.38/0.31/0.31): 11번 C1, 21번 Q21
-%  - RMR 구조·입력·학습: isaac_lab/_fit_sl_residual.py, isaac_lab/drone_airdrop/math_utils.py (tilt_channels),
-%      notes/daily/daily_2026-11-30.md "방법 정리"
-%  - 보류 1/3의 쓰임, 설계 값을 이전 설정에서 정함: 21번 Q7, Q8
+%  - 정책 스텝 약 20만: exp_083 비용 표(exp_079 덤프 s1 204,800, s2 197,376, s4 198,400)
 %  - 학습 에피소드 수(seed별 약 1934/1975/1963): exp_053 (21번 Q7 인용)
-%  - 결정계수 0.25–0.38 / 0.47–0.59 / 0.60–0.70, 참 바람과의 상관 0.79–0.86: notes/experiments/exp_056
-%  - 배포 재생 확인(55 에피소드, 3216 스텝, 행동 최대 차이 3.8e-6, 잔차 2.1e-6 m): notes/experiments/exp_062 (25번 M16 정정)
-%  - 수집 seed 1000·2000, 착지 2900/2962/2944: 21번 Q1, paper/figures/make_fig_selfcomp.py 출력
-%  - 잔차 입력의 되먹임: isaac_lab/drone_airdrop/task_env.py _ccip(for_obs=True)가 관측용 예측 착지 오차에 직전 스텝의
-%      잔차 행동(_residual_action)을 더하고(path both/obs), isaac_lab/play.py _SLResidual.__call__이 그 obs["policy"]를
-%      그대로 입력으로 받는다(play.py:503, 651). 2026-12-07 코드에서 직접 확인.
-% 지운 것: "원인을 분리하는 실험은 하지 않았다" 문장(11번 5.3-3), 잔차를 PPO로 학습하지 않는 이유(이전 설정의 예비 2회, 21번 Q22).
-% 개정 r1.2: IV-C 주입 경로의 배치 이유 문장은 서론과 중복이라 서론을 가리키게 줄임(12번 I-4).
-% r5(2026-12-08, 41번 원칙): 결과 수치는 자체 보정 비율만 남기고, 한정문은 notes/research/paper_revision/handback/r5_removed_B.md에 기록.
+%  - 잔차 구조·입력·학습: isaac_lab/_fit_sl_residual.py, isaac_lab/drone_airdrop/math_utils.py (tilt_channels)
+%  - 잔차 입력의 되먹임: task_env.py _ccip(for_obs=True)가 관측용 예측 착지 오차에 직전 스텝의 잔차 행동을 더함(path both/obs),
+%      play.py _SLResidual.__call__이 그 obs["policy"]를 입력으로 받음(play.py:503, 651). 2026-12-07 코드에서 직접 확인.
+%  - 정답 분해와 최적 보정(t 없음): 49번 마무리 절 Q2. 가정을 받치는 측정은 V-E(고정 방향 상수 0.93–1.00, 배율 1.15·1.3).
 \section{방법}
 \label{sec:method}
 
@@ -33,7 +25,7 @@
 \node[draw, circle, inner sep=0.5pt] (sum) at (4.85,0) {$+$};
 \node[box] (pred) at (4.85,-1.05) {예측기 \eqref{eq:predictor}: $\hat{\mathbf{p}}_{\mathrm{nom},t}$};
 \node[box] (phat) at (6.2,0) {$\hat{\mathbf{p}}_t$};
-\node[frozen] (pi) at (0,-2.1) {$\pi_0$ (동결)};
+\node[frozen] (pi) at (0,-2.1) {$\pi_0$ (고정)};
 \node[frozen] (gate) at (6.0,-2.1) {낙하 판정\\(100\,Hz)};
 \draw[->] (obs) -- (mean);
 \draw[->] (mean) -- (mlp);
@@ -46,74 +38,74 @@
 \draw[->, thick, orange!80!black] (phat.east) -- ++(0.35,0) |- node[pos=0.25, right, align=left]{낙하\\판정\\경로} (gate.east);
 \draw[->] (pi.east) -- node[above]{낙하 요청, 속도 명령} (gate.west);
 \end{tikzpicture}
-\caption{제안 방법의 구조. 파랗게 칠한 MLP가 관측과 에피소드 누적 평균에서 착지점 잔차 $\hat{\boldsymbol{\delta}}_t$를 내고, 이를 공칭 예측 착지점에 더한다. 보정된 예측 착지점은 관측 경로와 낙하 판정 경로로 들어간다.}
+\caption{제안 방법의 구조. 파랗게 칠한 MLP가 관측과 에피소드 누적 평균에서 착지점 잔차 $\hat{\boldsymbol{\delta}}_t$를 내고, 이를 공칭 예측 착지점에 더한다. 보정된 예측 착지점은 관측 경로와 낙하 판정 경로로 들어간다. 회색 상자는 다시 학습하지 않는다.}
 \label{fig:method}
 \end{figure}
 
-\subsection{동기: 기반 정책의 자체 보정}
-\label{sec:motivation}
-% r5: 표류·착지 오차 기울기 값(그림 selfcomp에 있음), 다른 계산 방법의 각주(관측 쪽 0.44/0.31/0.31, 원점 회귀 0.38/0.31/0.31; 11번 C1, 21번 Q21),
-%   닫힌 루프 확인의 앞 참조를 지움. 설계 근거 수치는 자체 보정 비율 하나만 남김.
-$\pi_0$은 바람을 관측하지 않지만 낙하 직전 바람 표류의 일부를 스스로 보정한다(그림~\ref{fig:selfcomp}).
-잔차의 학습 기록에서 착지 오차가 평균풍에 따라 커지는 기울기는 화물 표류의 기울기보다 작으며, 자체 보정 비율 $1 - (\text{착지 오차 기울기}/\text{표류 기울기})$는 정책 seed 1, 2, 4에서 0.45, 0.33, 0.33이다.
-$\pi_0$의 관측에는 바람이 기체에 남기는 속도 추종 오차와 기울기가 들어 있으므로, 정책은 바람을 관측하지 않고도 표류의 일부를 보정할 수 있다.
-따라서 바람 표류 전량을 보정량으로 쓰면 정책이 이미 보정한 몫을 다시 더하게 되며, 이것이 \ref{sec:label}절의 학습 목표를 정한 근거이다.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.9\linewidth]{figures/r1_fig_selfcomp.png}
-\caption{기반 정책의 자체 보정. 점은 에피소드이며 정책마다 800개를 표시했다. 가로축은 낙하 전 평균풍, 세로축은 착지 오차의 바람 방향 성분이다. 점선은 바람 표류, 실선은 기반 정책이 남긴 착지 오차의 기울기이고, 제목의 수는 자체 보정 비율이다. 자료는 잔차의 학습 기록이다.}
-\label{fig:selfcomp}
-\end{figure}
-
-% r3.2(16번 10.1절 C26): 그림 4(학습 곡선, figures/r2_fig_train.png) 삭제.
-%   출처: paper/data/train_curves/train_curves.json (val 중앙값 s1 0.477/0.369/0.287/0.325/0.326/0.419/0.446/0.427, s2 0.400/0.416/0.405/0.338/0.379/0.432/0.549/0.426, s4 0.407/0.331/0.352/0.362)
-
-\subsection{학습 목표: 정책이 남긴 착지 오차}
-\label{sec:label}
-% r5: 기록 수에 따른 이득 문장(V-C에 있음), 되먹임 분포 차이를 보정하지 않는다는 문장(VII (f)) 삭제.
+\subsection{개요}
+\label{sec:overview}
 % r2.2(30번 6절 14): 식 (5)의 가중 방식 명시(_fit_sl_residual.py: 프레임 단위 배치 4096, 에피소드 가중 없음; 표 A1)
-$\pi_0$은 다시 학습하지 않고, 예측 착지점을
+기반 정책 $\pi_0$은 다시 학습하지 않고, 예측 착지점을
 \begin{equation}
 \hat{\mathbf{p}}_t = \hat{\mathbf{p}}_{\mathrm{nom},t} + \hat{\boldsymbol{\delta}}_t, \qquad
 \hat{\boldsymbol{\delta}}_t = f_\theta\!\left(\mathbf{o}_t, \bar{\mathbf{z}}_t\right)
 \label{eq:residual}
 \end{equation}
-% r5 통합(42번): 착지점 잔차의 정의는 서론에 있으므로 여기서는 기호만 연결.
-로 보정한다. 착지점 잔차 $\hat{\boldsymbol{\delta}}_t$는 축마다 $\pm 2$\,m로 제한한다.
-학습 목표는 바람 표류의 추정값이 아니라 $\pi_0$이 잔차 없이 비행한 에피소드 $j$에서 실제로 남긴 착지 오차 $\mathbf{p}^{land}_j - \mathbf{p}^{\ast}_j$이다.
-이 값을 화물을 들고 있는 스텝의 집합 $\mathcal{T}_j$의 모든 스텝에 주며, 손실은
+로 보정한다(그림~\ref{fig:method}). 착지점 잔차 $\hat{\boldsymbol{\delta}}_t$는 축마다 $\pm 2$\,m로 제한한다.
+정책을 다시 학습하지 않는 것은 비용 때문이다. 잔차는 정책 학습보다 훨씬 적은 비행 기록으로 학습한다(\ref{sec:exp_main}절).
+
+\subsection{보정 경로}
+\label{sec:injection}
+% 출처: task_env.py:892, 906–909 (_ccip(for_obs=True)의 ccip_err, d_impact)
+보정된 예측 착지점 $\hat{\mathbf{p}}_t$는 두 경로로 들어간다.
+\emph{관측 경로}에서는 $\pi_0$이 관측하는 예측 착지 오차가 $\hat{\mathbf{p}}_t - \mathbf{p}^{\ast}$로 바뀐다. $\pi_0$은 학습 중 목표 맞춤 항(표~\ref{tab:policy})으로 이 값을 줄이도록 배웠다.
+\emph{낙하 판정 경로}에서는 100\,Hz 낙하 판정이 보정된 $\hat{\mathbf{p}}_t$로 낙하 순간을 정한다.
+보정이 바꾸는 관측은 26채널 가운데 예측 착지 오차 2채널과 그 크기 1채널뿐이다. 관측이 바뀌므로 정책의 비행도 바뀐다.
+보정을 제어 명령이 아니라 예측 착지점에 넣으면 식~\eqref{eq:predictor}의 예측기와 낙하 판정을 바꾸지 않고, 보정의 단위가 미터여서 정답을 착지 기록에서 바로 얻는다.
+
+\subsection{정답: 정책이 남긴 착지 오차}
+\label{sec:label}
+% r6.0: 46c r6.1-3을 41번 원칙으로 다시 씀. "스스로", "의도", "과보정 때문에"는 쓰지 않음. 수치는 V-D로(49 A3 P2, E-E P4).
+%   "예측기 오차" → "예측 모형의 오차", "계통 오차" → "예측 모형의 오차로 나타낼 수 없는 정책 자신의 오차"(사용자 지시: 조어 줄이기).
+잔차는 예측 착지점에 더할 보정량을 출력한다. 이 소절은 그 보정량을 무엇으로 학습할지, 곧 정답을 정한다.
+잔차 없이 비행한 에피소드의 착지 오차 $\mathbf{e}_0 = \mathbf{p}^{\mathrm{land}} - \mathbf{p}^{\ast}$를 낙하 실행 시각 $t_r$의 공칭 예측 착지점으로 두 항으로 나눈다.
+\begin{equation}
+\mathbf{e}_0 = \underbrace{\big(\hat{\mathbf{p}}_{\mathrm{nom}}(t_r) - \mathbf{p}^{\ast}\big)}_{\mathbf{a}}
+ + \underbrace{\big(\mathbf{p}^{\mathrm{land}} - \hat{\mathbf{p}}_{\mathrm{nom}}(t_r)\big)}_{\mathbf{m}}
+\label{eq:decomp}
+\end{equation}
+$\mathbf{a}$는 정책과 낙하 판정이 함께 도는 닫힌 루프가 낙하 순간에 남긴 몫이다.
+$\mathbf{m}$은 실제 착지점이 공칭 예측에서 벗어난 양이며, 이를 예측 모형의 오차라 한다. 예측 모형은 외란 요인을 모르므로 $\mathbf{m}$이 생긴다.
+
+착지점이 보정량만큼 옮겨진다고 가정하면, 관측 이력 $h$에서 착지 오차를 가장 줄이는 보정량은 다음과 같다.
+\begin{equation}
+\boldsymbol{\delta}^{\ast} = E[\mathbf{e}_0 \mid h] = E[\mathbf{a} \mid h] + E[\mathbf{m} \mid h]
+\label{eq:optimal}
+\end{equation}
+$\mathbf{m}$만 정답으로 쓰면 $E[\mathbf{a} \mid h]$가 빠진다. $\mathbf{a}$에는 두 부분이 있을 수 있다.
+첫째 부분은 예측 가능한 $\mathbf{m}$과 반대 방향으로 움직인다. 닫힌 루프가 예측 모형 오차의 일부를 낙하 전에 이미 상쇄하는 경우이다.
+이때 $\mathbf{m}$을 정답으로 쓴 보정은 상쇄된 몫을 다시 더하고, $\mathbf{m}$에 상수 배율을 곱하면 이 몫을 평균적으로만 맞춘다.
+둘째 부분은 $\mathbf{m}$으로 나타낼 수 없는 정책 자신의 오차이며, $\mathbf{m}$을 정답으로 쓰면 정답에 들어가지 않는다.
+$\mathbf{e}_0$를 정답으로 쓰면 두 부분이 모두 정답에 들어 있다. 그래서 잔차의 정답은 $\mathbf{e}_0$로 한다. 이 정답은 착지점 측정만으로 만들 수 있다.
+
+에피소드 $j$의 정답 $\mathbf{e}_{0,j}$는 화물을 들고 있는 스텝의 집합 $\mathcal{T}_j$의 모든 스텝에 주며, 손실은
 \begin{equation}
 \mathcal{L}(\theta) = \sum_{j}\sum_{t\in\mathcal{T}_j}
-\big\lVert f_\theta(\mathbf{o}_{j,t}, \bar{\mathbf{z}}_{j,t}) - (\mathbf{p}^{land}_j - \mathbf{p}^{\ast}_j) \big\rVert^2
+\big\lVert f_\theta(\mathbf{o}_{j,t}, \bar{\mathbf{z}}_{j,t}) - \mathbf{e}_{0,j} \big\rVert^2
 \label{eq:loss}
 \end{equation}
 이다. 스텝마다 같은 가중치를 주므로 화물을 오래 든 에피소드가 손실에 더 크게 반영된다.
-이 학습 목표는 정책의 자체 보정을 이미 포함하므로, 보정량을 정책이 남긴 몫에만 맞춘다. 또 착지점 측정만으로 만들 수 있다.
 기록할 때 입력의 예측 착지 오차에는 보정이 없지만, 실행할 때는 직전 스텝의 보정이 들어 있다.
-
-\subsection{보정 경로}
-% r5 통합(42번): 제목 "주입 경로" → "보정 경로"(표 ablation 묶음·V-C 머리말과 같은 이름).
-\label{sec:injection}
-% r5: 배치 이유를 I절 참조 대신 한 문장으로 적음(41번 IV절 지침: 설계 선택마다 이유 한 문장). 바뀌는 관측 채널 문장을 III-E에서 옮김.
-% 출처: task_env.py:892, 906–909 (_ccip(for_obs=True)의 ccip_err, d_impact)
-% r2.1(14번 IV-1 권고): 해석("향하는 점을 옮기는 인터페이스")은 VI-B에만 둔다
-보정된 예측 착지점 $\hat{\mathbf{p}}_t$는 두 경로로 들어간다(그림~\ref{fig:method}).
-\emph{관측 경로}에서는 $\pi_0$이 관측하는 예측 착지 오차가 $\hat{\mathbf{p}}_t - \mathbf{p}^{\ast}$로 바뀐다. $\pi_0$은 학습 중 목표 맞춤 항(표~\ref{tab:policy})으로 이 값을 줄이도록 배웠다.
-\emph{낙하 판정 경로}에서는 100\,Hz 낙하 판정이 보정된 $\hat{\mathbf{p}}_t$로 낙하 순간을 정한다.
-보정이 바꾸는 관측은 26채널 가운데 예측 착지 오차 2채널과 그 크기 1채널뿐이다.
-보정을 제어 명령이 아니라 예측 착지점에 넣으면 식~\eqref{eq:predictor}의 예측기와 낙하 판정을 바꾸지 않고, 보정의 단위가 미터여서 학습 목표를 착지 기록에서 바로 얻는다.
-정책을 다시 학습하지 않는 것은 이미 학습된 비행 정책의 거동을 바꾸지 않기 위해서이다.
 
 \subsection{추정기와 학습}
 \label{sec:estimator}
-% r5: 설계 값을 이전 설정에서 정했다는 문장, 보류 결정계수(V-C에 같은 값), 참 바람과의 상관 0.79–0.86(exp_056), 영어 이름 괄호 삭제.
 $\mathbf{o}_t$는 정책 관측 26채널이고, $\bar{\mathbf{z}}_t$는 에피소드 시작부터 현재까지의 누적 평균 12채널이다.
 롤 $\phi$, 피치 $\theta$, 요 $\psi$, 관측된 수평 속도 $\mathbf{v}$, 수평 속도 명령 $\mathbf{u}$에 대해
 $\mathbf{z}_t = [\phi,\ \theta,\ \phi\cos\psi,\ \phi\sin\psi,\ \theta\cos\psi,\ \theta\sin\psi,\ \mathbf{v},\ \mathbf{u}]_t$의 10채널을 평균하고 평균 수평 가속도 $(\mathbf{v}_t - \mathbf{v}_1)/t$ 2채널을 붙인다.
 기체는 가속할 때와 바람에 맞설 때 모두 기울지만, 에피소드 동안 평균하면 기동 성분은 줄고 바람 성분은 남는다. 이 값은 정책이 받는 것과 같은 잡음 관측에서 계산한다.
 $f_\theta$는 입력 38, 은닉 128\,$\times$\,2(ELU), 출력 2의 MLP이다.
-정책 seed마다 따로 학습하며, 절차는 알고리즘~\ref{alg:rmr}, 설정은 부록 표~\ref{tab:hyper}에 있다. 정책마다 약 1950회의 착지 기록으로 학습한다.
+정책 seed마다 따로 학습하며, 절차는 알고리즘~\ref{alg:rmr}, 설정은 부록 표~\ref{tab:hyper}에 있다.
+기록은 정책마다 잔차 없는 비행 3000회(정책 스텝 약 20만)이며, 착지한 에피소드를 2:1로 나눈 약 1950개로 학습한다.
 
 % IV-E 알고리즘 1 (13번 4.3절). 7–10줄의 시점은 코드에서 확인(2026-12-07):
 %  isaac_lab/play.py _SLResidual.__call__(503, 651): 정책 스텝 t의 관측 o_t(이미 δ_{t-1}이 반영된 예측 착지 오차 포함)로 δ_t 계산,
@@ -121,16 +113,13 @@ $f_\theta$는 입력 38, 은닉 128\,$\times$\,2(ELU), 출력 2의 MLP이다.
 %  task_env.py _pre_physics_step(793–837): δ_t를 _residual_action에 저장, 물리 10스텝(decimation 10) 동안 유지
 %  task_env.py _resolve_release(849–885): 물리 스텝마다 현재 참 상태로 공칭 예측을 다시 계산하고 같은 δ_t를 더해 낙하 판정
 %  task_env.py _get_observations(887–954): 스텝 끝 관측의 예측 착지 오차 = _ccip(for_obs=True) = 공칭 + δ_t
-%  누적 평균: _fit_sl_residual.py, math_utils.tilt_channels (관측 잡음이 들어간 값)
-%  미세조정: exp_059 §4(교차 주입; 대상 정책의 단독 비행 기록(시나리오 seed 1000)에서 착지 에피소드 앞 100개, Adam 1e-4, 전체 배치 100 스텝),
-%    exp_063(두 번째 시뮬레이터; 무작위 시나리오 100개(seed 7)의 단독 비행, 같은 설정)
-%  20회 미세조정(r4.3 정정): 이전 실행(PX4 v1.15.4)에서는 정합 플랜트 ft20 − 잔차 +44.8% [+9.0, +96.6](exp_063:112)이었으나, exp_074(PX4 v1.16.2)에서는 −10.1% [−32.3, +16.2]로
-%    구별되지 않아(J4 뒤집힘) 원고의 20회 문장을 지웠다. 기본 항력 ft20 − 잔차는 −46.2% [−64.7, −37.0](sitl_stats.json vs_rmr).
+%  미세조정: exp_059 §4(다른 정책의 잔차; 대상 정책의 잔차 없는 비행 기록(시나리오 seed 1000)에서 착지 에피소드 앞 100개, Adam 1e-4, 전체 배치 100 스텝),
+%    exp_063(두 번째 시뮬레이터; 무작위 시나리오 100개(seed 7)의 잔차 없는 비행, 같은 설정)
 \subsection{학습과 배치 절차}
 \label{sec:algorithm}
 알고리즘~\ref{alg:rmr}은 기록, 학습, 배치, 그리고 정책이나 기체 모형이 바뀔 때의 절차이다.
 잔차는 정책 스텝 10\,Hz마다 한 번 계산하고, 그 사이 물리 스텝 10개 동안 같은 값을 쓴다. 낙하 판정은 물리 스텝마다 공칭 예측 착지점을 다시 계산한 뒤 이 값을 더한다.
-11--12줄의 미세조정은 \ref{sec:exp_transfer}절에서 쓴다.
+정답이 정책의 결과이므로 정책이 바뀌면 잔차도 다시 학습한다. 11--12줄의 미세조정은 \ref{sec:exp_transfer}절에서 쓴다.
 
 \begin{algbox}[t]
 \caption{착지점 잔차의 학습과 배치}
@@ -140,11 +129,11 @@ $f_\theta$는 입력 38, 은닉 128\,$\times$\,2(ELU), 출력 2의 MLP이다.
 \setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}r>{\raggedright\arraybackslash}p{0.9\linewidth}@{}}
 \toprule
-\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{0.97\linewidth}@{}}{\textbf{입력:} 동결한 $\pi_0$, 시나리오 분포 $\mathcal{D}_1$, 비행 수 $N=3000$, 수집 seed 1000·2000} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{0.97\linewidth}@{}}{\textbf{입력:} 고정한 $\pi_0$, 시나리오 분포 $\mathcal{D}_1$, 비행 수 $N=3000$, 수집 seed 1000·2000} \\
 \midrule
 1: & \textbf{for} $j = 1, \dots, N$ \textbf{do} \hfill $\triangleright$ 잔차 없이 $\pi_0$ 비행 \\
 2: & \quad 화물을 들고 있는 스텝마다 $(\mathbf{o}_t, \bar{\mathbf{z}}_t)$를 기록 \\
-3: & \quad 착지했으면 $\mathbf{y}_j \leftarrow \mathbf{p}^{\mathrm{land}}_j - \mathbf{p}^{\ast}_j$ \hfill $\triangleright$ 정책이 남긴 착지 오차 \\
+3: & \quad 착지했으면 $\mathbf{e}_{0,j} \leftarrow \mathbf{p}^{\mathrm{land}}_j - \mathbf{p}^{\ast}_j$ \hfill $\triangleright$ 정답 \\
 4: & 착지한 에피소드를 에피소드 단위로 2:1로 나눔 \\
 5: & 식~\eqref{eq:loss}로 $f_\theta$ 학습(Adam, 300 에폭); 보류 1/3은 결정계수 보고에만 \\
 6: & \textbf{배치:} 정책 스텝 $t$마다 \\

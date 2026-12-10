@@ -36,7 +36,7 @@
 착륙하거나 낮게 내려가기 어려운 배송 지점을 가정해 낙하 고도의 하한을 5\,m로 둔다.
 
 과제를 다음과 같이 정식화한다(표~\ref{tab:symbols}).
-한 에피소드의 \emph{시나리오} $\xi = (\mathbf{x}_0, \mathbf{p}^{\ast}, \mathbf{w}(\cdot), \beta, d)$는 시작 상태, 목표 지점, 바람 과정, 화물 낙하 궤적계수의 배율, 낙하 지연으로 이루어지며, 외란 세기 $s$(\ref{sec:sim}절)에 따른 분포 $\mathcal{D}_s$에서 뽑힌다.
+한 에피소드의 \emph{시나리오} $\xi = (\mathbf{x}_0, \mathbf{p}^{\ast}, \mathbf{w}(\cdot), \beta, d)$는 시작 상태, 목표 지점, 바람 과정, 화물 낙하 궤적계수의 배율, 낙하 지연으로 이루어진다. 시나리오는 외란 세기 $s$(\ref{sec:sim}절)에 따른 분포 $\mathcal{D}_s$에서 뽑는다.
 낙하 판정(\ref{sec:predictor}절)이 시각 $t_r$에 낙하를 실행하면 화물은 $t_r + d$에 기체에서 떨어지고, 착지점은
 \begin{equation}
 \mathbf{p}^{\mathrm{land}} = \Phi\big(\mathbf{x}(t_r + d),\ \mathbf{w}(\cdot),\ \beta\big),
@@ -72,9 +72,10 @@ $c_d$ & 예측기의 화물 항력 보정 계수(0.07) & s$^{-1}$ & \eqref{eq:pr
 $\hat{\mathbf{p}}_{\mathrm{nom}}$ & 공칭 예측 착지점 & m & \eqref{eq:predictor} \\
 $\hat{\boldsymbol{\delta}}, \hat{\mathbf{p}}$ & 착지점 잔차(축마다 $\pm 2$\,m 제한), 보정된 예측 착지점 & m & \eqref{eq:residual} \\
 $\hat{\mathbf{p}} - \mathbf{p}^{\ast}$ & 예측 착지 오차(정책 관측) & m & \ref{sec:policy} \\
+$\mathbf{e}_0, \mathbf{a}, \mathbf{m}$ & 잔차 없는 착지 오차, 닫힌 루프의 몫, 예측 모형의 오차 & m & \eqref{eq:decomp} \\
 $\mathbf{w}, \bar{\mathbf{w}}, \mathbf{g}$ & 바람, 평균풍, 돌풍 & m/s & \eqref{eq:gust} \\
 $s$ & 외란 세기(학습은 $s=1$) & -- & \ref{sec:sim} \\
-$\pi_0$ & 기반 정책(동결) & -- & \ref{sec:policy} \\
+$\pi_0$ & 기반 정책(다시 학습하지 않음) & -- & \ref{sec:policy} \\
 $\mathbf{o}_t, \bar{\mathbf{z}}_t$ & 정책 관측(26), 에피소드 누적 평균(12) & -- & \ref{sec:estimator} \\
 $f_\theta$ & 잔차 추정기(MLP) & -- & \eqref{eq:residual} \\
 \bottomrule
@@ -115,8 +116,10 @@ t_f = \frac{v_z + \sqrt{v_z^2 + 2 g h'}}{g}, \qquad
 기체와 화물은 상대 기류 $\mathbf{v}_{\mathrm{air}}=\mathbf{w}-\mathbf{v}$의 2차 항력 $k\lVert\mathbf{v}_{\mathrm{air}}\rVert\mathbf{v}_{\mathrm{air}}$를 받는다.
 구성 블록, 값, 값의 출처는 표~\ref{tab:sim}에 있다.
 
+% r6.0: "외란 요인" 정의(V-D 바람 끔 조건, V-F 분해 표가 이 이름을 씀). 예측기가 셋 모두를 모른다는 것은 \ref{sec:predictor}절의 가정.
+바람, 화물 낙하 궤적계수의 배율, 낙하 지연의 편차를 \emph{외란 요인}이라 한다. 착지점 예측기는 세 요인을 모두 모른다.
 \emph{외란 세기} $s$는 평균풍의 상한 $6s$, 화물 낙하 궤적계수 배율의 폭 $0.2s$, 낙하 지연의 평균 주위 편차를 함께 키운다. 돌풍의 세기는 평균풍에 비례하므로 함께 커진다. 학습은 $s=1$로 한다.
-$s=0$이면 이 세 가지가 공칭값으로 고정되지만, 기체·센서 무작위화와 시나리오 무작위화는 $s$와 무관하게 늘 켜져 있다.
+$s=0$이면 세 외란 요인이 공칭값으로 고정되지만, 기체·센서 무작위화와 시나리오 무작위화는 $s$와 무관하게 늘 켜져 있다.
 
 % 표 II = r1의 표 I에 "측정 수단" 열을 더함(13번 3.1절). 행마다 출처:
 %  명령 경로: drone_airdrop_env.py:122–124, 583; 측정 = sim2real §0.3 명령 지연 행(편도 5.1 ± 2.7 ms, p95 9.2, 최대 23 ms), §0.5 5번
