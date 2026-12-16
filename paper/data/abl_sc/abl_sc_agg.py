@@ -33,8 +33,9 @@ def load(pat, pols):
             g = lambda n: np.array([np.nan if v is None else v for v in e[n]], float)
             w = np.stack([g("scn_wind_x"), g("scn_wind_y")], -1); u = w / np.linalg.norm(w, axis=-1, keepdims=True)
             m = np.stack([g("miss_x"), g("miss_y")], -1); m[~np.array(e["landed"], bool)] = np.nan
-            rows.append(np.stack([(m * u).sum(-1), m[:, 1] * u[:, 0] - m[:, 0] * u[:, 1]], -1))
-            k.append(np.stack([g(n) for n in SCN], -1))
+            o = np.argsort(e["slot"], kind="stable")   # episodes are stored in finishing order
+            rows.append(np.stack([(m * u).sum(-1), m[:, 1] * u[:, 0] - m[:, 0] * u[:, 1]], -1)[o])
+            k.append(np.stack([g(n) for n in SCN], -1)[o])
         out.append(np.concatenate(rows)); key.append(np.concatenate(k))
     return np.stack(out), np.stack(key)
 
@@ -42,7 +43,7 @@ data, ref, stats = {}, None, {}
 for n, (pat, pols) in ARMS.items():
     x, k = load(pat, pols)
     ref = k[0] if ref is None else ref
-    assert all(np.allclose(q, ref, atol=1e-5) for q in k), f"scenario mismatch: {n}"
+    assert all(np.allclose(q, ref, atol=1e-5) for q in k), f"scenario mismatch: {n} {[np.abs(q - ref).max(0).round(4).tolist() for q in k]}"
     data[n] = x
 rng = np.random.default_rng(20261217); IDX = rng.integers(0, 600, (10000, 600))
 base = {3: "잔차 없음(기반 정책)"}
