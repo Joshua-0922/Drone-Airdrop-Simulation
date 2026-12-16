@@ -13,6 +13,8 @@ ARMS = {  # name: (file pattern, policies)
     "관측 경로만": ("e0/eval/OBS_{p}_s{s}.json", P3),
     "누적 평균 없음": ("abl_sc/eval/NOMEAN_{p}_s{s}.json", P3),
     "GRU": ("abl_sc/eval/GRU_{p}_s{s}.json", P3),
+    "기록 300개": ("abl_sc/eval/N300_{p}_s{s}.json", P3),
+    "기록 1000개": ("abl_sc/eval/N1000_{p}_s{s}.json", P3),
     "정답: 예측기의 오차": ("e0/eval/A1_{p}_s{s}.json", P3),
     "미세조정": ("ec/eval/FT_{p}_s{s}.json", P3),
     "강화학습 잔차": ("abl_sc/eval/RL_{p}_s{s}.json", P3),
