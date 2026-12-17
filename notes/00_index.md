@@ -84,6 +84,7 @@ notes/
 - [[research/paper_revision/57_paper_download_list]] — 📚 **(12-16) 읽은 논문 목록(내려받기용)**: 문체 지침용 30편, 사실 확인용 13편, 초록·서지만 본 11편의 arXiv/DOI 링크와 읽은 수준. 초록 재작성 전 원문 대조용
 - [[research/paper_revision/60_full_outline]] — 📝 **(12-16) 전체 개요(12-17 정리: 그림·표 확정, `paper/assets/`에 모음, II–V 문단 승인, 새 원고 r7 전체 작성, 11쪽, 부록 없음)**: 제목·서론·그림 1 합의, 절별 내용과 근거 수치, 뺄 것, 쓰지 않는 주장, 사용자 결정 네 가지. 원고 작성 세션은 이 문서를 따른다
 - [[research/paper_revision/61_annotation_response]] — 📝 **(12-18) 새 원고 r7의 주석 39건 처리**: 조사 [[research/paper_revision/61a_reporting_practice_method]] · [[research/paper_revision/61b_reporting_practice_experiments]] · [[research/paper_revision/61c_references_wind_reward]] · [[research/paper_revision/61e_sitl_cause]] · [[research/paper_revision/61f_label_scatter]]
+- [[research/paper_revision/62_reference_verification]] — 📚 **(12-18) 참고문헌 대조**: 41편 모두 실재, 서지 2건과 인용 내용 4건 수정, 수치 1건 삭제
 - [[experiments/exp_090_E90_same_condition_comparison]] — ✅ **(12-18)** 모델 기반 방법을 같은 잡음 조건에서 재평가: 제안 0.224 m가 모두보다 작음. 잡음이 없으면 정지 후 낙하가 더 정확함
 - [[research/shared_controller_hides_baseline_failures]] — **(12-18)** 비교 방법의 공통 실패는 공통 제어기의 결함(Rule 68)
 - [[experiments/exp_088_ablation_landing_scatter]] — ✅ **(12-17) 절제 실험의 착지점 분포**: 절제 조건별 착지점을 평균풍 방향으로 정렬(맞춤 표본, 탐색적). 바람 방향 치우침: 기반 정책 +0.35, 낙하 판정 경로만 +0.33, 누적 평균 없음 +0.18, 정답을 예측기의 오차로 −0.14, 전체 +0.03 m
