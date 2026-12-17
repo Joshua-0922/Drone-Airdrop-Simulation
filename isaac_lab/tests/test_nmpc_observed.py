@@ -227,7 +227,7 @@ def test_drop_script_default_call_has_no_hooks():
     assert ast.get_source_segment(SRC, call.keywords[0].value) == "nmpc_obs"
     assert 'nmpc_obs = {}' in SRC
     assert ('        if args_cli.state_source == "observed":\n'
-            '            nmpc_obs["observed_fn"] = _observed_state\n'
+            '            nmpc_obs["observed_fn"] = STATE_DECODERS[args_cli.obs_decode]\n'
             '        if args_cli.wind_est_state != "true":\n'
             '            nmpc_obs["dob_meas_fn"] = _observed_wind_meas\n') in SRC
 

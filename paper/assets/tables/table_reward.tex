@@ -1,0 +1,29 @@
+% r7(2026-12-17 주석 15). 계수: isaac_lab/drone_airdrop/task_env.py, 학습 명령과 대조(61a). 전체 합에 0.1을 곱한다.
+\begin{table}[t]
+\caption{\textnormal{기반 정책의 보상 항과 계수}}
+\label{tab:reward}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{5.1cm}@{}}
+\toprule
+항 & 구분 & 값 \\
+\midrule
+$r^{\mathrm{app}}_t$ & 접근 & $w_1 = 3.0$ \\
+$r^{\mathrm{aim}}_t$ & 예측 착지점 맞춤 & $w_2 = 30$ \\
+$r^{\mathrm{rel}}_t$ & 낙하 허용 & $+1.0$: 7\,m 안에서 허용 조건$^{a}$을 만족하는 스텝 \\
+ & 낙하 & $+20$: 낙하 순간 한 번 \\
+$r^{\mathrm{end}}_t$ & 착지 & $w_3 = 300$, $w_4 = 100$ \\
+ & 실패 종료$^{b}$ & $-200$ \\
+ & 낙하 없이 시간 초과 & $-30$ \\
+\midrule
+$c_t$ & 시간 & $2.3$ \\
+ & 미검출 & $2.0\,(1-m_t)$ \\
+ & 머무름 & $1.0\times$(허용 조건 안에 머문 연속 스텝 수) \\
+ & 명령 변화 & $1.0\,\lVert \Delta\mathbf{a}_t \rVert^2$, 속도와 요 명령 4개 \\
+ & 자세 & $\lVert\boldsymbol{\omega}\rVert^2 + \phi^2 + \vartheta^2$ \\
+ & 고도 & $0.5\times$(5--8\,m 밖으로 벗어난 거리 [m]) \\
+\bottomrule
+\multicolumn{3}{@{}p{8.3cm}@{}}{\rule{0pt}{2.4ex}종료 항을 제외한 항은 낙하하기 전에만 계산하며, 전체 합에 0.1을 곱한다. $^{a}$고도 5--8\,m, 예측 착지점과 목표 지점의 거리 1.5\,m, 수평 속력 5\,m/s, 수직 속력 0.5\,m/s, 롤과 피치 각각 0.35\,rad, 각속도 4\,rad/s 이하. $^{b}$고도 3\,m 미만 또는 25\,m 초과, 속력 20\,m/s 초과, 각속도 3.8\,rad/s 초과, 기울기 60$^\circ$ 초과, 목표 지점에서 100\,m 밖.}
+\end{tabular}
+\end{table}

@@ -116,3 +116,6 @@ downloads/
 /drop.png
 /물체투하_*
 .~lock.*#
+
+# exp_090 raw JSON (104 MB); tracked as eval.tar.xz
+paper/data/e90/eval/

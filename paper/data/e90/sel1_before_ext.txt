@@ -1,0 +1,11 @@
+WCv1.0 {"tau": "0.5", "note": "rule", "ref": "tau 1.0", "at_grid_end": true}
+WCv1.5 {"tau": "2.0", "note": "rule", "ref": "tau 1.0"}
+WCv2.5 {"tau": "8.0", "note": "rule", "ref": "tau 1.0", "at_grid_end": true}
+HW {"r": "0.2", "v": "0.3", "tau": "0.5", "note": "rule", "ref": "r 0.8, v 0.6, tau 1.0", "v_rel_med": 0.15617907047271729, "at_grid_end": true}
+NMv1.0 {"qp": "2", "qu": "1", "c": "0.0625", "note": "rule", "ref": "qp 8, qu 1, c 0.5", "weight_at_grid_end": {"qp": true, "qu": false}, "at_grid_end": true}
+NMv1.5 {"qp": "8", "qu": "4", "c": "0.25", "note": "rule", "ref": "qp 8, qu 1, c 0.5", "weight_at_grid_end": {"qp": true, "qu": true}}
+NMv2.5 {"qp": "4", "qu": "1", "c": "0.125", "note": "rule", "ref": "qp 8, qu 1, c 0.5", "weight_at_grid_end": {"qp": false, "qu": false}}
+CCv1.0 {}
+CCv1.5 {}
+CCv2.5 {}
+extend {"WCv1.0": ["0.25"], "WCv2.5": ["16.0"], "HW": ["0.25"], "NMv1.0": ["0.03125"]}

@@ -91,6 +91,25 @@ parser.add_argument("--state_source", type=str, default="true", choices=["true",
                          "detected (the true position before, when the arm flies blind anyway). "
                          "--arm nmpc (E21): the MPC, its reference, the blind cruise and the release rule read the "
                          "same decoded state; its disturbance observer follows --wind_est_state.")
+parser.add_argument("--obs_decode", type=str, default="direct", choices=["direct", "fused"],
+                    help="How --state_source observed turns the policy observation into (position, altitude) (exp_090). "
+                         "direct (default, E6/E20o/E21) = target offset [0:2] x 20 m and altitude [18] x 20 m. fused = "
+                         "every channel of the same single observation that carries the same quantity: the offset is the "
+                         "inverse-variance mean of [0:2] and of the offset implied by the predicted-impact error [2:4] "
+                         "x 10 m (the channel the policy aims with, half the noise in metres), the altitude the mean of "
+                         "[5] and [18]. Memoryless, no privileged input.")
+parser.add_argument("--request_lead", type=int, default=0, metavar="K",
+                    help="argmin / windccip / nmpc (exp_090): request the drop when the horizon minimum of the predicted "
+                         "error is at most K policy steps ahead (and inside the release radius, marker detected), so "
+                         "that the env's 100 Hz release test -- the one the learned policy's request also goes through "
+                         "-- resolves the instant. 0 (default) = request only when the minimum is NOW, which lets the "
+                         "10 Hz noisy estimate decide the instant; bit-identical to before.")
+parser.add_argument("--blind_heading", type=str, default="velocity", choices=["velocity", "yaw"],
+                    help="Direction of the blind cruise before the marker is detected, every arm (exp_090). velocity "
+                         "(default, all runs before exp_090) = the current velocity direction, which keeps the handoff "
+                         "velocity noise and drifts with the wind, so some passes never come within the 7 m detection "
+                         "radius. yaw = the vehicle's yaw (the cruise heading; observation [11:13] when "
+                         "--state_source observed), as the learned policies fly it.")
 parser.add_argument("--scenario_sync", action="store_true",
                     help="Paired scenarios across SCRIPTS (E5): re-seed right before the scored reset and keep the "
                          "per-step noise in lock-step per env slot (cfg noise_sync_seed = --seed), so "
@@ -241,6 +260,39 @@ OBS_REL, OBS_VEL, OBS_ALT = slice(0, 2), slice(6, 9), 18
 OBS_ROLL, OBS_PITCH, OBS_SYAW, OBS_CYAW = 9, 10, 11, 12
 
 
+# exp_090 (--obs_decode fused): [2:4] predicted-impact error / 10 m, [5] -altitude / 20 m.
+OBS_ERR, OBS_ALT_NEG = slice(2, 4), 5
+
+
+def _observed_state_fused(obs, u, aim_xy, pos_xy_true):
+    """``_observed_state`` from every redundant channel of the same observation (--obs_decode fused, exp_090).
+
+    The policy also receives the predicted-impact error e = p_nom(x, v) + r - target (x 10 m; r = the arm's own last
+    residual action). With the observed velocity and altitude the same nominal predictor gives the lead
+    l = p_nom(0, v), so target - x = l + r - e. Per step that has sd sqrt((10 s)^2 + (s_v t_f)^2) against 20 s for the
+    direct channel (s = obs_noise_std, s_v = vel_noise_mps); the two are averaged with inverse-variance weights."""
+    try:
+        o = obs["policy"]
+    except (TypeError, KeyError, IndexError):
+        o = obs
+    _, _, vel_xy, vz = _observed_state(obs, u, aim_xy, pos_xy_true)
+    alt = 10.0 * (o[:, OBS_ALT] - o[:, OBS_ALT_NEG])
+    lead = u._nominal_impact(torch.zeros_like(vel_xy), vel_xy, vz, alt.clamp(min=0.05))
+    err = o[:, OBS_ERR] * 10.0
+    own = u._residual_action * float(u.cfg.residual.scale) if bool(u.cfg.residual.enabled) else torch.zeros_like(err)
+    rel_dir, rel_err = o[:, OBS_REL] * 20.0, lead + own - err
+    dd = u.cfg.dyn_dr
+    t_f = torch.sqrt(2.0 * alt.clamp(min=0.05) / float(u.cfg.drop.gravity))
+    v_dir = (20.0 * dd.obs_noise_std) ** 2
+    v_err = (10.0 * dd.obs_noise_std) ** 2 + (dd.vel_noise_mps * t_f) ** 2
+    w = (v_dir / (v_dir + v_err)).unsqueeze(-1)
+    w = torch.where((err.abs() < 9.5).all(-1, keepdim=True), w, torch.zeros_like(w))   # channel clips at 10 m
+    rel = w * rel_err + (1.0 - w) * rel_dir
+    det = getattr(u, "_detected", None)
+    pos_xy = torch.where(det.unsqueeze(-1), aim_xy - rel, pos_xy_true) if det is not None else pos_xy_true
+    return pos_xy, alt, vel_xy, vz
+
+
 def _observed_state(obs, u, aim_xy, pos_xy_true):
     """(pos_xy, alt, vel_xy, vz) as the policy observes them (--state_source observed)."""
     try:
@@ -252,6 +304,9 @@ def _observed_state(obs, u, aim_xy, pos_xy_true):
     pos_xy = (torch.where(det.unsqueeze(-1), aim_xy - rel, pos_xy_true) if det is not None else pos_xy_true)
     vel = o[:, OBS_VEL] * 10.0
     return pos_xy, o[:, OBS_ALT] * 20.0, vel[:, :2], vel[:, 2]
+
+
+STATE_DECODERS = {"direct": _observed_state, "fused": _observed_state_fused}
 
 
 def _observed_wind_meas(obs):
@@ -285,6 +340,28 @@ def _predict_series(u, pos_xy, vel_xy, alt, vz, steps, dt):
     return torch.stack(out, dim=1)  # [N, steps+1, 2]
 
 
+def _heading_unit(obs, u):
+    """Unit vector of the vehicle's yaw (--blind_heading yaw): observed [sin, cos] or the simulator's attitude."""
+    if args_cli.state_source == "observed":
+        try:
+            o = obs["policy"]
+        except (TypeError, KeyError, IndexError):
+            o = obs
+        h = torch.stack([o[:, OBS_CYAW], o[:, OBS_SYAW]], dim=-1)
+    else:
+        w, x, y, z = u._robot.data.root_quat_w.unbind(-1)
+        h = torch.stack([1.0 - 2.0 * (y * y + z * z), 2.0 * (w * z + x * y)], dim=-1)
+    return h / torch.linalg.norm(h, dim=-1, keepdim=True).clamp(min=1e-6)
+
+
+def _request(errs, radius, lead, detected):
+    """--request_lead K > 0: the minimum of the predicted error over the horizon lies at most K steps ahead and is
+    admissible. The request is then held while the env's 100 Hz test waits for the crossing (exp_090)."""
+    m, i = errs.min(dim=1)
+    return (i <= lead) & (m <= radius) & detected
+
+
+LEAD_ARMS = ("argmin", "windccip", "nmpc")
 LAT_STEER_ARMS = ("argmin", "windccip")
 
 
@@ -417,6 +494,8 @@ class BaselineController:
         series = _predict_series(u, pos_xy, vel_xy, alt, vz, args_cli.horizon, self.dt)
         errs = torch.linalg.norm(
             series + (residual * self.res_scale).unsqueeze(1) - aim_xy.unsqueeze(1), dim=-1)
+        if args_cli.request_lead > 0:
+            return _request(errs, self.gate_radius, args_cli.request_lead, u._detected)
         return (errs.argmin(dim=1) == 0) & (errs[:, 0] <= self.gate_radius)
 
     # -------- one policy step --------
@@ -428,7 +507,7 @@ class BaselineController:
 
         aim_xy = _perceived(u, pos_xy)
         if args_cli.state_source == "observed":
-            pos_xy, alt, vel_xy, vz = _observed_state(obs, u, aim_xy, pos_xy)
+            pos_xy, alt, vel_xy, vz = STATE_DECODERS[args_cli.obs_decode](obs, u, aim_xy, pos_xy)
         detected = getattr(u, "_detected", None)
         if detected is None:
             detected = torch.ones_like(alt, dtype=torch.bool)
@@ -478,6 +557,8 @@ class BaselineController:
         blind = ~detected
         if bool(blind.any()):
             v_now = vel_xy / torch.linalg.norm(vel_xy, dim=-1, keepdim=True).clamp(min=1e-6)
+            if args_cli.blind_heading == "yaw":
+                v_now = _heading_unit(obs, u)
             v_des = torch.where(blind.unsqueeze(-1), v_now * args_cli.approach_speed, v_des)
         vz_des = torch.clamp(args_cli.kp_z * (args_cli.release_alt - alt), -2.0, 2.0)
         if args_cli.release_descent > 0.0:
@@ -576,14 +657,20 @@ def main():
                                               or args_cli.arm not in baseline_wind.ARMS + ("nmpc",)):
         raise SystemExit("[baseline] --wind_est_state observed needs --state_source observed and a wind-aware arm "
                          "or --arm nmpc")
+    if args_cli.obs_decode != "direct" and args_cli.state_source != "observed":
+        raise SystemExit("[baseline] --obs_decode needs --state_source observed")
+    if args_cli.request_lead < 0 or (args_cli.request_lead > 0 and args_cli.arm not in LEAD_ARMS):
+        raise SystemExit(f"[baseline] --request_lead K > 0 is only for --arm {'/'.join(LEAD_ARMS)}")
     if args_cli.lat_steer_gain != 0.0 and args_cli.arm not in LAT_STEER_ARMS:
         _check_lat_steer(args_cli.arm, args_cli.lat_steer_gain, args_cli.pass_speed)  # raises (nmpc included)
     if args_cli.arm == "nmpc":
         nmpc_obs = {}   # E21: empty (= the pre-E21 call) unless the observed flags are set
         if args_cli.state_source == "observed":
-            nmpc_obs["observed_fn"] = _observed_state
+            nmpc_obs["observed_fn"] = STATE_DECODERS[args_cli.obs_decode]
         if args_cli.wind_est_state != "true":
             nmpc_obs["dob_meas_fn"] = _observed_wind_meas
+        if args_cli.blind_heading == "yaw":
+            nmpc_obs["heading_fn"] = _heading_unit
         ctrl = baseline_nmpc.NmpcDropController(u, args_cli, _perceived, **nmpc_obs)
     else:
         ctrl = BaselineController(u, args_cli.arm)
@@ -618,6 +705,9 @@ def main():
               "hover_radius": args_cli.hover_radius, "hover_speed": args_cli.hover_speed,
               **({"state_source": args_cli.state_source} if args_cli.state_source != "true" else {}),
               **({"lat_steer_gain": args_cli.lat_steer_gain} if args_cli.lat_steer_gain != 0.0 else {}),
+              **({"blind_heading": args_cli.blind_heading} if args_cli.blind_heading != "velocity" else {}),
+              **({"obs_decode": args_cli.obs_decode} if args_cli.obs_decode != "direct" else {}),
+              **({"request_lead": args_cli.request_lead} if args_cli.request_lead != 0 else {}),
               **wind_meta, **getattr(ctrl, "extra_meta", {}),
               **({"wind_est_state": args_cli.wind_est_state}
                  if args_cli.arm == "nmpc" and args_cli.wind_est_state != "true" else {})},

@@ -531,9 +531,11 @@ class NmpcDropController:
       simulator's velocity, as before.
     """
 
-    def __init__(self, u, args, perceived_fn, params: NmpcParams | None = None, observed_fn=None, dob_meas_fn=None):
+    def __init__(self, u, args, perceived_fn, params: NmpcParams | None = None, observed_fn=None, dob_meas_fn=None,
+                 heading_fn=None):
         self.u, self.args, self._perceived = u, args, perceived_fn
         self._observed, self._dob_meas = observed_fn, dob_meas_fn
+        self._heading = heading_fn   # exp_090 (--blind_heading yaw): (obs, u) -> unit heading of the blind cruise
         self.arm = "nmpc"
         a = u.cfg.action
         dev = u.device
@@ -707,6 +709,8 @@ class NmpcDropController:
             self._qp_res_max = max(self._qp_res_max, info["qp_primal_res"])
 
         u_blind = self._blind_or_p_command(vel_xy, alt)
+        if self._heading is not None:
+            u_blind = torch.cat([self._heading(obs, u) * args.approach_speed, u_blind[:, 2:]], dim=-1)
         u_des = torch.where(mpc_on.unsqueeze(-1), U_sol[:, 0], u_blind)
         u_cmd = make_feasible(u_des.unsqueeze(1), self.u_prev, self.u_lo, self.u_hi, self.du_max)[:, 0]
 
@@ -720,7 +724,12 @@ class NmpcDropController:
         flat = seq.reshape(B * (N + 1), NY)
         impact = u._nominal_impact(flat[:, 0:2], flat[:, 3:5], flat[:, 5], flat[:, 2].clamp(min=0.05))
         errs = torch.linalg.norm(impact.view(B, N + 1, 2) - aim_xy.unsqueeze(1), dim=-1)
-        drop = (errs.argmin(dim=1) == 0) & (errs[:, 0] <= self.gate_radius) & detected
+        lead_k = int(getattr(args, "request_lead", 0))   # exp_090; 0 = the original rule, unchanged
+        if lead_k > 0:
+            m_err, i_err = errs.min(dim=1)
+            drop = (i_err <= lead_k) & (m_err <= self.gate_radius) & detected
+        else:
+            drop = (errs.argmin(dim=1) == 0) & (errs[:, 0] <= self.gate_radius) & detected
         if prm.alg1_window:
             # Alg. 1 runs "while t_r - h <= t <= t_r + h", t_r the reference release
             # time. On a constant-speed path reference that is a window in the
