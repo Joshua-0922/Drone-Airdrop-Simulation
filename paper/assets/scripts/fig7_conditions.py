@@ -12,5 +12,5 @@ for a, (t, xl, K, X, tr) in zip(ax, P):
         v = [d[i][k]["cep50"] for i in K]; x = range(len(K))
         a.errorbar(x, [q[0] for q in v], [[q[0] - q[1] for q in v], [q[2] - q[0] for q in v]], color=c, marker=m, ms=4.5, mec="k", mew=0.5, lw=1.4, capsize=2, label=n)
     a.set_xticks(range(len(K)), X); a.set_xlim(-0.5, len(K) - 0.5); a.set_title(t, loc="left", fontsize=8); a.set_xlabel(xl); a.grid(axis="y", color="#e6e5e0", lw=0.6); a.set_axisbelow(True)
-ax[0].set_ylim(0, 0.8); ax[0].set_ylabel("착지 오차 중앙값 [m]"); ax[0].legend(frameon=False, fontsize=7, loc="upper right")
+ax[0].set_ylim(0, 0.8); ax[0].set_ylabel("CEP50 [m]"); ax[0].legend(frameon=False, fontsize=7, loc="upper right")
 fig.tight_layout(pad=0.4, w_pad=1.2); fig.savefig(f"{H}/../figures/fig7_conditions.png", dpi=300)

@@ -1,13 +1,13 @@
 % r7(2026-12-17): 캡션과 이름 정리. 값은 paper/sections/05_experiments.tex (tab:ablation)과 paper/data/a3/xprime_table.md와 같다.
 \begin{table}[t]
-\caption{\textnormal{구성 요소에 따른 착지 오차. 마지막 두 열은 기반 정책과 제안하는 방법에 대한 중앙값의 변화이며, 음수이면 오차가 감소한 것이다}}
+\caption{\textnormal{구성 요소에 따른 착지 오차. 마지막 두 열은 기반 정책과 제안하는 방법에 대한 CEP50의 변화이며, 음수이면 오차가 감소한 것이다}}
 \label{tab:ablation}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.1pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-방법 & 중앙값 & CEP90 & 기반 정책 대비 & 제안 대비 \\
+방법 & CEP50 & CEP90 & 기반 정책 대비 & 제안 대비 \\
  & [m] & [m] & [\%] & [\%] \\
 \midrule
 기반 정책(잔차 없음) & 0.347 & 0.866 & --- & --- \\

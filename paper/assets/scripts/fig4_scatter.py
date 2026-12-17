@@ -14,5 +14,5 @@ for a, (k, g, c, t) in zip(ax, (("L0", "L0", "#1baf7a", "기반 정책"), ("HAND
     a.scatter(*p.T, s=2.2, color=c, lw=0, alpha=0.55)
     a.add_patch(plt.Circle((0, 0), m, fill=False, ec="k", lw=1.0)); a.add_patch(plt.Circle((0, 0), p90, fill=False, ec="k", lw=0.8, ls="--")); a.plot(0, 0, "+", color="k", ms=5, mew=0.9)
     a.set(xlim=(-R, R), ylim=(-R, R), aspect="equal", xticks=(-1, 0, 1), yticks=(-1, 0, 1), xlabel="x [m]"); a.set_title(t, fontsize=8, pad=3)
-    a.text(0.03, 0.03, f"중앙값 {m:.3f} m", transform=a.transAxes, fontsize=6.5, bbox=dict(fc="w", ec="none", pad=1, alpha=0.85))
+    a.text(0.03, 0.03, f"CEP50 {m:.3f} m", transform=a.transAxes, fontsize=6.5, bbox=dict(fc="w", ec="none", pad=1, alpha=0.85))
 ax[0].set_ylabel("y [m]", labelpad=0); fig.tight_layout(pad=0.3, w_pad=0.6); fig.savefig(f"{H}/../figures/fig4_scatter.png", dpi=300)

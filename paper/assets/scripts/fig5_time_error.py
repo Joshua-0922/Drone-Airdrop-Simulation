@@ -12,7 +12,7 @@ TXT, TXT2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
 plt.rcParams.update({"font.family": "Noto Sans CJK JP", "axes.unicode_minus": False, "font.size": 7, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
                      "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False, "legend.fontsize": 6.5,
                      "savefig.dpi": 300, "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
-YL = "착지 오차 중앙값 [m]"
+YL = "CEP50 [m]"
 
 
 def err(v):
