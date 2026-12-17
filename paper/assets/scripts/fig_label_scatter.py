@@ -41,16 +41,16 @@ print(f"n {len(E)}  slope {s:.3f}  intercept {c:+.3f}  below 1:1 {100 * (E < M).
 
 def panel_scatter(ax):
     ax.axhline(0, color="#cfcdc8", lw=0.6, zorder=0); ax.axvline(0, color="#cfcdc8", lw=0.6, zorder=0)
-    ax.scatter(M, E, s=3.2, color=G, lw=0, alpha=0.5, label="비행 한 번")
+    ax.scatter(M, E, s=3.2, color=G, lw=0, alpha=0.5, label="기반 정책의 비행")
     x = np.array([LO, HI])
-    ax.plot(x, x, "--", color="k", lw=1.0, label="두 값이 같은 선")
-    ax.plot(x, s * x + c, "-", color="k", lw=1.5, label="회귀선")
+    ax.plot(x, x, "--", color="k", lw=1.0, label="두 오차가 같은 선")
+    ax.plot(x, s * x + c, "-", color="k", lw=1.5, label="선형 회귀선(기울기 %.2f)" % s)
     P = []
     for lo, hi in ((0, 2), (2, 4), (4, 9)):
         k = (W >= lo) & (W < hi); P.append((M[k].mean(), E[k].mean())); print(f"  wind {lo}-{hi}: n {k.sum()}  predictor {P[-1][0]:.3f}  label {P[-1][1]:.3f}")
-    ax.plot(*np.array(P).T, "s", color=O, mec="k", mew=0.8, ms=6, ls="none", label="평균풍 구간별 평균", zorder=5)
+    # 주석(12-18): 평균풍 구간별 평균은 그리지 않는다(값은 위에서 출력)
     ax.set(xlim=(LO, HI), ylim=(LO, HI), aspect="equal", xticks=(-0.5, 0, 0.5, 1, 1.5, 2), yticks=(-0.5, 0, 0.5, 1, 1.5, 2))
-    ax.set_xlabel("예측기의 오차 [m]"); ax.set_ylabel("남은 착지 오차(잔차의 정답) [m]", labelpad=1)
+    ax.set_xlabel("예측기의 오차 [m]"); ax.set_ylabel("기반 정책의 착지 오차 [m]", labelpad=1)
 
 
 mode = sys.argv[1] if len(sys.argv) > 1 else "main"
