@@ -84,6 +84,7 @@ notes/
 - [[research/paper_revision/57_paper_download_list]] — 📚 **(12-16) 읽은 논문 목록(내려받기용)**: 문체 지침용 30편, 사실 확인용 13편, 초록·서지만 본 11편의 arXiv/DOI 링크와 읽은 수준. 초록 재작성 전 원문 대조용
 - [[research/paper_revision/60_full_outline]] — 📝 **(12-16) 전체 개요(승인 대기)**: 제목·서론·그림 1 합의, 절별 내용과 근거 수치, 뺄 것, 쓰지 않는 주장, 사용자 결정 네 가지. 원고 작성 세션은 이 문서를 따른다
 - [[experiments/exp_088_ablation_landing_scatter]] — ✅ **(12-17) 절제 실험의 착지점 분포**: 절제 조건별 착지점을 평균풍 방향으로 정렬(맞춤 표본, 탐색적). 바람 방향 치우침: 기반 정책 +0.35, 낙하 판정 경로만 +0.33, 누적 평균 없음 +0.18, 정답을 예측기의 오차로 −0.14, 전체 +0.03 m
+- [[experiments/exp_089_ablation_fixed_condition]] — ✅ **(12-17)** 5 m/s 옆바람을 고정하고 반복 낙하(세 정책 600회씩): 중앙값 제안 0.288, 잔차 없음 0.581, 누적 평균 없음 0.349, 정답을 예측기의 오차로 0.500 m. 절제 그림 후보
 - [[experiments/exp_086_G3_payload_noise_distance]] — 🔄 실행 중(12-17): 화물 질량·관측 잡음·목표 거리 평가 180회 · [[experiments/exp_087_G4_domain_randomization_off]] — 보류: 기체·센서 랜덤화를 끈 정책 3개
 - [[research/paper_revision/59_outline_task_centred]] — 📝 **(12-16) 개요 다시 정하기(합의 진행 중)**: 본보기 논문(Learning to Throw)과의 문단 대응, 있는 결과와 부족한 결과, 결과가 허락하지 않는 주장, 제안 절 구성
 - [[research/paper_revision/58_paper_writing_guide]] — 📝 **(12-16) 논문 쓰는 법**: KCI 29편·영문 20편 정독에서 찾은 구성, 초록·서론·방법·결과·결론의 문단과 문장 문형, 용어 정의법, 문장 통계와 원고 r6.6의 차이, 기존 작성 원칙과의 충돌(사용자 결정 대기)
