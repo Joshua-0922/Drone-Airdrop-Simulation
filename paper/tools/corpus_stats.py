@@ -130,6 +130,8 @@ def analyse(path):
 
 
 def main():
+    if len(sys.argv) < 3 or not sys.argv[1].endswith(".json"):
+        sys.exit("usage: corpus_stats.py OUT.json FILE.txt [...]  (the first argument is overwritten)")
     res = [analyse(p) for p in sys.argv[2:]]
     json.dump(res, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for r in res:

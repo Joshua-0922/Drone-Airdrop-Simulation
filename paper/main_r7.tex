@@ -1,0 +1,58 @@
+%% 새 원고(r7, 2026-12-17 시작). 개요: notes/research/paper_revision/60_full_outline.md, 글쓰기 지침: 58_paper_writing_guide.md
+%% 이전 원고 r6.6은 main.tex + sections/에 그대로 둔다. 그림과 표는 assets/의 것을 쓴다.
+%% 빌드: latexmk main_r7.tex  ->  build/main_r7.pdf
+%% 용어: 페이로드, 낙하, 낙하 장치, 기반 정책, 착지점 잔차, 제안하는 방법, CCIP, 바람 보정 CCIP, 정지 후 낙하, NMPC
+\documentclass[letterpaper, 10 pt, conference]{ieeeconf}
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+
+\usepackage{kotex}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage{tikz}
+\usepackage{url}
+\usepackage{float}
+\newfloat{algbox}{t}{loa}
+\floatname{algbox}{알고리즘}
+\usetikzlibrary{arrows.meta,positioning,calc}
+% 절 번호("III-D")가 줄 끝에서 갈리지 않도록 묶는다
+\let\origref\ref
+\DeclareRobustCommand{\ref}[1]{\mbox{\origref{#1}}}
+
+\title{\LARGE \bf
+강화학습과 잔차 지도학습을 이용한\\ 바람 속 드론의 정밀 페이로드 낙하
+}
+\author{이준상$^{1,*}$, 나윤호$^{1}$, 우제균$^{1}$%
+\thanks{$^{1}$서울대학교. 본 논문은 서울대학교 학부생 독립연구의 결과이다.}%
+\thanks{$^{*}$팀장.}%
+}
+
+% 캡션 이름을 본문과 같게 "그림", "표"로 쓴다(ieeeconf.cls 2040, 2050행의 정의를 바꿈)
+\makeatletter
+\def\fnum@figure{그림~\thefigure}
+\def\fnum@table{표~\thetable}
+\makeatother
+
+% 아직 쓰지 않은 소절의 자리. 모두 쓰면 지운다.
+\newcommand{\todosec}{\textit{(작성 예정)}}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+\section{서론}\label{sec:intro}\todosec
+\section{관련 연구}\label{sec:related}\todosec
+\input{sections_r7/03_method}
+\input{sections_r7/04_experiments}
+\section{결론}\label{sec:conclusion}\todosec
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
