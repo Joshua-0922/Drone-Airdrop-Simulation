@@ -10,9 +10,9 @@ R2 = json.load(open(os.path.join(DATA, "r2exp", "r2_stats.json"))); M1 = json.lo
 M4 = json.load(open(os.path.join(DATA, "m4_fresh", "m4_stats.json")))
 DR = ["dr0", "dr0.5", "dr1.0", "dr1.5", "dr2.0", "dr2.5"]
 WIND = ["steady", "realA", "realB", "tau10", "tau3", "tau1", "tau0.3"]
-COL = {"RMR": "#2a78d6", "L0": "#1baf7a", "T2v1.0": "#eb6834"}
+COL = {"RMR": "#2a78d6", "L0": "#1baf7a", "T2v1.0": "#ee7d22"}
 LAB_BAR = {"L0": "기반 정책", "RMR": "착지점 잔차(제안)"}
-MK = {"T2v1.0": "^", "L0": "o", "RMR": "o"}
+MK = {"T2v1.0": "^", "L0": "s", "RMR": "o"}   # 시간-오차 그림과 같은 도형, 검은 테두리(r7)
 TXT, TXT2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
 plt.rcParams.update({"font.family": "Noto Sans CJK JP", "axes.unicode_minus": False, "font.size": 7, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
                      "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False, "legend.fontsize": 6.5,
@@ -50,8 +50,8 @@ bars(ax, ["dr1.0"] + WIND, lambda c: F6[c], ["기본", "평균풍\n만", "약한
 # r3: 바람 인지 등속 통과 1.0 m/s(고도 5.3 m, 참 상태, 비쌍). 기본(s=1) = E2.new, 나머지 = sweep
 WCB = [M1["E2"]["new"]["arm"]["WCv1.0"]["cep50"]] + [M1["sweep"][c]["arm"]["WCv1.0"]["cep50"] for c in WIND]
 WCB = np.array(WCB)
-ax.errorbar(np.arange(len(WCB)) + 0.19, WCB[:, 0], yerr=[WCB[:, 0] - WCB[:, 1], WCB[:, 2] - WCB[:, 0]], fmt="^", ms=3.2,
-            color="#c2410c", mec="#c2410c", ls="none", elinewidth=0.6, capsize=1.0, label="바람 보정 CCIP\n1.0 m/s")  # r3.2: 높이를 줄인 뒤 점선과 겹쳐 두 줄로
+ax.errorbar(np.arange(len(WCB)) + 0.19, WCB[:, 0], yerr=[WCB[:, 0] - WCB[:, 1], WCB[:, 2] - WCB[:, 0]], fmt="D", ms=3.0,
+            color="#c2410c", mec="k", mew=0.4, ls="none", elinewidth=0.6, capsize=1.0, label="바람 보정 CCIP\n1.0 m/s")  # r3.2: 높이를 줄인 뒤 점선과 겹쳐 두 줄로
 ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), handlelength=1.0, fontsize=5.4, labelspacing=0.25)
 ax.axvline(3.5, color=TXT2, lw=0.6, ls="--")
 ax.text(5.55, 0.835, "평균이 0인 돌풍만,\n상관 시간 τ =", ha="center", va="top", fontsize=5.4, linespacing=1.1, color=TXT2)
@@ -66,9 +66,9 @@ for k, arm in enumerate(("T2v1.0", "L0", "RMR")):
     v = np.array([src[d][arm]["cep50"] for d in DR])
     lab = {"T2v1.0": "CCIP 1.0 m/s", "L0": "기반 정책", "RMR": "착지점 잔차(제안)"}[arm]
     ax.errorbar(x + (k - 1) * 0.015, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=MK[arm], ls="-",
-                color=COL[arm], lw=1.0, ms=3.0, mec="white", mew=0.4, elinewidth=0.6, capsize=1.0, label=lab)
+                color=COL[arm], lw=1.0, ms=3.4, mec="k", mew=0.4, elinewidth=0.6, capsize=1.0, label=lab)
 WCD = np.array([(M1["E2"]["new"]["arm"]["WCv1.0"] if d == "dr1.0" else M1["sweep"][d]["arm"]["WCv1.0"])["cep50"] for d in DR])
-ax.errorbar(x + 0.03, WCD[:, 0], yerr=[WCD[:, 0] - WCD[:, 1], WCD[:, 2] - WCD[:, 0]], fmt="^", ls="--", color="#c2410c", lw=0.9, ms=3.0,
+ax.errorbar(x + 0.03, WCD[:, 0], yerr=[WCD[:, 0] - WCD[:, 1], WCD[:, 2] - WCD[:, 0]], fmt="D", ls="--", color="#c2410c", lw=0.9, ms=2.8, mec="k", mew=0.4,
             elinewidth=0.6, capsize=1.0, label="바람 보정 CCIP 1.0 m/s")
 ax.axvspan(1.25, 2.65, color="#f3f2ee", zorder=0)
 ax.text(2.6, 0.03, "학습 범위 밖", ha="right", fontsize=5.8, color=TXT2)
