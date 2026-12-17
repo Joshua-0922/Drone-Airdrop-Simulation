@@ -10,6 +10,8 @@
 \usepackage{times}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage[table]{xcolor}
+\definecolor{propblue}{HTML}{DCE9F8}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{multirow}
@@ -38,8 +40,15 @@
 \def\fnum@table{표~\thetable}
 \makeatother
 
-% 아직 쓰지 않은 소절의 자리. 모두 쓰면 지운다.
-\newcommand{\todosec}{\textit{(작성 예정)}}
+% 그림 1을 제목과 저자 바로 아래에 두 단 폭으로 둔다
+\makeatletter
+\let\r@maketitle\@maketitle
+\def\@maketitle{\r@maketitle\vspace{-1ex}%
+  \begin{minipage}{\textwidth}\def\@captype{figure}\centering
+  \includegraphics[width=0.96\textwidth]{assets/figures/fig1_overview.png}
+  \caption{바람 속 페이로드 낙하와 제안하는 방법의 개념. (a) 시뮬레이션에서 제안하는 방법으로 비행한 한 번의 기록을 여러 순간으로 겹쳐 나타내었으며, 기체와 페이로드는 알아보기 쉽도록 두 배로 확대하였다. (b) 잔차가 없으면 예측 착지점을 목표 지점에 맞추어도 페이로드가 바람에 밀린다. 잔차를 더하면 정책이 밀리는 거리만큼 반대쪽을 겨냥하므로 실제 착지점이 목표 지점에 가까워진다. (b)에서 정책이 바람을 일부 보정하는 효과는 생략하였다.}\label{fig:overview}
+  \end{minipage}\vspace{2ex}\par}
+\makeatother
 
 \begin{document}
 \bstctlcite{IEEEexample:BSTcontrol}
@@ -47,11 +56,12 @@
 \thispagestyle{empty}
 \pagestyle{empty}
 
-\section{서론}\label{sec:intro}\todosec
-\section{관련 연구}\label{sec:related}\todosec
+\input{sections_r7/00_abstract}
+\input{sections_r7/01_introduction}
+\input{sections_r7/02_related_work}
 \input{sections_r7/03_method}
 \input{sections_r7/04_experiments}
-\section{결론}\label{sec:conclusion}\todosec
+\input{sections_r7/05_conclusion}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

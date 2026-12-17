@@ -3,7 +3,7 @@ import json, os; import numpy as np; import matplotlib; matplotlib.use("Agg"); i
 H = os.path.dirname(os.path.abspath(__file__)); D = f"{H}/../../data/fig4/eval"; M = json.load(open(f"{H}/../../data/g3/g3_stats.json"))["base"]
 plt.rcParams.update({"font.family": "Noto Sans CJK JP", "font.size": 7.5, "axes.unicode_minus": False, "axes.edgecolor": "#555"})
 fig, ax = plt.subplots(1, 2, figsize=(3.45, 2.15), sharey=True); R = 1.6
-for a, (k, g, c, t) in zip(ax, (("L0", "L0", "#1baf7a", "기반 정책"), ("HAND", "R", "#2a78d6", "제안하는 방법"))):
+for a, (k, g, c, t) in zip(ax, (("L0", "L0", "#1baf7a", "기반 정책"), ("HAND", "R", "#2a78d6", "착지점 잔차(제안)"))):
     p = []
     for s in (6000, 7000, 8000):
         for q in ("s1", "s2", "s4"):

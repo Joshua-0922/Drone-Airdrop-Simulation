@@ -1,27 +1,28 @@
-% source: paper/sections/03_problem_system.tex (tab:policy); unchanged copy
+% source: paper/sections/03_problem_system.tex (tab:policy); terms and captions changed for r7 (2026-12-17)
 \begin{table*}[t]
-\caption{\textnormal{기반 정책의 관측, 행동, 보상. 관측은 정규화 분모로 나눈 뒤 $[-1, 1]$로 자른다. 보상은 정책 스텝(10\,Hz)마다 계산하고, 표시가 없는 항은 화물을 들고 있는 동안에만 준다. 보상 합에는 0.1을 곱한다. $\mathbb{1}[\cdot]$은 조건이 참이면 1, 아니면 0이다}}
+\caption{\textnormal{기반 정책의 관측, 행동, 보상. 관측과 행동의 괄호 안 숫자는 값의 개수이고, / 뒤의 값은 정규화에 사용한 값이다}}
 \label{tab:policy}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{6.2cm}|>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
 \toprule
-\multicolumn{2}{@{}l|}{\textit{관측 (26채널)}} & \multicolumn{2}{l@{}}{\textit{보상 항}} \\
+\multicolumn{2}{@{}l|}{\textit{관측 (26개)}} & \multicolumn{2}{l@{}}{\textit{보상 항}} \\
 목표 지점(5) & 목표 지점 상대 위치 2(/20\,m), 예측 착지 오차 2(/10\,m), 그 크기 1(/10\,m); 검출 전 0 & 진행 & $3.0\,(r_{t-1} - r_t)$, $r$ = 목표 지점까지 수평 거리 \\
-기체 상태(16) & $-h$(/20\,m), 속도 3(/10\,m/s), 롤·피치(/$\pi$), 요의 sin·cos, 각속도 3(/$\pi$\,rad/s), 체공 시간 $t_f$(/5\,s), 수평 속력(/10\,m/s), $h$(/20\,m), 화물 부착 여부, 남은 시간 비율 & 목표 맞춤 & $30\,(e^{-\hat e_t} - e^{-\hat e_{t-1}})$: 예측 착지 오차의 크기 $\hat e$가 줄면 양; 목표 지점 7\,m 안 \\
+기체 상태(16) & $-h$(/20\,m), 속도 3(/10\,m/s), 롤·피치(/$\pi$), 요의 sin·cos, 각속도 3(/$\pi$\,rad/s), 체공 시간 $t_f$(/5\,s), 수평 속력(/10\,m/s), $h$(/20\,m), 페이로드 부착 여부, 남은 시간 비율 & 목표 맞춤 & $30\,(e^{-\hat e_t} - e^{-\hat e_{t-1}})$: 예측 착지 오차의 크기 $\hat e$가 줄면 양; 목표 지점 7\,m 안 \\
 직전 행동(4) & 변화율 제한 뒤의 속도·요 명령 & 낙하 허용 & $+1.0$, 허용 조건을 만족하는 스텝; 7\,m 안 \\
 검출(1) & 목표 지점 검출 여부 & 낙하 & $+20$, 낙하 순간 한 번 \\
 \cline{1-2}
-\multicolumn{2}{@{}l|}{\textit{행동 (7차원, $[-1,1]$)}} & 미검출 & $-2.0$, 목표 지점 7\,m 밖 \\
+\multicolumn{2}{@{}l|}{\rule{0pt}{2.6ex}\textit{행동 (7차원, $[-1,1]$)}} & 미검출 & $-2.0$, 목표 지점 7\,m 밖 \\
 속도 명령(3) & 세계 좌표 수평 두 축(최대 4, 3\,m/s), 수직(상승 3, 하강 1.5\,m/s까지) & 시간 & $-2.3$ \\
 요 각속도(1) & 최대 1\,rad/s & 머무름 & $-1.0\times$(허용 조건 안에서 낙하하지 않은 연속 스텝 수) \\
 낙하 요청(1) & 0.5보다 크면 요청; 정책 스텝 동안 유지 & 행동 변화 & $-1.0\times$(행동 앞 다섯 차원의 직전 스텝 대비 변화의 제곱합) \\
-쓰지 않음(2) & 구현에 남은 차원, 환경이 무시 & 자세 & $-(\lVert\boldsymbol{\omega}\rVert^2 + \phi^2 + \theta^2)$ \\
+사용하지 않음(2) & 구현에 남은 차원, 환경이 무시 & 자세 & $-(\lVert\boldsymbol{\omega}\rVert^2 + \phi^2 + \vartheta^2)$ \\
  & & 고도 대역 & $-0.5\times$(5--8\,m 밖으로 벗어난 거리 [m]) \\
- & & 착지(종단) & $300\,e^{-e} + 100\cdot\mathbb{1}[e \le 1\,\text{m}]$ \\
+ & & 착지(종단) & $300\,e^{-e} + 100\cdot\mathbf{1}[e \le 1\,\text{m}]$ \\
  & & 실패 종료 & $-200$: 고도 3\,m 미만, 속력 20\,m/s 초과, 각속도 3.8\,rad/s 또는 기울기 60$^\circ$ 초과, 목표 지점에서 100\,m 밖, 고도 25\,m 초과 \\
  & & 낙하 없는 시간 초과 & $-30$ \\
 \bottomrule
+\multicolumn{4}{@{}p{16.6cm}@{}}{\rule{0pt}{2.4ex}관측은 정규화한 뒤 $[-1, 1]$로 제한한다. 보상은 정책 스텝마다 계산하여 합에 0.1을 곱하며, 착지와 종료에 관한 항을 제외하면 페이로드를 낙하하기 전에만 준다. $\mathbf{1}[\cdot]$은 조건이 참이면 1, 아니면 0이다.}
 \end{tabular}
 \end{table*}

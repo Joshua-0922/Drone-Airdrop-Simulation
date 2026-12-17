@@ -1,0 +1,29 @@
+% r7(2026-12-17): 부록을 두지 않기로 하면서 본문으로 옮긴 학습 설정. 값은 paper/sections/10_appendix.tex (tab:hyper)과 같다.
+\begin{table}[t]
+\caption{\textnormal{기반 정책과 잔차, 비교한 학습 방법의 설정}}
+\label{tab:hyper}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.75cm}>{\raggedright\arraybackslash}p{6.45cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textit{기반 정책 (PPO)}} \\
+환경 & 2048개, 한 번에 96 스텝, 1000회 반복 \\
+신경망 & 정책과 가치 함수 각각 256\,$\times$\,2, ELU \\
+최적화 & 학습률 $3\times10^{-4}$(KL 목표 0.01로 조절), 에포크 5, 미니배치 4, 기울기 크기 제한 1.0 \\
+PPO & 클립 0.2, 엔트로피 계수 0.005, $\gamma=0.995$, $\lambda=0.95$, 초기 표준편차 0.8 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{착지점 잔차 (지도학습)}} \\
+신경망 & 입력 38, 128\,$\times$\,2, ELU, 출력 2 \\
+최적화 & Adam, 학습률 $10^{-3}$(코사인 감소), 가중치 감쇠 $10^{-4}$, 300 에포크, 배치 4096 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{미세조정 (PPO)}} \\
+입력과 보상 & 관측 26과 누적 평균 12, 기반 정책과 같은 보상 \\
+학습량 & 최대 500회 반복; 정책 A, B, C에 400, 500, 400회를 선택 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{강화학습 잔차 (PPO)}} \\
+신경망과 보상 & 착지점 잔차와 같은 신경망, $-\min(e, 3\,\mathrm{m})$, 배달 실패 시 $-3$ \\
+학습량 & 최대 500회 반복; 정책 A, B, C에 500, 400, 500회를 선택 \\
+\bottomrule
+\end{tabular}
+\end{table}

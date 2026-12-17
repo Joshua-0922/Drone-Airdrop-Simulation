@@ -69,7 +69,7 @@ a.imshow(img); a.set(xlim=(0, W), ylim=(Hh, 0)); a.set_xticks([]); a.set_yticks(
 e = min(rel + 130, len(L) - 1)
 a.plot(*pj(L[rel - 330:e, :3]).T, color="#2a78d6", lw=1.1, ls=(0, (5, 2)), zorder=1.5); a.plot(*pj(L[rel:, 7:10]).T, color="#e8590c", lw=1.3, ls=(0, (1.2, 1.2)))
 lab = lambda p, s, dx, dy, **kw: a.annotate(s, pj(p)[0], xytext=(dx, dy), textcoords="offset points", ha="center", va="center", fontsize=7.5, arrowprops=dict(arrowstyle="-", lw=0.6, color="#444", shrinkB=7), **kw)
-lab(L[IDX[2], :3], "멈추지 않고 접근", 0, 22); lab(L[rel, :3], "낙하", 0, 22); lab(L[DROP[2], 7:10], "화물", -26, -4); lab([*tgt, 0], "목표 지점", -50, 2)
+lab(L[IDX[2], :3], "멈추지 않고 접근", 0, 22); lab(L[rel, :3], "낙하", 0, 22); lab(L[DROP[2], 7:10], "페이로드", -26, -4); lab([*tgt, 0], "목표 지점", -50, 2)
 w0 = P(-7.2, 0, 1.9); u = np.array([*wind, 0]) / np.linalg.norm(wind); q = pj([w0, w0 + 2.2 * u])
 a.annotate("", q[1], q[0], arrowprops=dict(arrowstyle="-|>", lw=2, color="#0b7285", mutation_scale=12)); a.text(*(q.mean(0) + [0, 62]), f"평균풍 {np.linalg.norm(wind):.1f} m/s", color="#0b7285", ha="center", fontsize=7.5)
 c = pj(np.array([[*tgt, 0]]))[0]; bw, bh = 175, 80; a.add_patch(Rectangle((c[0] - bw, c[1] - bh), 2 * bw, 2 * bh, fill=False, ec="#333", lw=0.9))

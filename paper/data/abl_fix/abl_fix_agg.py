@@ -57,8 +57,8 @@ for P, p in POL.items():
 open(f"{H}/agg_abl_fix.md", "w").write("\n".join(L) + "\n"); json.dump(S, open(f"{H}/abl_fix_stats.json", "w"), ensure_ascii=False, indent=1); print("\n".join(L))
 
 plt.rcParams.update({"font.family": "Noto Sans CJK JP", "axes.unicode_minus": False, "font.size": 8})
-STY = [("HAND", "제안 방법", "o", "#111111", 30, 24), ("L0", "잔차 없음", "s", "#2f74b5", 5, 36),
-       ("NOMEAN", "누적 평균 없음", "^", "#ee7d22", 5, 44), ("A1", "예측기 오차로 학습", "D", "#2a9d5c", 5, 33)]
+STY = [("HAND", "착지점 잔차(제안)", "o", "#111111", 30, 24), ("L0", "잔차 없음", "s", "#2f74b5", 5, 36),
+       ("NOMEAN", "누적 평균 없음", "^", "#ee7d22", 5, 44), ("A1", "예측기의 오차로 학습", "D", "#2a9d5c", 5, 33)]
 def draw(P, cond="XL", X=(-1.3, 1.3), Y=(-1.15, 1.45), rings=(0.25, 0.5, 0.75, 1.0), skip=()):
     fig, ax = plt.subplots(figsize=(3.45, 3.45))
     for q in rings:
@@ -70,7 +70,7 @@ def draw(P, cond="XL", X=(-1.3, 1.3), Y=(-1.15, 1.45), rings=(0.25, 0.5, 0.75, 1
         s = load(cond, a, POL[P])[0][:N]; out = (s[:, 0] < X[0]) | (s[:, 0] > X[1]) | (s[:, 1] < Y[0]) | (s[:, 1] > Y[1])
         if out.any(): print("OUTSIDE", P, cond, a, s[out].round(2).tolist())
         ax.scatter(s[:, 0], s[:, 1], s=ms, marker=mk, color=c, ec="k", lw=0.6, zorder=3 if a == "HAND" else 4, label=lab)
-    ax.scatter(0, 0, s=110, marker="*", color="#ffd400", ec="k", lw=0.7, zorder=5, label="목표")
+    ax.scatter(0, 0, s=110, marker="*", color="#ffd400", ec="k", lw=0.7, zorder=5, label="목표 지점")
     ax.set(xlim=X, ylim=Y, aspect="equal", xlabel="비행 방향 [m]", ylabel="비행의 옆 방향 [m]")
     ax.set_xticks(np.arange(-1, 1.01, 0.5)); ax.set_yticks(np.arange(-1, 1.01, 0.5)); ax.minorticks_on()
     ax.tick_params(which="both", direction="in", top=True, right=True, labelsize=7)

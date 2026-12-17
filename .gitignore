@@ -110,5 +110,9 @@ graphify-out/
 # paper-search MCP PDF cache
 downloads/
 
-# 실기 사진은 공개 여부가 정해질 때까지 커밋하지 않음
-paper/assets/figures/fig2_hardware.png
+# 실기 사진의 원본과 중간 파일은 커밋하지 않음(원본에 촬영 위치가 있음). 논문 그림 fig2_hardware.png만 공개(2026-12-17)
+/drone*.jpg
+/drone*.png
+/drop.png
+/물체투하_*
+.~lock.*#
