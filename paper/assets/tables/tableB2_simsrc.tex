@@ -1,0 +1,24 @@
+% source: paper/sections/10_appendix.tex (tab:simsrc); unchanged copy
+\begin{table}[h]
+\caption{\textnormal{표~\ref{tab:sim} 값의 출처. 측정: 기체 부품을 직접 측정. 추정: 추력표·계산·부품 점질량. 기본값: PX4 기본 매개변수. 설정: 본 연구에서 정한 값}}
+\label{tab:simsrc}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+블록 & 구분 & 측정 수단 또는 근거 \\
+\midrule
+명령 경로 & 설정, 측정(지연) & 탑재 컴퓨터에서 비행 제어기로의 편도 지연 측정(평균 5.1\,ms, 최대 23\,ms) \\
+속도 제어 & 기본값 & PX4 v1.15.4 기본 매개변수 \\
+자세 제어 & 추정 & PX4 기본 자세 P 6.5가 80\,ms 로터 지연에서 진동해 낮춘 값(실기 미측정) \\
+구동기 & 측정(시정수), 설정(범위) & 모터 2개의 계단 응답을 소리로 측정(상승 시정수 약 80\,ms); 추력 대 중량비는 판매처 추력표(모터당 990\,g)와 이륙 질량으로 추정 \\
+기체 & 측정(질량), 추정 & 질량은 저울(1\,g 단위); 관성은 부품 점질량, 항력은 $\tfrac12\rho C_d A$로 추정 \\
+화물 & 측정(질량), 추정, 설정 & 질량은 저울, 항력은 정면 면적으로 추정 \\
+낙하 지연 & 측정(기계 지연), 설정 & 240\,fps 영상으로 서보 혼이 움직이기 시작한 때부터 화물이 떨어진 때까지(평균 59.3\,ms, $n=19$); 서보 내부 반응은 미측정 \\
+평균풍, 돌풍 & 설정 & \ref{sec:wind}절 \\
+관측 & 측정(지연), 설정(잡음) & 상태 지연은 비행 제어기에서 탑재 컴퓨터로의 수신 지연 측정(평균 5.9\,ms, 99 백분위 11.4\,ms); 검출 지연은 카메라 노출부터 검출 결과까지 실내 측정(평균 102.1\,ms)을 실외 노출로 보정 \\
+행동 & 설정 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

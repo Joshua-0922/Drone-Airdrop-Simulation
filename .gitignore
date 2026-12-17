@@ -109,3 +109,6 @@ graphify-out/
 
 # paper-search MCP PDF cache
 downloads/
+
+# 실기 사진은 공개 여부가 정해질 때까지 커밋하지 않음
+paper/assets/figures/fig2_hardware.png

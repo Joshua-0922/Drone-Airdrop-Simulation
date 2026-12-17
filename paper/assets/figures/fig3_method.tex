@@ -1,0 +1,25 @@
+% source: paper/sections/04_method.tex (fig:method)
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, minimum height=6.5mm, align=center, inner sep=2pt},
+  learn/.style={box, fill=blue!7},
+  frozen/.style={box, fill=gray!12},
+  >={Latex[length=1.5mm]}]
+\node[box] (obs) at (0,0) {관측 $\mathbf{o}_t$\\(26)};
+\node[box] (mean) at (1.75,0) {누적 평균\\$\bar{\mathbf{z}}_t$ (12)};
+\node[learn] (mlp) at (3.45,0) {MLP\\128$\times$2};
+\node[draw, circle, inner sep=0.5pt] (sum) at (4.85,0) {$+$};
+\node[box] (pred) at (4.85,-1.05) {예측기: $\hat{\mathbf{p}}_{\mathrm{nom},t}$};
+\node[box] (phat) at (6.2,0) {$\hat{\mathbf{p}}_t$};
+\node[frozen] (pi) at (0,-2.1) {$\pi_0$ (고정)};
+\node[frozen] (gate) at (6.0,-2.1) {낙하 판정\\(100\,Hz)};
+\draw[->] (obs) -- (mean);
+\draw[->] (mean) -- (mlp);
+\draw[->] (obs.north) -- ++(0,0.15) -| (mlp.north);
+\draw[->] (mlp) -- node[above]{$\hat{\boldsymbol{\delta}}_t$} (sum);
+\draw[->] (pred) -- (sum);
+\draw[->] (sum) -- (phat);
+\draw[->] (obs) -- (pi);
+\draw[->, thick, blue!70!black] (phat.north) -- ++(0,0.42) -| node[pos=0.25, above]{관측 경로: 예측 착지 오차 $\hat{\mathbf{p}}_t-\mathbf{p}^{\ast}$} (-0.95,-2.1) -- (pi.west);
+\draw[->, thick, orange!80!black] (phat.east) -- ++(0.35,0) |- node[pos=0.25, right, align=left]{낙하\\판정\\경로} (gate.east);
+\draw[->] (pi.east) -- node[above]{낙하 요청, 속도 명령} (gate.west);
+\end{tikzpicture}

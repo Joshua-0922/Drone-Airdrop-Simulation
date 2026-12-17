@@ -1,0 +1,26 @@
+% source: paper/sections/04_method.tex (alg:rmr); unchanged copy
+\begin{algbox}[t]
+\caption{잔차의 학습과 실행}
+\label{alg:rmr}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}r>{\raggedright\arraybackslash}p{0.9\linewidth}@{}}
+\toprule
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{0.97\linewidth}@{}}{\textbf{입력:} 고정한 $\pi_0$, 학습 조건의 시나리오 분포 $\mathcal{D}_1$, 비행 수 $N=3000$} \\
+\midrule
+1: & \textbf{for} $j = 1, \dots, N$ \textbf{do} \hfill $\triangleright$ 잔차 없이 $\pi_0$ 비행 \\
+2: & \quad 화물을 들고 있는 스텝마다 $(\mathbf{o}_t, \bar{\mathbf{z}}_t)$를 기록 \\
+3: & \quad 착지했으면 $\mathbf{e}_{0,j} \leftarrow \mathbf{p}^{\mathrm{land}}_j - \mathbf{p}^{\ast}_j$ \hfill $\triangleright$ 정답 \\
+4: & 착지한 에피소드를 에피소드 단위로 2:1로 나눔 \\
+5: & 식~\eqref{eq:loss}로 $f_\theta$ 학습(Adam, 300 에포크); 남긴 1/3은 결정계수 보고에만 \\
+6: & \textbf{실행:} 정책 스텝 $t$마다 \\
+7: & \quad $\bar{\mathbf{z}}_t$ 갱신, $\hat{\boldsymbol{\delta}}_t \leftarrow \mathrm{clip}(f_\theta(\mathbf{o}_t, \bar{\mathbf{z}}_t), \pm 2\,\mathrm{m})$ \\
+8: & \quad 물리 스텝 $n$(100\,Hz)마다 $\hat{\mathbf{p}}_n \leftarrow \hat{\mathbf{p}}_{\mathrm{nom},n} + \hat{\boldsymbol{\delta}}_t$로 낙하 판정 \hfill $\triangleright$ 낙하 판정 경로 \\
+9: & \quad 스텝 끝 관측의 예측 착지 오차 $\leftarrow \hat{\mathbf{p}}_{\mathrm{nom}} + \hat{\boldsymbol{\delta}}_t - \mathbf{p}^{\ast}$ \hfill $\triangleright$ 관측 경로 \\
+10: & \quad $\pi_0$과 $f_\theta$는 스텝 $t+1$에서 이 관측을 받음 \\
+11: & \textbf{정책이나 기체 모형이 바뀌면:} 새 $\pi_0$로 1--5를 다시 하거나, \\
+12: & \quad 기존 $f_\theta$에서 시작해 대상의 잔차 없는 비행 $M$회로 잔차 이어서 학습(시험한 값 $M=100$) \\
+\bottomrule
+\end{tabular}
+\end{algbox}

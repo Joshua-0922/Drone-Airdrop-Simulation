@@ -1,0 +1,25 @@
+% source: paper/sections/03_problem_system.tex (tab:sim); unchanged copy
+\begin{table*}[t]
+\caption{\textnormal{시뮬레이션 구성과 무작위화. 값의 측정 수단과 근거는 부록 표~\ref{tab:simsrc}에 있다. 마지막 열은 외란 세기 $s$를 따르는 외란 요인이다}}
+\label{tab:sim}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{14.6cm}c@{}}
+\toprule
+블록 & 값 & $s$ \\
+\midrule
+명령 경로 & 변화율 제한(정책 스텝당 정규화 단위 0.2), 1차 저역 필터(20\,Hz 갱신, 시정수 약 75\,ms), 명령 지연 $U[0, 20]$\,ms & \\
+속도 제어 & PX4 속도 PID (수평 1.8/0.4/0.2, 수직 4.0/2.0/0) & \\
+자세 제어 & 자세 P 4.5, 각속도 P 12/12/6 (I·D는 PX4 비율 유지) & \\
+구동기 & 로터 1차 지연, 상승 시정수 $U[0.03, 0.12]$\,s(공칭 0.08), 하강 시정수 대 상승 시정수 비 $U[1, 2]$, 추력 계수 $U[0.85, 1.05]$; 추력 대 중량비 2.09 & \\
+기체 & 1.7955\,kg, 관성 $(0.020, 0.020, 0.025)$\,kg\,m$^2$, 항력 $k_D=0.06$\,kg/m & \\
+화물 & 0.1\,kg 강체, 항력 $k_D=0.005$\,kg/m, 화물 계수 $\beta \sim U[1-0.2s,\,1+0.2s]$ & \checkmark \\
+낙하 지연 & 성분 합(평균 81.3\,ms): 기계 지연(측정 19회를 평균 주위로 1.5배 넓혀 재표집), 통신 $U[0,10]$, 비행 제어기 출력 $U[0,4]$, 서보 신호 주기 $U[0,20]$, 서보 내부 반응 $U[0,10]$\,ms. 평균 주위 편차에 $s$를 곱함 & \checkmark \\
+평균풍 & 크기 $U[0, 6s]$\,m/s, 방향 균등(\ref{sec:wind}절) & \checkmark \\
+돌풍 & 축별 1차 유색 잡음, 표준편차 $I\times$평균풍, $I\sim U[0.10, 0.25]$(\ref{sec:wind}절) & \checkmark \\
+관측 & 상태 지연 $U[0, 12]$\,ms, 속도 잡음 0.05\,m/s와 편향 $U[\pm0.05]$\,m/s, 그 밖의 채널 잡음 0.01·에피소드 편향 0.001(정규화 단위), 목표 지점 검출 지연 $U[76, 110]$\,ms & \\
+행동 & 행동 잡음 0.025, 에피소드 편향 0.02(정규화 단위) & \\
+\bottomrule
+\end{tabular}
+\end{table*}
