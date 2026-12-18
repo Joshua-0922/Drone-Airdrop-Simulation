@@ -111,6 +111,11 @@ parser.add_argument("--scenario_sync", action="store_true",
                          "same scenario in every slot. Also writes per-slot scenario fields and the signed "
                          "landing-error fields (E11). Off by default: without it the run is bit-identical "
                          "to before.")
+parser.add_argument("--log_xy", action="store_true",
+                    help="--paired_eval (exp_091): also write the per-slot scenario fields (scn_*, incl. the mean wind "
+                         "vector) and the signed landing-error fields (miss_x/miss_y, miss_along/miss_left, ...) that "
+                         "--scenario_sync writes, WITHOUT re-seeding or synchronising the noise. Read-only: the flights "
+                         "and every original JSON column are bit-identical to the run without the flag.")
 parser.add_argument("--arm_name", type=str, default=None,
                     help="Label for this arm in the JSON/report (e.g. T5_ours_full).")
 parser.add_argument("--out-json", dest="out_json", type=str, default=None,
@@ -753,6 +758,7 @@ def run_policy_paired(env, policy_path, episodes):
                if args_cli.const_residual is not None else {})},
         out_json=args_cli.out_json,
         scenario_seed=args_cli.seed if args_cli.scenario_sync else None,
+        log_xy=args_cli.log_xy,
     )
 
     if dump is not None:

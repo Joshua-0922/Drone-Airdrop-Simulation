@@ -86,6 +86,7 @@ notes/
 - [[research/paper_revision/61_annotation_response]] — 📝 **(12-18) 새 원고 r7의 주석 39건 처리**: 조사 [[research/paper_revision/61a_reporting_practice_method]] · [[research/paper_revision/61b_reporting_practice_experiments]] · [[research/paper_revision/61c_references_wind_reward]] · [[research/paper_revision/61e_sitl_cause]] · [[research/paper_revision/61f_label_scatter]]
 - [[research/paper_revision/62_reference_verification]] — 📚 **(12-18) 참고문헌 대조**: 41편 모두 실재, 서지 2건과 인용 내용 4건 수정, 수치 1건 삭제
 - [[experiments/exp_090_E90_same_condition_comparison]] — ✅ **(12-18)** 모델 기반 방법을 같은 잡음 조건에서 재평가: 제안 0.224 m가 모두보다 작음. 잡음이 없으면 정지 후 낙하가 더 정확함
+- [[experiments/exp_091_abl_xy_table_flights_with_coordinates]] — ✅ **(12-18)** 표 V의 비행을 착지 좌표와 함께 재평가(기존 기록과 일치): 바람 방향 치우침 기반 정책 +0.32 m, 제안 +0.03 m. 그림 초안 `paper/data/abl_xy/`
 - [[research/shared_controller_hides_baseline_failures]] — **(12-18)** 비교 방법의 공통 실패는 공통 제어기의 결함(Rule 68)
 - [[experiments/exp_088_ablation_landing_scatter]] — ✅ **(12-17) 절제 실험의 착지점 분포**: 절제 조건별 착지점을 평균풍 방향으로 정렬(맞춤 표본, 탐색적). 바람 방향 치우침: 기반 정책 +0.35, 낙하 판정 경로만 +0.33, 누적 평균 없음 +0.18, 정답을 예측기의 오차로 −0.14, 전체 +0.03 m
 - [[experiments/exp_089_ablation_fixed_condition]] — ✅ **(12-17)** 5 m/s 옆바람을 고정하고 반복 낙하(세 정책 600회씩): 중앙값 제안 0.288, 잔차 없음 0.581, 누적 평균 없음 0.349, 정답을 예측기의 오차로 0.500 m. 절제 그림 후보

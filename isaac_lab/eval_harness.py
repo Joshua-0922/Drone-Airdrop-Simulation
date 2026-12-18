@@ -165,7 +165,7 @@ def signed_fields(snap: dict, cruise_unit: torch.Tensor, min_speed: float = 0.5)
 
 
 def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20000,
-            verbose: bool = True, scenario_seed: int | None = None) -> dict:
+            verbose: bool = True, scenario_seed: int | None = None, log_xy: bool = False) -> dict:
     """Roll out ``act_fn`` and return per-episode tensors.
 
     ``act_fn(obs, unwrapped_env) -> action``. With ``paired=True`` the run needs
@@ -177,7 +177,14 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
     once in its constructor and the rsl_rl runner computes an observation, both
     of which draw from the stream; baseline_drop.py does neither). Adds the
     per-slot scenario identity, the step-``CHK_STEP`` wind check and the E11
-    signed-error fields to the records. ``None`` = the original behaviour."""
+    signed-error fields to the records. ``None`` = the original behaviour.
+
+    ``log_xy`` (``--log_xy``, exp_091): write the same per-slot scenario fields
+    and signed landing-error fields WITHOUT re-seeding and without the noise
+    synchronisation, i.e. for the flights of an ordinary paired run. Read-only
+    (tensor reads after the scored reset and at each terminal snapshot; no
+    random draw, nothing written to the env), so every original column is
+    bit-identical to the run without the flag. No ``chk_wind_*`` columns."""
     u = env.unwrapped
     n = u.num_envs
     if paired and n < episodes:
@@ -187,6 +194,9 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
     sync = scenario_seed is not None
     if sync and not paired:
         raise ValueError("--scenario_sync needs the paired protocol (one episode per env slot)")
+    if log_xy and not paired:
+        raise ValueError("--log_xy needs the paired protocol (one episode per env slot)")
+    xy = sync or log_xy   # per-slot scenario + signed-error columns
 
     rec = {k: [] for k in _FIELDS + _FLAGS}
     rec["cause"] = []
@@ -195,10 +205,11 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
     if sync:
         u.seed(int(scenario_seed))
     obs, _ = env.reset()
-    if sync:
+    if xy:
         scn = _scenario_fields(u, obs)
-        wchk = torch.full((n, 2), float("nan"))
         extra = {"slot": [], "sgn": []}
+    if sync:
+        wchk = torch.full((n, 2), float("nan"))
         step_i = 0
 
     for _ in range(max_steps):
@@ -252,7 +263,7 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
         rec["release_delay"].append(snap["release_delay"].detach().cpu()[keep])
         rec["wind_speed"].append(
             torch.linalg.norm(snap["wind_xy"].detach().cpu(), dim=-1)[keep])
-        if sync:
+        if xy:
             cu = torch.stack([torch.cos(scn["scn_cruise_yaw"][ids]), torch.sin(scn["scn_cruise_yaw"][ids])], -1)
             sn = dict(snap, wind_mean_xy=torch.stack([scn["scn_wind_x"][ids], scn["scn_wind_y"][ids]], -1))
             extra["slot"].append(ids[keep])
@@ -264,14 +275,15 @@ def collect(env, act_fn, episodes: int, paired: bool = True, max_steps: int = 20
     out = {k: (torch.cat(v) if v else torch.zeros(0)) for k, v in rec.items()}
     if not paired:  # trim the tail so every arm reports exactly `episodes`
         out = {k: v[:episodes] for k, v in out.items()}
-    if sync:
+    if xy:
         # appended AFTER the original fields, so the original columns (and their
         # order in the JSON) are untouched; every new column is in episode order.
         sl = torch.cat(extra["slot"]) if extra["slot"] else torch.zeros(0, dtype=torch.long)
         out["slot"] = sl
         for k, v in scn.items():
             out[k] = v[sl]
-        out["chk_wind_x"], out["chk_wind_y"] = wchk[sl, 0], wchk[sl, 1]
+        if sync:
+            out["chk_wind_x"], out["chk_wind_y"] = wchk[sl, 0], wchk[sl, 1]
         for k in (extra["sgn"][0] if extra["sgn"] else {}):
             out[k] = torch.cat([d[k] for d in extra["sgn"]])
     return out
@@ -427,11 +439,12 @@ def write_json(path: str, meta: dict, summary: dict, rec: dict) -> None:
 
 
 def run_and_report(env, act_fn, *, name: str, episodes: int, paired: bool,
-                   meta: dict, out_json: str | None, scenario_seed: int | None = None) -> dict:
+                   meta: dict, out_json: str | None, scenario_seed: int | None = None,
+                   log_xy: bool = False) -> dict:
     """collect -> summarize -> print -> (optional) JSON. The single entry point
     both play.py and baseline_drop.py call, so no arm can drift."""
     u = env.unwrapped
-    rec = collect(env, act_fn, episodes, paired=paired, scenario_seed=scenario_seed)
+    rec = collect(env, act_fn, episodes, paired=paired, scenario_seed=scenario_seed, log_xy=log_xy)
     task_reward = getattr(u.cfg, "task_reward", None)
     radius = float(task_reward.success_radius if task_reward is not None
                    else getattr(u.cfg.phase_cfg, "success_impact_radius", 1.0))
@@ -443,6 +456,8 @@ def run_and_report(env, act_fn, *, name: str, episodes: int, paired: bool,
         meta["scenario_sync"] = {"seed": int(scenario_seed),
                                  "noise_sync_seed": getattr(u.cfg, "noise_sync_seed", None),
                                  "chk_step": CHK_STEP}
+    if log_xy:   # key absent by default -> default JSON unchanged
+        meta["log_xy"] = True
     if out_json:
         write_json(out_json, meta, summary, rec)
     return summary

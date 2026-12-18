@@ -184,6 +184,33 @@ def test_per_step_noise_is_slot_locked_with_sync():
     assert not torch.equal(a2._wind_xy[1:], b2._wind_xy[1:])
 
 
+def test_log_xy_adds_columns_without_touching_the_run():
+    """--log_xy (exp_091): the original columns are bit-identical to the run without the flag
+    (no re-seed, no extra draw), the scenario + signed-error columns are added, and no
+    --scenario_sync-only column (chk_wind_*) appears."""
+    base = H.collect(_Wrapper(_Fake()), _one, 16, verbose=False)
+    xy = H.collect(_Wrapper(_Fake()), _one, 16, verbose=False, log_xy=True)
+    for k in base:
+        assert torch.equal(base[k], xy[k]) or (torch.isnan(base[k]) == torch.isnan(xy[k])).all() and \
+            torch.equal(torch.nan_to_num(base[k]), torch.nan_to_num(xy[k])), k
+    assert list(xy)[:len(base)] == list(base)            # original columns first, same order
+    for k in ("slot", "scn_wind_x", "scn_wind_y", "scn_cruise_yaw", "miss_x", "miss_y", "miss_along", "wind_along"):
+        assert k in xy and xy[k].shape[0] == 16, k
+    assert "chk_wind_x" not in xy and "chk_wind_y" not in xy
+    assert sorted(xy["slot"].tolist()) == list(range(16))
+    # the flag does not sync anything: a differently-seeded stream is still a different sample
+    sync = H.collect(_Wrapper(_Fake(sync_seed=6000)), _one, 16, verbose=False, scenario_seed=6000)
+    assert _scenarios(sync) != _scenarios(xy)
+
+
+def test_log_xy_requires_paired():
+    try:
+        H.collect(_Fake(), _zero, 4, paired=False, verbose=False, log_xy=True)
+    except ValueError:
+        return
+    raise AssertionError("unpaired + log_xy must raise")
+
+
 def test_sync_requires_paired():
     try:
         H.collect(_Fake(), _zero, 4, paired=False, verbose=False, scenario_seed=1)
