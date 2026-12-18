@@ -1,11 +1,11 @@
-"""Figure: repeated drops under one fixed 5 m/s crosswind, policy A, first 30 landed flights of every condition.
+"""Figure: repeated drops under one fixed 5 m/s crosswind, policy A. First 30 landed flights of the proposed method, first 10 of the other conditions.
 Data: paper/data/abl_fix/eval (exp_089). Drawing style of data/abl_fix/abl_fix_agg.py."""
 import json, pathlib
 import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 P = pathlib.Path(__file__).resolve().parents[2]
-N, X, Y = 30, (-1.5, 1.5), (-1.5, 1.5)
+N, NO, X, Y = 30, 10, (-1.5, 1.5), (-1.5, 1.5)   # points shown: proposed N, other conditions NO
 def load(arm):
     e = json.load(open(P / f"data/abl_fix/eval/XL_{arm}_s1_s6000.json"))["episodes"]; o = np.argsort(e["slot"], kind="stable")
     ok = np.array(e["landed"], bool)[o]
@@ -21,7 +21,7 @@ for q in (0.5, 1.0):
 ax.axhline(0, lw=0.7, color="#d5d5d5", zorder=0); ax.axvline(0, lw=0.7, color="#d5d5d5", zorder=0)
 H = {}
 for a, lab, mk, c, ms in STY:
-    x = load(a); s = x[:N]; out = (s[:, 0] < X[0]) | (s[:, 0] > X[1]) | (s[:, 1] < Y[0]) | (s[:, 1] > Y[1])
+    x = load(a); s = x[:N if a == "HAND" else NO]; out = (s[:, 0] < X[0]) | (s[:, 0] > X[1]) | (s[:, 1] < Y[0]) | (s[:, 1] > Y[1])
     print(a, "n", len(x), "mean all", x.mean(0).round(3), "mean shown", s.mean(0).round(3), "outside", s[out].round(2).tolist())
     H[lab] = ax.scatter(s[:, 0], s[:, 1], s=ms, marker=mk, color=c, ec="k", lw=0.5, zorder=4 if a == "HAND" else 3, label=lab)
 H["목표 지점"] = ax.scatter(0, 0, s=110, marker="*", color="#ffd400", ec="k", lw=0.7, zorder=5)
