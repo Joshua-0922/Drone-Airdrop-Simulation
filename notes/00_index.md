@@ -85,6 +85,8 @@ notes/
 - [[research/paper_revision/60_full_outline]] — 📝 **(12-16) 전체 개요(12-17 정리: 그림·표 확정, `paper/assets/`에 모음, II–V 문단 승인, 새 원고 r7 전체 작성, 11쪽, 부록 없음)**: 제목·서론·그림 1 합의, 절별 내용과 근거 수치, 뺄 것, 쓰지 않는 주장, 사용자 결정 네 가지. 원고 작성 세션은 이 문서를 따른다
 - [[research/paper_revision/61_annotation_response]] — 📝 **(12-18) 새 원고 r7의 주석 39건 처리**: 조사 [[research/paper_revision/61a_reporting_practice_method]] · [[research/paper_revision/61b_reporting_practice_experiments]] · [[research/paper_revision/61c_references_wind_reward]] · [[research/paper_revision/61e_sitl_cause]] · [[research/paper_revision/61f_label_scatter]]
 - [[research/paper_revision/62_reference_verification]] — 📚 **(12-18) 참고문헌 대조**: 41편 모두 실재, 서지 2건과 인용 내용 4건 수정, 수치 1건 삭제
+- [[research/paper_revision/63_review_r7]] — 🧾 **(12-18) 제출본 r7 심사**: Weak reject(IROS C 3.0), 치명 0·수치 불일치 0, 미방어 중대 M4(낙하 판정에 센서 잡음 없음, 두 번째 시뮬레이터의 참 상태)·M10·M11·M5·M2, 춘계 투고본의 통과 조건
+- [[research/paper_revision/64_advisor_spring_proposal]] — 🧭 **(12-18) 지도교수의 춘계 투고 제안**: 실기 단계 0–6과 관문, 필수선·목표선(팔마다 20회)·도전선(30회 이상), 시뮬레이션 S0–S6, 12/19–2/28 주 단위 일정, 학회 후보, 저자 결정 네 가지
 - [[experiments/exp_090_E90_same_condition_comparison]] — ✅ **(12-18)** 모델 기반 방법을 같은 잡음 조건에서 재평가: 제안 0.224 m가 모두보다 작음. 잡음이 없으면 정지 후 낙하가 더 정확함
 - [[experiments/exp_091_abl_xy_table_flights_with_coordinates]] — ✅ **(12-18)** 표 V의 비행을 착지 좌표와 함께 재평가(기존 기록과 일치): 바람 방향 치우침 기반 정책 +0.32 m, 제안 +0.03 m. 그림 초안 `paper/data/abl_xy/`
 - [[research/shared_controller_hides_baseline_failures]] — **(12-18)** 비교 방법의 공통 실패는 공통 제어기의 결함(Rule 68)
